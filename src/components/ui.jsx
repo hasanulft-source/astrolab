@@ -201,3 +201,35 @@ export function Meter({ value, max = 100, label }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, value / max * 100)) : 0;
   return <div className="ui-meter" role="img" aria-label={label || `${value} dari ${max}`}><i style={{ width: `${pct}%` }} /></div>;
 }
+
+// Tabel di dalam soal — tampil seperti lembar spreadsheet (huruf kolom + nomor baris), mirip gambar tabel di soal SAS.
+// tabel: array baris, baris pertama = judul kolom. Contoh: [["Nama","Nilai"],["Aisyah",85],["Budi",78]]
+const HURUF_KOLOM = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+export function TabelSoal({ tabel }) {
+  const baris = (Array.isArray(tabel) ? tabel : Object.values(tabel || {})).map(r => (Array.isArray(r) ? r : Object.values(r || {})));
+  if (!baris.length) return null;
+  const nKol = Math.max(...baris.map(r => r.length));
+  const angka = v => v !== "" && v !== null && v !== undefined && !isNaN(Number(String(v).replace(",", ".")));
+  return (
+    <div className="ui-tabel-wrap">
+      <table className="ui-tabel">
+        <thead><tr><th aria-hidden="true" />{Array.from({ length: nKol }, (_, i) => <th key={i} scope="col">{HURUF_KOLOM[i]}</th>)}</tr></thead>
+        <tbody>
+          {baris.map((r, i) => (
+            <tr key={i}>
+              <th scope="row">{i + 1}</th>
+              {Array.from({ length: nKol }, (_, k) => { const v = r[k] ?? ""; return <td key={k} className={`${i === 0 ? "judul" : ""}${i > 0 && angka(v) ? " num" : ""}`}>{String(v)}</td>; })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+// "Nama;Nilai | Aisyah;85" atau satu baris per baris teks → array baris (untuk impor Excel)
+export function parseTabel(teks) {
+  const t = String(teks || "").trim();
+  if (!t) return null;
+  const rows = t.split(/\r?\n|\s*\|\s*/).map(r => r.trim()).filter(Boolean).map(r => r.split(";").map(c => { const x = c.trim(); return x !== "" && !isNaN(Number(x)) ? Number(x) : x; }));
+  return rows.length ? rows : null;
+}

@@ -8,7 +8,7 @@ import { fmtDl, getFirstName } from "../utils/helpers";
 import { I } from "../components/icons";
 import { MapelIcon, UserAvatar, ConfettiRain } from "../components/visual";
 import { LevelBadge, LevelCard, BadgeChip, BadgeIcon, TierIcon, getLevel, getLevelProgress, LEVELS, ALL_BADGES } from "../components/gamification";
-import { KKTP, Page, TopBar, PageHeader, Card, Tabs, StatusChip, ActionCallout, ScoreBar, Button, Items, Item, Facts, Meter } from "../components/ui";
+import { KKTP, Page, TopBar, PageHeader, Card, Tabs, StatusChip, ActionCallout, ScoreBar, Button, Items, Item, Facts, Meter, TabelSoal } from "../components/ui";
 import { Medal, LevelStrip, StreakValue, Orbit } from "../components/seru";
 import { SandboxReview } from "../components/sandbox";
 import "../styles/siswa.css";
@@ -622,6 +622,7 @@ export function ReviewTugasSiswa({ user, store, tugasId, navigate }) {
               ? (dinilai ? <StatusChip tone={benar ? "teal" : "amber"}>{soal.type === "refleksi" ? "Refleksi" : "Esai"} · {r.nilaiEssay}/100</StatusChip> : <StatusChip tone="muted">Belum dinilai</StatusChip>)
               : <StatusChip tone={benar ? "teal" : "amber"}>{benar ? "Benar" : "Salah"}</StatusChip>}>
             <div className="sw-q">{soal.pertanyaan}</div>
+            {soal.tabel && <TabelSoal tabel={soal.tabel} />}
             {soal.gambar && <img className="sw-q-img" src={soal.gambar} alt="" />}
 
             {(soal.type === "pg" || soal.type === "tf" || soal.type === "excel") && <Opsi soal={soal} keyIdx={soal.jawaban} picked={r?.pickedAnswer} />}

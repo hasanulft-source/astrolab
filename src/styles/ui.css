@@ -143,3 +143,13 @@ button.ui-item:focus-visible{outline:2px solid var(--accent-mid);outline-offset:
   .ui-btn.sm{font-size:12px;padding:6px 10px}
   .ui-num{font-size:18px}
 }
+
+/* Tabel di soal (gaya lembar spreadsheet) */
+.ui-tabel-wrap{overflow-x:auto;margin:4px 0 16px;border-radius:12px;border:1px solid #cfdadd;background:#fff;max-width:100%}
+.ui-tabel{border-collapse:collapse;font-family:var(--font);font-size:14px;min-width:100%}
+.ui-tabel th,.ui-tabel td{border:1px solid #d6e0e2;padding:7px 12px;white-space:nowrap;text-align:left}
+.ui-tabel thead th{background:#eef3f4;color:var(--ink-2);font-weight:600;font-size:12.5px;text-align:center}
+.ui-tabel tbody th{background:#eef3f4;color:var(--ink-2);font-weight:600;font-size:12.5px;text-align:center;width:34px}
+.ui-tabel td.judul{font-weight:800}
+.ui-tabel td.num{text-align:right;font-variant-numeric:tabular-nums}
+.ui-tabel tr:first-child th,.ui-tabel tr th:first-child{border-color:#d6e0e2}

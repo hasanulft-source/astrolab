@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { I } from '../components/icons';
 import { shuffle } from '../utils/helpers';
 import { ConfettiRain } from '../components/visual';
+import { TabelSoal } from "../components/ui";
 
 // Key STABIL untuk progress latihan: hash teks pertanyaan.
 // Soal dari tugas lama sering TIDAK punya `id` (codebase pakai origIdx sebagai fallback),
@@ -613,6 +614,7 @@ export function LatihanQuiz({ bab, mapel, soalPool, store, onBack, pilihan = nul
     </div>
     <div style={{ padding: "12px 16px 24px" }}>
       {/* Question */}
+      {soal.tabel && <TabelSoal tabel={soal.tabel} />}
       {soal.gambar && <button type="button" onClick={() => setZoom(soal.gambar)} style={{ all: "unset", display: "block", cursor: "zoom-in", marginBottom: 12 }} aria-label="Perbesar gambar">
         <img src={soal.gambar} alt="" style={{ maxWidth: "100%", borderRadius: 8, border: "1px solid var(--line)", display: "block" }} />
         <span style={{ fontSize: 11.5, color: "var(--ink-3)", display: "inline-flex", alignItems: "center", gap: 4, marginTop: 4 }}><I n="maximize" s={12} /> Ketuk gambar untuk memperbesar</span>

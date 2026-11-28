@@ -29,6 +29,7 @@ import { useUjianStore } from './utils/ujian-store';
 import { UjianGuru, UjianSiswa, BannerUjianSiswa } from './pages/ujian';
 import { PersiapanKartu, PersiapanSAS } from './pages/persiapan';
 import "./styles/redesign.css"; // lapisan redesign "E · halus" — dimuat paling akhir
+import { TabelSoal } from './components/ui';
 
 // ─── FIREBASE CONFIG ───
 const firebaseConfig = {
@@ -2619,6 +2620,7 @@ function KerjakanTugas({ user, store, tugasId, navigate }) {
     <div style={{ flex: 1, padding: "20px 16px 16px", maxWidth: 560, margin: "0 auto", width: "100%" }}>
       <div style={{ fontSize: 11, color: "var(--ink-3)", fontFamily: "var(--mono)", marginBottom: 8 }}>SOAL {idx + 1} · {soal.poin || Math.floor(t.poinMax / total)} POIN</div>
       <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.55, marginBottom: 20 }}>{soal.pertanyaan}</div>
+      {soal.tabel && <TabelSoal tabel={soal.tabel} />}
       {soal.gambar && <div style={{ marginBottom: 20, textAlign: "center" }}><img src={soal.gambar} alt="" style={{ maxWidth: "100%", maxHeight: 400, borderRadius: 8, border: "1px solid var(--line)" }} /></div>}
       {soal.type === "excel" && <ExcelSandboxPlayer soal={soal} answer={answer} selected={answers[safeIdx]} />}
       {soal.type === "sandbox" && <SandboxPlayer key={soal.id || safeIdx} soal={soal} value={answers[safeIdx]} onChange={answer} />}
@@ -3705,6 +3707,7 @@ function EssayCard({ soal, result, isDinilai, saving, onNilai }) {
 
       <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, lineHeight: 1.4 }}>{soal.pertanyaan}</div>
       {soal.gambar && <img src={soal.gambar} alt="" style={{ maxWidth: "100%", maxHeight: 180, borderRadius: 6, marginBottom: 8 }} />}
+      {soal.tabel && <TabelSoal tabel={soal.tabel} />}
 
       {soal.kataKunci && (
         <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 8, padding: "6px 10px", background: "var(--surface-alt)", borderRadius: 6 }}>

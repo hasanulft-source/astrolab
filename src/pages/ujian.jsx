@@ -14,6 +14,7 @@ import {
 } from "../utils/ujian-nilai";
 import "../styles/guru.css";
 import "../styles/ujian.css";
+import { TabelSoal } from "../components/ui";
 
 // ─── util kecil ───
 const fmtSisa = ms => {
@@ -276,6 +277,7 @@ function DaftarSoalKunci({ soal, kunci, onGambar, onHapusGambar }) {
           <li key={s.id || i}>
             <div className="uj-soal-q"><span className="uj-tipe">{LABEL_TIPE[s.type]}</span>{s.pertanyaan}</div>
             {s.gambar && <img src={s.gambar} alt="" className="uj-soal-img sm" />}
+            {s.tabel && <TabelSoal tabel={s.tabel} />}
             {onGambar && (
               <div className="uj-gbr-aksi">
                 <button type="button" className="gr-link" onClick={() => { setTarget(i); fileRef.current?.click(); }}><I n="image" s={14} /> {s.gambar ? "Ganti gambar" : "Tambah gambar"}</button>
@@ -903,6 +905,7 @@ function LayarUjian({ u, j, user, store, now }) {
             <button type="button" className={`uj2-ragu${ragu[s.id] ? " on" : ""}`} aria-pressed={!!ragu[s.id]} onClick={() => tandaiRagu(s.id)}>{ragu[s.id] ? "Ditandai ragu" : "Tandai ragu"}</button>
           </div>
           <div className="uj2-tanya">{s.pertanyaan}</div>
+          {s.tabel && <TabelSoal tabel={s.tabel} />}
           {s.gambar && <img src={s.gambar} alt="" className="uj-soal-img" draggable={false} />}
           <div className="uj-opsi uj2-opsi">
             {s.type === "tf" && [0, 1].map(v => (

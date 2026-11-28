@@ -2073,7 +2073,7 @@ export const PAKET_PERSIAPAN = [
      },
      {
       "id": "data-informasi-8",
-      "pertanyaan": "Di tabel data siswa, kolom tinggi badan Sari ditulis \"seratus empat puluh dua\". Masalahnya adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Isi sel B3 bermasalah karena …",
       "opsi": [
        "tinggi badan termasuk data kualitatif",
        "nama Sari tidak ditulis lengkap",
@@ -2081,7 +2081,25 @@ export const PAKET_PERSIAPAN = [
        "angka yang ditulis dengan huruf tidak bisa dihitung komputer"
       ],
       "jawaban": 3,
-      "pembahasan": "Spreadsheet hanya bisa menghitung angka yang diketik sebagai angka, misalnya 142."
+      "pembahasan": "Spreadsheet hanya bisa menghitung angka yang diketik sebagai angka, misalnya 142.",
+      "tabel": [
+       [
+        "Nama",
+        "Tinggi (cm)"
+       ],
+       [
+        "Rudi",
+        150
+       ],
+       [
+        "Sari",
+        "seratus empat puluh dua"
+       ],
+       [
+        "Tika",
+        148
+       ]
+      ]
      },
      {
       "id": "data-informasi-9",
@@ -2597,10 +2615,10 @@ export const PAKET_PERSIAPAN = [
       "id": "biner-ascii-5",
       "pertanyaan": "Bilangan desimal 38 jika diubah ke biner adalah …",
       "opsi": [
-       "100010",
+       "110110",
        "100110",
-       "101110",
-       "110110"
+       "100010",
+       "101110"
       ],
       "jawaban": 1,
       "pembahasan": "Bagi 38 dengan 2 berulang dan baca sisa dari bawah: 38 = 100110 (cek: 1×32 + 0×16 + 0×8 + 1×4 + 1×2 + 0×1 = 38)."
@@ -2609,10 +2627,10 @@ export const PAKET_PERSIAPAN = [
       "id": "biner-ascii-6",
       "pertanyaan": "Bilangan desimal 73 jika diubah ke biner adalah …",
       "opsi": [
-       "1001000",
+       "1001011",
        "1001001",
        "1001101",
-       "1001011"
+       "1001000"
       ],
       "jawaban": 1,
       "pembahasan": "Bagi 73 dengan 2 berulang dan baca sisa dari bawah: 73 = 1001001 (cek: 1×64 + 0×32 + 0×16 + 1×8 + 0×4 + 0×2 + 1×1 = 73)."
@@ -2621,9 +2639,9 @@ export const PAKET_PERSIAPAN = [
       "id": "biner-ascii-7",
       "pertanyaan": "Bilangan desimal 100 jika diubah ke biner adalah …",
       "opsi": [
-       "1110100",
-       "1100100",
        "1000100",
+       "1100100",
+       "1110100",
        "1100000"
       ],
       "jawaban": 1,
@@ -2744,7 +2762,7 @@ export const PAKET_PERSIAPAN = [
     "soal": [
      {
       "id": "pembersihan-data-1",
-      "pertanyaan": "Tabel umur siswa kelas VII: Rina 12, Dodi 13, Sari 125, Tono 12. Data umur Sari kemungkinan besar merupakan …",
+      "pertanyaan": "Perhatikan tabel berikut. Data umur pada sel C4 kemungkinan besar merupakan …",
       "opsi": [
        "data yang valid",
        "data kualitatif",
@@ -2752,11 +2770,43 @@ export const PAKET_PERSIAPAN = [
        "data duplikat"
       ],
       "jawaban": 2,
-      "pembahasan": "Umur siswa kelas VII sekitar 12–13 tahun. 125 tidak masuk akal, kemungkinan salah ketik 12."
+      "pembahasan": "Umur siswa kelas VII sekitar 12–13 tahun. 125 tidak masuk akal, kemungkinan salah ketik 12.",
+      "tabel": [
+       [
+        "Nama",
+        "Kelas",
+        "Umur (tahun)"
+       ],
+       [
+        "Rina",
+        "VII-1",
+        12
+       ],
+       [
+        "Dodi",
+        "VII-1",
+        13
+       ],
+       [
+        "Sari",
+        "VII-1",
+        125
+       ],
+       [
+        "Tono",
+        "VII-1",
+        12
+       ],
+       [
+        "Wati",
+        "VII-1",
+        13
+       ]
+      ]
      },
      {
       "id": "pembersihan-data-2",
-      "pertanyaan": "Tabel nilai berisi: Aisyah 85, Budi 78, Budi 78, Citra 90. Baris \"Budi 78\" yang muncul dua kali disebut …",
+      "pertanyaan": "Perhatikan tabel berikut. Baris 3 dan baris 4 berisi data yang sama persis. Data seperti ini disebut …",
       "opsi": [
        "data valid",
        "data kosong",
@@ -2764,11 +2814,38 @@ export const PAKET_PERSIAPAN = [
        "data duplikat"
       ],
       "jawaban": 3,
-      "pembahasan": "Data yang tercatat dua kali persis sama disebut duplikat."
+      "pembahasan": "Data yang tercatat dua kali persis sama disebut duplikat.",
+      "tabel": [
+       [
+        "Nama",
+        "Kelas",
+        "Nilai"
+       ],
+       [
+        "Aisyah",
+        "VII-2",
+        85
+       ],
+       [
+        "Budi",
+        "VII-2",
+        78
+       ],
+       [
+        "Budi",
+        "VII-2",
+        78
+       ],
+       [
+        "Citra",
+        "VII-2",
+        90
+       ]
+      ]
      },
      {
       "id": "pembersihan-data-3",
-      "pertanyaan": "Tindakan yang tepat untuk baris data yang tercatat dua kali persis sama adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Tindakan yang paling tepat untuk baris 4 dan baris 5 adalah …",
       "opsi": [
        "mengubah nilai salah satunya",
        "menghapus salah satu baris",
@@ -2776,7 +2853,39 @@ export const PAKET_PERSIAPAN = [
        "membiarkannya"
       ],
       "jawaban": 1,
-      "pembahasan": "Satu baris disimpan, salinannya dihapus supaya perhitungan tidak dobel."
+      "pembahasan": "Baris 4 dan 5 sama persis (duplikat). Satu baris disimpan, salinannya dihapus supaya perhitungan tidak dobel.",
+      "tabel": [
+       [
+        "Nama",
+        "Kelas",
+        "Nilai"
+       ],
+       [
+        "Gita",
+        "VII-1",
+        88
+       ],
+       [
+        "Hadi",
+        "VII-1",
+        72
+       ],
+       [
+        "Indah",
+        "VII-1",
+        80
+       ],
+       [
+        "Indah",
+        "VII-1",
+        80
+       ],
+       [
+        "Joko",
+        "VII-1",
+        76
+       ]
+      ]
      },
      {
       "id": "pembersihan-data-4",
@@ -2792,7 +2901,7 @@ export const PAKET_PERSIAPAN = [
      },
      {
       "id": "pembersihan-data-5",
-      "pertanyaan": "Data berat badan 4 siswa: 45 kg, 47 kg, 480 kg, 44 kg. Data 480 kg paling mungkin salah ketik dari …",
+      "pertanyaan": "Perhatikan tabel berikut. Data pada sel B4 paling mungkin merupakan salah ketik dari …",
       "opsi": [
        "408 kg",
        "48 kg",
@@ -2800,7 +2909,29 @@ export const PAKET_PERSIAPAN = [
        "4,8 kg"
       ],
       "jawaban": 1,
-      "pembahasan": "Berat siswa SMP sekitar 40–50 kg, jadi 480 kemungkinan 48 yang kelebihan angka 0."
+      "pembahasan": "Berat siswa SMP sekitar 40–50 kg, jadi 480 kemungkinan 48 yang kelebihan angka 0.",
+      "tabel": [
+       [
+        "Nama",
+        "Berat (kg)"
+       ],
+       [
+        "Lia",
+        45
+       ],
+       [
+        "Mira",
+        47
+       ],
+       [
+        "Nanda",
+        480
+       ],
+       [
+        "Oki",
+        44
+       ]
+      ]
      },
      {
       "id": "pembersihan-data-6",
@@ -2911,7 +3042,7 @@ export const PAKET_PERSIAPAN = [
      },
      {
       "id": "spreadsheet-5",
-      "pertanyaan": "Tabel nilai (baris 2–7): Aisyah IPA 72 Informatika 80, Budi IPA 88 Informatika 92, Citra IPA 64 Informatika 74, Dani IPA 95 Informatika 86, Eka IPA 70 Informatika 78, Fajar IPA 85 Informatika 88. Kolom C = IPA (C2:C7), kolom D = Informatika (D2:D7). Hasil rumus =SUM(C2:C7) adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Hasil rumus =SUM(C2:C7) adalah …",
       "opsi": [
        "492",
        "79",
@@ -2919,11 +3050,55 @@ export const PAKET_PERSIAPAN = [
        "474"
       ],
       "jawaban": 3,
-      "pembahasan": "72+88+64+95+70+85 = 474."
+      "pembahasan": "72+88+64+95+70+85 = 474.",
+      "tabel": [
+       [
+        "No",
+        "Nama",
+        "IPA",
+        "Informatika"
+       ],
+       [
+        1,
+        "Aisyah",
+        72,
+        80
+       ],
+       [
+        2,
+        "Budi",
+        88,
+        92
+       ],
+       [
+        3,
+        "Citra",
+        64,
+        74
+       ],
+       [
+        4,
+        "Dani",
+        95,
+        86
+       ],
+       [
+        5,
+        "Eka",
+        70,
+        78
+       ],
+       [
+        6,
+        "Fajar",
+        85,
+        88
+       ]
+      ]
      },
      {
       "id": "spreadsheet-6",
-      "pertanyaan": "Tabel nilai (baris 2–7): Aisyah IPA 72 Informatika 80, Budi IPA 88 Informatika 92, Citra IPA 64 Informatika 74, Dani IPA 95 Informatika 86, Eka IPA 70 Informatika 78, Fajar IPA 85 Informatika 88. Kolom C = IPA (C2:C7), kolom D = Informatika (D2:D7). Hasil rumus =AVERAGE(C2:C7) adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Hasil rumus =AVERAGE(C2:C7) adalah …",
       "opsi": [
        "474",
        "95",
@@ -2931,11 +3106,55 @@ export const PAKET_PERSIAPAN = [
        "79"
       ],
       "jawaban": 3,
-      "pembahasan": "474 : 6 = 79."
+      "pembahasan": "474 : 6 = 79.",
+      "tabel": [
+       [
+        "No",
+        "Nama",
+        "IPA",
+        "Informatika"
+       ],
+       [
+        1,
+        "Aisyah",
+        72,
+        80
+       ],
+       [
+        2,
+        "Budi",
+        88,
+        92
+       ],
+       [
+        3,
+        "Citra",
+        64,
+        74
+       ],
+       [
+        4,
+        "Dani",
+        95,
+        86
+       ],
+       [
+        5,
+        "Eka",
+        70,
+        78
+       ],
+       [
+        6,
+        "Fajar",
+        85,
+        88
+       ]
+      ]
      },
      {
       "id": "spreadsheet-7",
-      "pertanyaan": "Tabel nilai (baris 2–7): Aisyah IPA 72 Informatika 80, Budi IPA 88 Informatika 92, Citra IPA 64 Informatika 74, Dani IPA 95 Informatika 86, Eka IPA 70 Informatika 78, Fajar IPA 85 Informatika 88. Kolom C = IPA (C2:C7), kolom D = Informatika (D2:D7). Hasil rumus =MAX(C2:C7) adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Hasil rumus =MAX(C2:C7) adalah …",
       "opsi": [
        "81",
        "95",
@@ -2943,11 +3162,55 @@ export const PAKET_PERSIAPAN = [
        "88"
       ],
       "jawaban": 1,
-      "pembahasan": "Nilai IPA terbesar adalah 95."
+      "pembahasan": "Nilai IPA terbesar adalah 95.",
+      "tabel": [
+       [
+        "No",
+        "Nama",
+        "IPA",
+        "Informatika"
+       ],
+       [
+        1,
+        "Aisyah",
+        72,
+        80
+       ],
+       [
+        2,
+        "Budi",
+        88,
+        92
+       ],
+       [
+        3,
+        "Citra",
+        64,
+        74
+       ],
+       [
+        4,
+        "Dani",
+        95,
+        86
+       ],
+       [
+        5,
+        "Eka",
+        70,
+        78
+       ],
+       [
+        6,
+        "Fajar",
+        85,
+        88
+       ]
+      ]
      },
      {
       "id": "spreadsheet-8",
-      "pertanyaan": "Tabel nilai (baris 2–7): Aisyah IPA 72 Informatika 80, Budi IPA 88 Informatika 92, Citra IPA 64 Informatika 74, Dani IPA 95 Informatika 86, Eka IPA 70 Informatika 78, Fajar IPA 85 Informatika 88. Kolom C = IPA (C2:C7), kolom D = Informatika (D2:D7). Hasil rumus =MIN(D2:D7) adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Hasil rumus =MIN(D2:D7) adalah …",
       "opsi": [
        "78",
        "92",
@@ -2955,11 +3218,55 @@ export const PAKET_PERSIAPAN = [
        "64"
       ],
       "jawaban": 2,
-      "pembahasan": "Nilai Informatika terkecil adalah 74."
+      "pembahasan": "Nilai Informatika terkecil adalah 74.",
+      "tabel": [
+       [
+        "No",
+        "Nama",
+        "IPA",
+        "Informatika"
+       ],
+       [
+        1,
+        "Aisyah",
+        72,
+        80
+       ],
+       [
+        2,
+        "Budi",
+        88,
+        92
+       ],
+       [
+        3,
+        "Citra",
+        64,
+        74
+       ],
+       [
+        4,
+        "Dani",
+        95,
+        86
+       ],
+       [
+        5,
+        "Eka",
+        70,
+        78
+       ],
+       [
+        6,
+        "Fajar",
+        85,
+        88
+       ]
+      ]
      },
      {
       "id": "spreadsheet-9",
-      "pertanyaan": "Tabel nilai (baris 2–7): Aisyah IPA 72 Informatika 80, Budi IPA 88 Informatika 92, Citra IPA 64 Informatika 74, Dani IPA 95 Informatika 86, Eka IPA 70 Informatika 78, Fajar IPA 85 Informatika 88. Kolom C = IPA (C2:C7), kolom D = Informatika (D2:D7). Hasil rumus =SUM(D2:D7) adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Hasil rumus =SUM(D2:D7) adalah …",
       "opsi": [
        "474",
        "83",
@@ -2967,11 +3274,55 @@ export const PAKET_PERSIAPAN = [
        "498"
       ],
       "jawaban": 3,
-      "pembahasan": "80+92+74+86+78+88 = 498."
+      "pembahasan": "80+92+74+86+78+88 = 498.",
+      "tabel": [
+       [
+        "No",
+        "Nama",
+        "IPA",
+        "Informatika"
+       ],
+       [
+        1,
+        "Aisyah",
+        72,
+        80
+       ],
+       [
+        2,
+        "Budi",
+        88,
+        92
+       ],
+       [
+        3,
+        "Citra",
+        64,
+        74
+       ],
+       [
+        4,
+        "Dani",
+        95,
+        86
+       ],
+       [
+        5,
+        "Eka",
+        70,
+        78
+       ],
+       [
+        6,
+        "Fajar",
+        85,
+        88
+       ]
+      ]
      },
      {
       "id": "spreadsheet-10",
-      "pertanyaan": "Tabel nilai (baris 2–7): Aisyah IPA 72 Informatika 80, Budi IPA 88 Informatika 92, Citra IPA 64 Informatika 74, Dani IPA 95 Informatika 86, Eka IPA 70 Informatika 78, Fajar IPA 85 Informatika 88. Kolom C = IPA (C2:C7), kolom D = Informatika (D2:D7). Hasil rumus =AVERAGE(D2:D7) adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Hasil rumus =AVERAGE(D2:D7) adalah …",
       "opsi": [
        "79",
        "83",
@@ -2979,11 +3330,55 @@ export const PAKET_PERSIAPAN = [
        "92"
       ],
       "jawaban": 1,
-      "pembahasan": "498 : 6 = 83."
+      "pembahasan": "498 : 6 = 83.",
+      "tabel": [
+       [
+        "No",
+        "Nama",
+        "IPA",
+        "Informatika"
+       ],
+       [
+        1,
+        "Aisyah",
+        72,
+        80
+       ],
+       [
+        2,
+        "Budi",
+        88,
+        92
+       ],
+       [
+        3,
+        "Citra",
+        64,
+        74
+       ],
+       [
+        4,
+        "Dani",
+        95,
+        86
+       ],
+       [
+        5,
+        "Eka",
+        70,
+        78
+       ],
+       [
+        6,
+        "Fajar",
+        85,
+        88
+       ]
+      ]
      },
      {
       "id": "spreadsheet-11",
-      "pertanyaan": "Tabel nilai (baris 2–7): Aisyah IPA 72 Informatika 80, Budi IPA 88 Informatika 92, Citra IPA 64 Informatika 74, Dani IPA 95 Informatika 86, Eka IPA 70 Informatika 78, Fajar IPA 85 Informatika 88. Kolom C = IPA (C2:C7), kolom D = Informatika (D2:D7). Rumus yang tepat untuk mencari nilai IPA terendah adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Rumus yang tepat untuk mencari nilai IPA terendah adalah …",
       "opsi": [
        "=MAX(C2:C7)",
        "=MIN(D2:D7)",
@@ -2991,11 +3386,55 @@ export const PAKET_PERSIAPAN = [
        "=MIN(C2:C7)"
       ],
       "jawaban": 3,
-      "pembahasan": "Nilai IPA ada di kolom C; terendah memakai MIN; rumus diawali =."
+      "pembahasan": "Nilai IPA ada di kolom C; terendah memakai MIN; rumus diawali =.",
+      "tabel": [
+       [
+        "No",
+        "Nama",
+        "IPA",
+        "Informatika"
+       ],
+       [
+        1,
+        "Aisyah",
+        72,
+        80
+       ],
+       [
+        2,
+        "Budi",
+        88,
+        92
+       ],
+       [
+        3,
+        "Citra",
+        64,
+        74
+       ],
+       [
+        4,
+        "Dani",
+        95,
+        86
+       ],
+       [
+        5,
+        "Eka",
+        70,
+        78
+       ],
+       [
+        6,
+        "Fajar",
+        85,
+        88
+       ]
+      ]
      },
      {
       "id": "spreadsheet-12",
-      "pertanyaan": "Tabel nilai (baris 2–7): Aisyah IPA 72 Informatika 80, Budi IPA 88 Informatika 92, Citra IPA 64 Informatika 74, Dani IPA 95 Informatika 86, Eka IPA 70 Informatika 78, Fajar IPA 85 Informatika 88. Kolom C = IPA (C2:C7), kolom D = Informatika (D2:D7). Hasil rumus =MAX(C2:C7)-MIN(C2:C7) adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Hasil rumus =MAX(C2:C7)-MIN(C2:C7) adalah …",
       "opsi": [
        "64",
        "95",
@@ -3003,11 +3442,55 @@ export const PAKET_PERSIAPAN = [
        "31"
       ],
       "jawaban": 3,
-      "pembahasan": "95 − 64 = 31."
+      "pembahasan": "95 − 64 = 31.",
+      "tabel": [
+       [
+        "No",
+        "Nama",
+        "IPA",
+        "Informatika"
+       ],
+       [
+        1,
+        "Aisyah",
+        72,
+        80
+       ],
+       [
+        2,
+        "Budi",
+        88,
+        92
+       ],
+       [
+        3,
+        "Citra",
+        64,
+        74
+       ],
+       [
+        4,
+        "Dani",
+        95,
+        86
+       ],
+       [
+        5,
+        "Eka",
+        70,
+        78
+       ],
+       [
+        6,
+        "Fajar",
+        85,
+        88
+       ]
+      ]
      },
      {
       "id": "spreadsheet-13",
-      "pertanyaan": "Tabel penjualan es teh (B2:B6): Senin 15, Selasa 22, Rabu 18, Kamis 30, Jumat 25 gelas. Hasil rumus =SUM(B2:B6) adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Hasil rumus =SUM(B2:B6) adalah …",
       "opsi": [
        "110",
        "120",
@@ -3015,11 +3498,37 @@ export const PAKET_PERSIAPAN = [
        "22"
       ],
       "jawaban": 0,
-      "pembahasan": "15+22+18+30+25 = 110."
+      "pembahasan": "15+22+18+30+25 = 110.",
+      "tabel": [
+       [
+        "Hari",
+        "Es teh terjual (gelas)"
+       ],
+       [
+        "Senin",
+        15
+       ],
+       [
+        "Selasa",
+        22
+       ],
+       [
+        "Rabu",
+        18
+       ],
+       [
+        "Kamis",
+        30
+       ],
+       [
+        "Jumat",
+        25
+       ]
+      ]
      },
      {
       "id": "spreadsheet-14",
-      "pertanyaan": "Tabel penjualan es teh (B2:B6): Senin 15, Selasa 22, Rabu 18, Kamis 30, Jumat 25 gelas. Hasil rumus =AVERAGE(B2:B6) adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Hasil rumus =AVERAGE(B2:B6) adalah …",
       "opsi": [
        "18",
        "22",
@@ -3027,11 +3536,37 @@ export const PAKET_PERSIAPAN = [
        "25"
       ],
       "jawaban": 1,
-      "pembahasan": "110 : 5 = 22."
+      "pembahasan": "110 : 5 = 22.",
+      "tabel": [
+       [
+        "Hari",
+        "Es teh terjual (gelas)"
+       ],
+       [
+        "Senin",
+        15
+       ],
+       [
+        "Selasa",
+        22
+       ],
+       [
+        "Rabu",
+        18
+       ],
+       [
+        "Kamis",
+        30
+       ],
+       [
+        "Jumat",
+        25
+       ]
+      ]
      },
      {
       "id": "spreadsheet-15",
-      "pertanyaan": "Tabel penjualan es teh (B2:B6): Senin 15, Selasa 22, Rabu 18, Kamis 30, Jumat 25 gelas. Hasil rumus =MAX(B2:B6)-MIN(B2:B6) adalah …",
+      "pertanyaan": "Perhatikan tabel berikut. Hasil rumus =MAX(B2:B6)-MIN(B2:B6) adalah …",
       "opsi": [
        "30",
        "5",
@@ -3039,11 +3574,37 @@ export const PAKET_PERSIAPAN = [
        "15"
       ],
       "jawaban": 3,
-      "pembahasan": "30 − 15 = 15."
+      "pembahasan": "30 − 15 = 15.",
+      "tabel": [
+       [
+        "Hari",
+        "Es teh terjual (gelas)"
+       ],
+       [
+        "Senin",
+        15
+       ],
+       [
+        "Selasa",
+        22
+       ],
+       [
+        "Rabu",
+        18
+       ],
+       [
+        "Kamis",
+        30
+       ],
+       [
+        "Jumat",
+        25
+       ]
+      ]
      },
      {
       "id": "spreadsheet-16",
-      "pertanyaan": "Tabel penjualan es teh (B2:B6): Senin 15, Selasa 22, Rabu 18, Kamis 30, Jumat 25 gelas. Hari dengan penjualan paling sedikit dapat dicari dengan fungsi …",
+      "pertanyaan": "Perhatikan tabel berikut. Hari dengan penjualan paling sedikit dapat dicari dengan fungsi …",
       "opsi": [
        "MAX",
        "SUM",
@@ -3051,7 +3612,33 @@ export const PAKET_PERSIAPAN = [
        "AVERAGE"
       ],
       "jawaban": 2,
-      "pembahasan": "Paling sedikit = nilai terkecil = MIN."
+      "pembahasan": "Paling sedikit = nilai terkecil = MIN.",
+      "tabel": [
+       [
+        "Hari",
+        "Es teh terjual (gelas)"
+       ],
+       [
+        "Senin",
+        15
+       ],
+       [
+        "Selasa",
+        22
+       ],
+       [
+        "Rabu",
+        18
+       ],
+       [
+        "Kamis",
+        30
+       ],
+       [
+        "Jumat",
+        25
+       ]
+      ]
      },
      {
       "id": "spreadsheet-17",

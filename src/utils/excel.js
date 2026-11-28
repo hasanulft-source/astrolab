@@ -3,6 +3,7 @@
 
 import { uid, getTahunAjaran } from './helpers.js';
 import { hitungSemua, addr as alamatSel, colIdx, colName } from './rumus.js';
+import { parseTabel } from "../components/ui";
 
 // Centralized ExcelJS loader — used for ALL Excel read/write operations.
 // SheetJS removed from public CDNs (403), ExcelJS 4.4.0 on cdnjs is the replacement.
@@ -84,10 +85,13 @@ export async function downloadTemplateSoal() {
     { header: "Poin", width: 8 },
     { header: "Pembahasan", width: 40 },
     { header: "Tags", width: 22 },
+    { header: "Tabel", width: 36 },
   ];
   ws1.getRow(1).eachCell(c => Object.assign(c, headerStyle));
   ws1.getRow(1).height = 35;
-  ws1.addRow(["Apa ibukota Indonesia?", "Surabaya", "Jakarta", "Bandung", "Medan", "B", 10, "Jakarta adalah ibukota Indonesia sejak 1945.", "geografi, indonesia"]).eachCell(c => Object.assign(c, exampleStyle));
+  ws1.addRow(["Apa ibukota Indonesia?", "Surabaya", "Jakarta", "Bandung", "Medan", "B", 10, "Jakarta adalah ibukota Indonesia sejak 1945.", "geografi, indonesia", ""]).eachCell(c => Object.assign(c, exampleStyle));
+  // Contoh soal bertabel: kolom Tabel diisi sel dipisah ";" dan baris dipisah Enter (Alt+Enter di Excel) atau "|"
+  ws1.addRow(["Perhatikan tabel berikut. Hasil dari rumus =SUM(B2:B4) adalah …", "200", "240", "80", "90", "B", 10, "80 + 70 + 90 = 240.", "spreadsheet", "Nama;Nilai\nAisyah;80\nBudi;70\nCitra;90"]).eachCell(c => Object.assign(c, exampleStyle));
 
   // Sheet 2: Benar/Salah
   const ws2 = wb.addWorksheet("2. Benar Salah", { properties: { tabColor: { argb: "FF10B981" } } });
@@ -485,20 +489,23 @@ export async function importSoalFromExcel(file) {
             const pembahasan = (row["Pembahasan"] || "").toString().trim();
             const tagsRaw = (row["Tags"] || "").toString().trim();
             const tags = tagsRaw ? tagsRaw.split(",").map(t => t.trim()).filter(Boolean) : [];
+            // Kolom "Tabel" (opsional): sel dipisah ";", baris dipisah baris baru atau "|". Baris pertama = judul kolom.
+            const tabel = parseTabel(row["Tabel"] || row["Tabel (opsional)"] || "");
+            const ext = tabel ? { tabel } : {};
 
             if (tipe === "pg") {
               const opsi = [row["Pilihan A"], row["Pilihan B"], row["Pilihan C"], row["Pilihan D"]].map(String);
               const jwb = (row["Jawaban (A/B/C/D)"] || row["Jawaban Benar\n(A/B/C/D)"] || "A").toString().trim().toUpperCase();
               const jwbIdx = ["A","B","C","D"].indexOf(jwb);
-              soal.push({ id: uid(), type: "pg", pertanyaan: pertanyaan.toString(), opsi, jawaban: jwbIdx >= 0 ? jwbIdx : 0, poin, pembahasan, tags });
+              soal.push({ id: uid(), type: "pg", pertanyaan: pertanyaan.toString(), opsi, jawaban: jwbIdx >= 0 ? jwbIdx : 0, poin, pembahasan, tags, ...ext });
             } else if (tipe === "tf") {
               const jwb = (row["Jawaban (Benar/Salah)"] || "Benar").toString().trim().toLowerCase();
-              soal.push({ id: uid(), type: "tf", pertanyaan: pertanyaan.toString(), jawaban: jwb === "benar" ? 0 : 1, poin, pembahasan, tags });
+              soal.push({ id: uid(), type: "tf", pertanyaan: pertanyaan.toString(), jawaban: jwb === "benar" ? 0 : 1, poin, pembahasan, tags, ...ext });
             } else if (tipe === "komplex") {
               const opsi = [row["Pilihan A"], row["Pilihan B"], row["Pilihan C"], row["Pilihan D"]].map(String);
               const jwbStr = (row["Jawaban Benar (A,B,C,D)"] || row["Jawaban Benar (misal: A,C)"] || row["Jawaban Benar\n(misal: A,C)"] || "A").toString();
               const jwb = jwbStr.split(",").map(s => ["A","B","C","D"].indexOf(s.trim().toUpperCase())).filter(i => i >= 0);
-              soal.push({ id: uid(), type: "komplex", pertanyaan: pertanyaan.toString(), opsi, jawaban: jwb, poin, pembahasan, tags });
+              soal.push({ id: uid(), type: "komplex", pertanyaan: pertanyaan.toString(), opsi, jawaban: jwb, poin, pembahasan, tags, ...ext });
             } else if (tipe === "pasang") {
               const kiri = [], kanan = [];
               for (let i = 1; i <= 4; i++) {

@@ -555,107 +555,102 @@ export function AnalisisTugasV2({ store, tugasId, navigate, NilaiEssayModal, Int
 
   return (
     <div className="page gr">
-      <button type="button" className="gr-link back" onClick={() => navigate("home-guru")}><Ikon d={IKON.kiri} s={15} w={2.4} /> Dashboard</button>
+      <button type="button" className="gr-link back" onClick={() => navigate("tugas-guru")}><Ikon d={IKON.kiri} s={15} w={2.4} /> Tugas</button>
       <div className="gr-head">
         <div>
-          <span className="gr-mono">{t.mapel} · Kelas {t.jenjang} · {tg.label}{Array.isArray(t.assignedTo) ? " · tugas personal" : ""}</span>
+          <span className="gr-ey">{t.mapel.toUpperCase()} · KELAS {t.jenjang} · {tg.label.toUpperCase()}{Array.isArray(t.assignedTo) ? " · PERSONAL" : ""}</span>
           <h1>{t.judul}</h1>
         </div>
         <div className="gr-actions">
-          {a.esaiBelum > 0 && <button type="button" className="gr-btn" onClick={() => navigate("nilai-esai", { tugasId: t.id })}>Nilai esai · {a.esaiBelum}</button>}
-          {IntervensiNilaiModal && a.totalSub > 0 && <button type="button" className="gr-btn outline" onClick={() => setUbah(true)}>Ubah nilai</button>}
           <button type="button" className="gr-btn outline" onClick={() => navigate("edit-tugas", { tugasId: t.id })}>Edit tugas</button>
+          {IntervensiNilaiModal && a.totalSub > 0 && <button type="button" className="gr-btn outline" onClick={() => setUbah(true)}>Ubah nilai</button>}
+          {a.esaiBelum > 0 && <button type="button" className="gr-btn" onClick={() => navigate("nilai-esai", { tugasId: t.id })}>Nilai esai <span className="gr-nb">{a.esaiBelum}</span></button>}
         </div>
+      </div>
+
+      <div className="gr-stat4">
+        <div><span>terkumpul</span><b>{a.kumpul}<small>/{a.penerima}</small></b>{a.terlambat ? <em>{a.terlambat} terlambat</em> : null}</div>
+        <div><span>rata-rata</span><b className={a.totalSub && a.rata < KKTP ? "amber" : ""}>{a.totalSub ? a.rata : "–"}</b></div>
+        <div><span>di bawah KKTP {KKTP}</span><b className={a.bawah ? "amber" : ""}>{a.bawah}</b></div>
+        <div><span>mencapai KKTP</span><b>{a.tercapai}<small>/{a.totalSub}</small></b></div>
       </div>
 
       {a.totalSub === 0 ? (
         <div className="gr-card"><p className="gr-empty">Belum ada siswa yang mengumpulkan. {a.penerima} siswa menerima tugas ini.</p></div>
-      ) : (<>
-        <div className="gr-two">
-          <section className="gr-card gr-hasil">
-            <span className="gr-sub up">Hasil kelas</span>
-            <div className="gr-big"><b>{a.rata}</b><span>rata-rata dari {a.totalSub} siswa</span></div>
-            <Bar v={a.rata} kktp tebal tone={a.rata < KKTP ? "amber" : "teal"} />
-            <p><b>{a.tercapai} dari {a.totalSub} siswa</b> mencapai KKTP {KKTP}.{a.bawah > 0 && <span className="amber"> {a.bawah} siswa di bawahnya.</span>}</p>
-            <p className="gr-muted">{a.kumpul} dari {a.penerima} mengumpulkan · {a.belum.length} belum{a.terlambat ? ` · ${a.terlambat} terlambat` : ""}</p>
-          </section>
-          <section className="gr-card gr-hist">
-            <div className="gr-sh"><span className="gr-sub up">Sebaran nilai</span><span className="gr-muted">amber = di bawah KKTP</span></div>
-            <div className="gr-hist-bars" role="img" aria-label={`Sebaran nilai: ${a.bins.map(b => `${b.label} ${b.n} siswa`).join(", ")}`}>
-              {a.bins.map(b => (
-                <div key={b.label}><b>{b.n}</b><i className={b.bawah ? "amber" : "teal"} style={{ height: `${Math.round(b.n / a.maxBin * 112) + 4}px` }} /></div>
-              ))}
-            </div>
-            <div className="gr-hist-lbl">{a.bins.map(b => <span key={b.label}>{b.label}</span>)}</div>
-          </section>
-        </div>
-
-        <div className="gr-bar-row">
-          <h2 className="gr-h2">Per soal, dari yang paling sulit</h2>
-          <div className="gr-seg" role="tablist" aria-label="Siswa yang dianalisis">
-            <button type="button" role="tab" aria-selected={!hanyaBawah} className={!hanyaBawah ? "on" : ""} onClick={() => setHanyaBawah(false)}>Semua siswa · {a.totalSub}</button>
-            <button type="button" role="tab" aria-selected={hanyaBawah} className={hanyaBawah ? "on" : ""} onClick={() => setHanyaBawah(true)}>Di bawah KKTP · {a.bawah}</button>
+      ) : (
+        <div className="gr-an">
+          <div className="gr-an-kiri">
+            <section className="gr-card gr-an-kartu">
+              <div className="gr-an-head"><h2>Per soal, dari yang paling sulit</h2>
+                <div className="gr-seg" role="tablist" aria-label="Siswa yang dianalisis">
+                  <button type="button" role="tab" aria-selected={!hanyaBawah} className={!hanyaBawah ? "on" : ""} onClick={() => setHanyaBawah(false)}>Semua · {a.totalSub}</button>
+                  <button type="button" role="tab" aria-selected={hanyaBawah} className={hanyaBawah ? "on" : ""} onClick={() => setHanyaBawah(true)}>Di bawah KKTP · {a.bawah}</button>
+                </div>
+              </div>
+              {hanyaBawah && a.dianalisis === 0 ? <p className="gr-empty">Semua siswa yang mengumpulkan sudah mencapai KKTP {KKTP}.</p> : (<>
+                {a.sandbox.map(sb => <KartuSandbox key={sb.i} a={sb} />)}
+                {a.soalLain.map(x => {
+                  const open = terbuka === x.i;
+                  const tone = x.pct == null ? "soft" : x.pct >= 80 ? "teal" : x.pct >= 50 ? "soft" : "amber";
+                  return (
+                    <div key={x.i} className={`gr-soal2${open ? " open" : ""}`}>
+                      <button type="button" className="gr-soal2-row" aria-expanded={open} onClick={() => setBuka(open ? -1 : x.i)}>
+                        <span className={`gr-soal2-no ${tone === "amber" ? "amber" : ""}`}>{x.no}</span>
+                        <span className="gr-soal2-tx"><b>{x.soal.pertanyaan}</b><small>{x.tipe}</small></span>
+                        <span className="gr-soal2-bar"><Bar v={x.pct || 0} tone={tone === "amber" ? "amber" : "teal"} /></span>
+                        <b className="gr-soal2-pct">{x.pct == null ? x.label : `${x.pct}%`}</b>
+                      </button>
+                      {open && (
+                        <div className="gr-soal-body">
+                          {x.manual ? <p className="gr-muted">{x.belumDinilai ? `${x.belumDinilai} jawaban belum dinilai. ` : ""}{x.soal.type === "essay" ? "Persentase dihitung dari esai yang sudah dinilai (nilai 60 ke atas dianggap benar)." : "Refleksi dibaca guru, tidak dihitung benar atau salah."}</p> : <Sebaran sebaran={x.sebaran} />}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </>)}
+            </section>
+            <section className="gr-card gr-an-kartu">
+              <div className="gr-an-head"><h2>Sebaran nilai</h2><span className="gr-mono">amber = di bawah KKTP</span></div>
+              <div className="gr-hist-bars" role="img" aria-label={`Sebaran nilai: ${a.bins.map(b => `${b.label} ${b.n} siswa`).join(", ")}`}>
+                {a.bins.map(b => (
+                  <div key={b.label}><b>{b.n}</b><i className={b.bawah ? "amber" : "teal"} style={{ height: `${Math.round(b.n / a.maxBin * 112) + 4}px` }} /></div>
+                ))}
+              </div>
+              <div className="gr-hist-lbl">{a.bins.map(b => <span key={b.label}>{b.label}</span>)}</div>
+            </section>
           </div>
-        </div>
-        {hanyaBawah && a.dianalisis === 0 ? (
-          <div className="gr-card"><p className="gr-empty">Semua siswa yang mengumpulkan sudah mencapai KKTP {KKTP}.</p></div>
-        ) : (<>
-          {a.sandbox.map(sb => <KartuSandbox key={sb.i} a={sb} />)}
-          {a.soalLain.length > 0 && (
-            <section className="gr-card list">
-              {a.soalLain.map(x => {
-                const open = terbuka === x.i;
-                const tone = x.pct == null ? "soft" : x.pct >= 80 ? "teal" : x.pct >= 50 ? "soft" : "amber";
+
+          <div className="gr-an-kanan">
+            <section className="gr-card gr-an-kartu">
+              <div className="gr-an-head"><h2>Siswa</h2><span className="gr-mono">nilai terendah dulu</span></div>
+              {[...a.daftar].sort((x, y) => (x.nilai ?? 999) - (y.nilai ?? 999)).slice(0, semua ? a.daftar.length : 10).map(r => {
+                const nm = namaSiswa(r.siswaId);
                 return (
-                  <div key={x.i} className={`gr-soal${open ? " open" : ""}`}>
-                    <button type="button" className="gr-soal-row" aria-expanded={open} onClick={() => setBuka(open ? -1 : x.i)}>
-                      <span className="gr-mono no">Soal {x.no}</span>
-                      <span className="tx"><span className="tipe">{x.tipe}</span>{x.soal.pertanyaan}</span>
-                      <span className="bar"><Bar v={x.pct || 0} tone={tone} /></span>
-                      <b className={`pct ${tone === "amber" ? "amber" : ""}`}>{x.pct == null ? x.label : `${x.pct}% · ${x.label}`}</b>
-                    </button>
-                    {open && (
-                      <div className="gr-soal-body">
-                        {x.manual ? <p className="gr-muted">{x.belumDinilai ? `${x.belumDinilai} jawaban belum dinilai. ` : ""}{x.soal.type === "essay" ? "Persentase dihitung dari esai yang sudah dinilai (nilai 60 ke atas dianggap benar)." : "Refleksi dibaca guru, tidak dihitung benar atau salah."}</p> : <Sebaran sebaran={x.sebaran} />}
-                      </div>
-                    )}
+                  <div key={r.id} className="gr-an-siswa">
+                    <span className="gr-an-av">{nm.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase()}</span>
+                    <span className="gr-an-nm"><b>{nm}</b>{(r.status !== "Tepat waktu" || a.adaSandbox) && <small>{r.status}{a.adaSandbox && r.sandbox ? ` · sandbox ${r.sandbox}` : ""}</small>}</span>
+                    <span className={`gr-an-nilai ${r.nilai == null ? "abu" : r.nilai < KKTP ? "amber" : ""}`}>{r.nilai ?? "esai"}</span>
                   </div>
                 );
               })}
+              {a.daftar.length > 10 && <button type="button" className="gr-more" onClick={() => setSemua(v => !v)}>{semua ? "Ringkas" : `Semua ${a.daftar.length} siswa`}</button>}
+              {IntervensiNilaiModal && <button type="button" className="gr-btn outline sm gr-an-ubah" onClick={() => setUbah(true)}>Ubah nilai siswa</button>}
             </section>
-          )}
-        </>)}
-
-        <div className="gr-cols">
-          <section className="gr-main">
-            <Kepala judul="Nilai per siswa" kanan={a.daftar.length > 8 ? <button type="button" className="gr-link" onClick={() => setSemua(v => !v)}>{semua ? "Ringkas" : `Semua ${a.daftar.length} siswa`}</button> : null} />
-            <div className="gr-card gr-scroll">
-              <div className={`gr-grid nilai head${a.adaSandbox ? "" : " nosbx"}`}><span>Siswa</span><span className="r">Nilai</span>{a.adaSandbox && <span>Sandbox</span>}<span>Status</span></div>
-              {a.daftar.slice(0, semua ? a.daftar.length : 8).map(r => (
-                <div key={r.id} className={`gr-grid nilai${a.adaSandbox ? "" : " nosbx"}`}>
-                  <span className="nm c-nm">{namaSiswa(r.siswaId)}</span>
-                  <span className={`r num c-num ${r.nilai < KKTP ? "amber" : ""}`}>{r.nilai ?? "Belum dinilai"}</span>
-                  {a.adaSandbox && <span className="gr-muted c-sbx">{r.sandbox ? `Sandbox: ${r.sandbox}` : "Sandbox: tidak ada"}</span>}
-                  <span className="c-st"><span className={`gr-chip ${r.statusTone}`}>{r.status}</span></span>
-                </div>
-              ))}
-            </div>
-          </section>
-          <section className="gr-side">
-            <Kepala judul="Belum mengumpulkan" kanan={<span className="gr-mono">{a.belum.length} siswa</span>} />
-            <div className="gr-card list">
-              {a.belum.length === 0 && <p className="gr-empty">Semua penerima sudah mengumpulkan.</p>}
+            <section className="gr-card gr-an-kartu">
+              <div className="gr-an-head"><h2>Belum mengumpulkan</h2><span className="gr-mono">{a.belum.length}</span></div>
+              {a.belum.length === 0 && <p className="gr-muted">Semua penerima sudah mengumpulkan.</p>}
               {a.belum.map(s => (
-                <div key={s.id} className="gr-belum">
-                  <span>{s.namaDisplay || s.nama}</span>
-                  <button type="button" className="gr-link" onClick={() => navigate("chat", { openChat: s.id })}>Ingatkan</button>
+                <div key={s.id} className="gr-an-siswa">
+                  <span className="gr-an-av abu">{(s.namaDisplay || s.nama || "?").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase()}</span>
+                  <span className="gr-an-nm"><b>{s.namaDisplay || s.nama}</b></span>
+                  <button type="button" className="gr-btn outline sm" onClick={() => navigate("chat", { openChat: s.id })}>Ingatkan</button>
                 </div>
               ))}
-            </div>
-            {a.belum.length > 0 && <p className="gr-muted">"Ingatkan" membuka percakapan dengan siswa itu di Pesan.</p>}
-          </section>
+            </section>
+          </div>
         </div>
-      </>)}
+      )}
 
       {esai && NilaiEssayModal && <NilaiEssayModal tugas={t} store={store} onClose={() => setEsai(false)} />}
       {ubah && IntervensiNilaiModal && <IntervensiNilaiModal tugas={t} store={store} onClose={() => setUbah(false)} />}
@@ -1550,6 +1545,7 @@ export function hitungKelas(store, jenjang, now = Date.now()) {
 
 export function KelasV2({ store, navigate }) {
   const [jenjang, setJenjang] = useState("VII");
+  const [saring, setSaring] = useState("semua");
   const [urut, setUrut] = useState("nama");
   const [cari, setCari] = useState("");
   const d = hitungKelas(store, jenjang);
@@ -1562,7 +1558,9 @@ export function KelasV2({ store, navigate }) {
     poin: (a, b) => b.poin - a.poin,
     aktif: (a, b) => (b.online - a.online) || ((b.last || 0) - (a.last || 0)),
   }[urut];
-  const baris = d.baris.filter(r => !q || `${r.s.nama} ${r.s.id}`.toLowerCase().includes(q)).sort(sorter);
+  const perhatian = r => (r.rata != null && r.rata < KKTP) || (r.pctKumpul != null && r.pctKumpul < 70);
+  const baris = d.baris.filter(r => !q || `${r.s.nama} ${r.s.id}`.toLowerCase().includes(q))
+    .filter(r => saring === "semua" || (saring === "online" ? r.online : perhatian(r))).sort(sorter);
   const maxA = Math.max(1, ...d.aktivitas.map(x => x.siswa));
   const rataKelas = bulat(avg(d.baris.map(r => r.rata).filter(v => v != null)));
   const bawah = d.baris.filter(r => r.rata != null && r.rata < KKTP).length;
@@ -1570,8 +1568,8 @@ export function KelasV2({ store, navigate }) {
     <div className="page gr">
       <div className="gr-head">
         <div>
-          <span className="gr-mono">{d.total} siswa · rata-rata tugas {rataKelas ?? "belum ada"} · {bawah} di bawah KKTP</span>
           <h1>Siswa</h1>
+          <span className="gr-head-sub">Kelas {jenjang} · {d.total} siswa · {d.baris.filter(r => r.online).length} sedang online · rata-rata tugas {rataKelas ?? "belum ada"}</span>
         </div>
         <div className="gr-actions">
           <button type="button" className="gr-btn outline" onClick={() => navigate("badge-manager")}>Kelola badge</button>
@@ -1595,27 +1593,37 @@ export function KelasV2({ store, navigate }) {
       </section>
 
       <div className="gr-bar-row">
+        <div className="gr-seg" role="tablist" aria-label="Saring siswa">
+          {[["semua", `Semua · ${d.total}`], ["online", `Online · ${d.baris.filter(r => r.online).length}`], ["perhatian", `Perlu perhatian · ${d.baris.filter(perhatian).length}`]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={saring === k} className={saring === k ? "on" : ""} onClick={() => setSaring(k)}>{l}</button>)}
+        </div>
         <label className="gr-cari"><span className="sr">Cari siswa</span><input type="search" value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari nama atau ID" /></label>
         <label className="gr-select"><span className="sr">Urutkan</span>
           <select value={urut} onChange={e => setUrut(e.target.value)}>{Object.entries(URUT).map(([k, l]) => <option key={k} value={k}>Urut: {l}</option>)}</select>
         </label>
       </div>
 
-      {baris.length === 0 ? <div className="gr-card"><p className="gr-empty">{d.total ? `Tidak ada siswa yang cocok dengan "${cari}".` : `Belum ada siswa di Kelas ${jenjang}.`}</p></div> : (
-        <div className="gr-card gr-scroll">
-          <div className="gr-grid kelas head"><span>Siswa</span><span className="r">Rata-rata</span><span className="r">Pengumpulan</span><span className="r">Poin</span><span>Terakhir aktif</span></div>
-          {baris.map(r => (
-            <div key={r.s.id} className="gr-grid kelas">
-              <div className="c-nm">
-                <span className="gr-ava xs" style={{ background: r.lv.color || "#0d6b7a" }}>{inisial(r.s.nama)}</span>
-                <span className="nm-txt"><b>{r.s.namaDisplay || r.s.nama}</b><span style={{ color: r.lv.color }}><TierIcon tierId={r.lv.tierId} size={11} color={r.lv.color} /> {r.lv.name}{r.streak >= 3 ? ` · streak ${r.streak}` : ""}{r.badge ? ` · ${r.badge} badge` : ""}</span></span>
+      {baris.length === 0 ? <div className="gr-card"><p className="gr-empty">{d.total ? (cari ? `Tidak ada siswa yang cocok dengan "${cari}".` : "Tidak ada siswa di saringan ini.") : `Belum ada siswa di Kelas ${jenjang}.`}</p></div> : (
+        <div className="gr-ss">
+          {baris.map(r => {
+            const nm = r.s.namaDisplay || r.s.nama;
+            const kurang = r.pctKumpul != null && r.pctKumpul < 70;
+            return (
+              <div key={r.s.id} className="gr-ss-kartu">
+                <div className="gr-ss-top">
+                  <span className="gr-ss-av" style={{ background: r.lv.bg || "var(--accent-tint)", color: r.lv.color || "var(--accent)" }}>{inisial(r.s.nama)}{r.online && <i aria-label="Sedang online" />}</span>
+                  <span className="gr-ss-nm"><b>{nm}</b><small>{r.s.id}</small></span>
+                  <button type="button" className="gr-btn outline sm gr-btn-ikon" aria-label={`Kirim pesan ke ${nm}`} onClick={() => navigate("chat", { openChat: r.s.id })}><Ikon d={IKON.pesan} s={15} /></button>
+                </div>
+                <div className="gr-ss-chips">
+                  <span className="gr-ss-lv"><TierIcon tierId={r.lv.tierId} size={12} color={r.lv.color} /> {r.lv.name}</span>
+                  <span className="gr-chip soft gr-mono-chip">{r.poin.toLocaleString("id-ID")} poin</span>
+                  {r.wajib ? <span className={`gr-chip ${kurang ? "amber" : "teal"}`}>{r.kumpul}/{r.wajib} tugas</span> : null}
+                  {r.rata != null && <span className={`gr-chip ${r.rata < KKTP ? "amber" : "teal"}`}>rata {r.rata}</span>}
+                </div>
+                <span className="gr-ss-akt">{r.online ? <b className="gr-online">Sedang online</b> : r.last ? `Aktif ${fmtLastSeen(r.last)}` : "Belum tercatat aktif"}{r.streak >= 3 ? ` · ${r.streak} tugas tepat waktu beruntun` : ""}</span>
               </div>
-              <span data-l="Rata-rata" className={`r num c-rata ${r.rata != null && r.rata < KKTP ? "amber" : ""}`}>{r.rata ?? <span className="gr-muted">Belum ada</span>}</span>
-              <span data-l="Kumpul" className={`r num c-kumpul ${r.pctKumpul != null && r.pctKumpul < 70 ? "amber" : ""}`}>{r.wajib ? `${r.kumpul}/${r.wajib}` : <span className="gr-muted">Belum ada</span>}</span>
-              <span className="r num c-poin">{r.poin.toLocaleString("id-ID")}</span>
-              <span className="c-akt">{r.online ? <span className="gr-online">Sedang online</span> : <span className="gr-muted">{r.last ? fmtLastSeen(r.last) : "Belum tercatat"}</span>}</span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
       <p className="gr-muted">Rata-rata = nilai tugas Astrolab yang dinilai. Pengumpulan = tugas yang dikumpulkan dibanding tugas yang tenggatnya sudah lewat (tugas berjalan yang belum dikumpulkan tidak dihitung). Amber = di bawah KKTP {KKTP} atau pengumpulan di bawah 70%.</p>
@@ -1837,9 +1845,9 @@ export function keSoalLatihan(list) {
     const tanya = String(q?.pertanyaan || "").trim();
     if (!tanya) { lewat++; return; }
     if (q.type === "pg" && Array.isArray(q.opsi) && q.opsi.filter(o => String(o ?? "").trim()).length >= 2) {
-      ok.push({ pertanyaan: tanya, opsi: q.opsi.map(o => String(o ?? "")), jawaban: Number(q.jawaban) || 0, pembahasan: q.pembahasan || "", ...(q.gambar ? { gambar: q.gambar } : {}) });
+      ok.push({ pertanyaan: tanya, opsi: q.opsi.map(o => String(o ?? "")), jawaban: Number(q.jawaban) || 0, pembahasan: q.pembahasan || "", ...(q.gambar ? { gambar: q.gambar } : {}), ...(q.tabel ? { tabel: q.tabel } : {}) });
     } else if (q.type === "tf") {
-      ok.push({ pertanyaan: tanya, opsi: ["Benar", "Salah"], jawaban: Number(q.jawaban) === 1 ? 1 : 0, pembahasan: q.pembahasan || "" });
+      ok.push({ pertanyaan: tanya, opsi: ["Benar", "Salah"], jawaban: Number(q.jawaban) === 1 ? 1 : 0, pembahasan: q.pembahasan || "", ...(q.tabel ? { tabel: q.tabel } : {}) });
     } else lewat++;
   });
   return { ok, lewat };
@@ -1990,7 +1998,7 @@ export function ProfilGuruV2({ user, store, navigate, ResetModal }) {
   }
 
   return (
-    <div className="page gr">
+    <div className="page gr gr-profil">
       <div className="gr-head">
         <div>
           <span className="gr-mono">Periode aktif · {periode}</span>
@@ -2058,7 +2066,7 @@ export function ProfilGuruV2({ user, store, navigate, ResetModal }) {
             </div>
 
             <div className="gr-pf-blok">
-              <label htmlFor="gr-sas" className="gr-sub">Tanggal SAS</label>
+              <label htmlFor="gr-sas" className="gr-sub">Tanggal SAS (untuk laporan &amp; rapor)</label>
               <input id="gr-sas" type="date" className="inp gr-pf-tgl" value={sas || ""} disabled={!!sibuk} onChange={e => { const v = e.target.value; jalankan("Menyimpan tanggal SAS", () => store.setTanggalSAS(periode, v)); }} />
               {sas ? (
                 <div className={`gr-pf-sas ${sisa != null && sisa < 0 ? "lewat" : sisa != null && sisa <= 7 ? "dekat" : ""}`}>
@@ -2084,10 +2092,10 @@ export function ProfilGuruV2({ user, store, navigate, ResetModal }) {
 
           {store.getPersiapan && <PersiapanSASGuru store={store} />}
 
-          <section className="gr-card gr-pf-sem">
-            <h2 className="gr-h2">Season {store.getSeason ? store.getSeason().nomor : 1}</h2>
-            <p className="gr-muted" style={{ margin: "8px 0 12px" }}>Season baru mereset poin, ranking, dan streak supaya semua siswa bersaing lagi dari nol. EXP, level, badge, jawaban, dan nilai tetap.</p>
-            <button type="button" className="gr-btn sm" onClick={() => setSeasonBaru(true)}>Mulai Season {(store.getSeason ? store.getSeason().nomor : 1) + 1}…</button>
+          <section className="gr-season">
+            <span className="gr-season-no">S{store.getSeason ? store.getSeason().nomor : 1}</span>
+            <div><span className="gr-ey light">SEASON {store.getSeason ? store.getSeason().nomor : 1}</span><b>Kompetisi berjalan</b><small>Season baru mereset poin, ranking, dan streak. EXP, level, badge, dan nilai tetap.</small></div>
+            <button type="button" className="gr-season-btn" onClick={() => setSeasonBaru(true)}>Mulai Season {(store.getSeason ? store.getSeason().nomor : 1) + 1}</button>
           </section>
 
           <details className="gr-card gr-pf-bahaya">
