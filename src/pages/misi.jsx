@@ -7,6 +7,7 @@ import { I } from "../components/icons";
 import { withTimeout, getFirstName } from "../utils/helpers";
 import { ConfettiRain } from "../components/visual";
 import { Page, TopBar, PageHeader, Card, Items, Item, Button, Meter, StatusChip } from "../components/ui";
+import { Angkasa } from "./siswa";
 import "../styles/siswa.css";
 
 export function labelMisi(misi, store) {
@@ -29,21 +30,35 @@ const tglJam = () => {
   return { tgl: now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), jam: now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) };
 };
 
+// Baris misi (mockup SiswaMisi): kotak ikon (petrol + centang kalau selesai), judul dicoret kalau selesai, tombol Buka
 function DaftarMisi({ misi, store, user, onOpen }) {
   return (
-    <Items>
+    <div className="ms2-list">
       {misi.map(m => {
         const selesai = store.isMisiSelesai(m, user.id);
         return (
-          <Item key={m.key} icon={<I n={selesai ? "check" : m.tipe === "tugas" ? "fileText" : "book"} s={16} />} tone={selesai ? "muted" : "teal"} dim={selesai}
-            title={labelMisi(m, store)} badge={selesai ? <StatusChip>Selesai</StatusChip> : null}
-            meta={`${m.tipe === "tugas" ? "Tugas" : "Materi"} · ${m.wajib ? "Wajib" : "Opsional"}`}
-            end={<I n="chevR" s={16} style={{ color: "var(--ink-4)" }} />} onClick={() => onOpen(m)} />
+          <div key={m.key} className={`ms2-row${selesai ? " done" : ""}`}>
+            <span className="ms2-ic"><I n={selesai ? "check" : m.tipe === "tugas" ? "book" : "fileText"} s={18} /></span>
+            <span className="ms2-row-t"><b>{labelMisi(m, store)}</b><small>{m.tipe === "tugas" ? "Tugas" : "Materi"} · {m.wajib ? "Wajib" : "Opsional"}</small></span>
+            {selesai ? <span className="ms2-chip">selesai</span> : <button type="button" className="ms2-buka" onClick={() => onOpen(m)}>Buka</button>}
+          </div>
         );
       })}
-    </Items>
+    </div>
   );
 }
+
+function KartuHadir({ sudahHadir, sending, onHadir }) {
+  return (
+    <section className={`ms2-hadir${sudahHadir ? " done" : ""}`}>
+      <span className="ms2-hadir-ic"><I n={sudahHadir ? "checkCircle" : "rocket"} s={20} /></span>
+      <div><strong>{sudahHadir ? "Kehadiran tercatat" : "Konfirmasi kehadiran"}</strong><span>{sudahHadir ? "Sudah dikirim ke guru" : "Tercatat di absensi PJJ guru"}</span></div>
+      {!sudahHadir && <button type="button" className="ms2-btn" disabled={sending} onClick={onHadir}>{sending ? "Mengirim…" : "Hadir"}</button>}
+    </section>
+  );
+}
+
+const hariIni = () => new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short" }).toUpperCase();
 
 // ─── Halaman (rute "mission") ───
 export function MisiSiswa({ user, store, navigate }) {
@@ -77,20 +92,18 @@ export function MisiSiswa({ user, store, navigate }) {
 
   return (
     <div className="sw">
-      <TopBar title="Mission Mode" onBack={() => navigate("home")} />
-      <Page>
-        <PageHeader eyebrow="Mission Mode aktif" title={mission.judul || "Misi hari ini"} subtitle="Selesaikan misi wajib untuk memenuhi pembelajaran hari ini." />
-        {mission.instruksi && <Card label="Petunjuk"><p className="ui-text sw-desc">{mission.instruksi}</p></Card>}
-        <Card label="Misi wajib" aside={`${wajibSelesai}/${wajib.length} selesai`}>
-          <Meter value={wajibSelesai} max={wajib.length || 1} label={`${wajibSelesai} dari ${wajib.length} misi wajib selesai`} />
-          <DaftarMisi misi={misi} store={store} user={user} onOpen={open} />
-        </Card>
+      <div className="ui-page ms2">
+        <header className="ms2-judul"><span className="ms2-ey">MISSION MODE AKTIF · {hariIni()}</span><h1>{mission.judul || "Misi hari ini"}</h1><p>Selesaikan misi wajib untuk memenuhi pembelajaran hari ini.</p></header>
+        <KartuHadir sudahHadir={sudahHadir} sending={sending} onHadir={hadir} />
         {err && <p className="ui-text" style={{ color: "var(--bad)" }}>{err}</p>}
-        {sudahHadir
-          ? <p className="sw-wait"><I n="checkCircle" s={15} /> Kehadiran sudah dikonfirmasi ke guru.</p>
-          : <Button full disabled={sending} onClick={hadir}>{sending ? "Mengirim..." : <><I n="flag" s={15} /> Konfirmasi hadir</>}</Button>}
+        <section className="ms2-kartu">
+          <div className="ms2-head"><h2>Misi wajib</h2><span>{wajibSelesai}/{wajib.length}</span></div>
+          <div className="ms2-bar"><i style={{ width: `${wajib.length ? wajibSelesai / wajib.length * 100 : 0}%` }} /></div>
+          <DaftarMisi misi={misi} store={store} user={user} onOpen={open} />
+        </section>
+        {mission.instruksi && <section className="ms2-kartu"><div className="ms2-head"><h2>Petunjuk</h2></div><p className="ui-text sw-desc">{mission.instruksi}</p></section>}
         {!sudahHadir && wajib.length > 0 && wajibSelesai < wajib.length && <p className="rk-note">Kamu tetap bisa konfirmasi hadir meski misi wajib belum selesai. Statusnya tercatat.</p>}
-      </Page>
+      </div>
     </div>
   );
 }
@@ -124,35 +137,35 @@ export function MisiModal({ user, store, navigate, onClose }) {
   }
 
   return (
-    <div className="modal-overlay" style={{ zIndex: 9998 }} onClick={onClose}>
-      <div className="sw-pop" role="dialog" aria-modal="true" aria-labelledby="ms-h" onClick={e => e.stopPropagation()}>
-        <div className="sw-pop-head">
-          <div><span className="sw-pop-k">Mission Mode</span><h2 id="ms-h">{allDone ? "Semua misi selesai" : mission.judul || "Misi hari ini"}</h2></div>
-          <button type="button" className="sw-x" onClick={onClose} aria-label="Tutup"><I n="x" s={16} /></button>
-        </div>
-        <div className="sw-pop-body">
+    <div className="modal-overlay ms2-overlay" style={{ zIndex: 9998 }} onClick={onClose}>
+      <div className="ms2-sheet" role="dialog" aria-modal="true" aria-labelledby="ms-h" onClick={e => e.stopPropagation()}>
+        <header className="ms2-sheet-band">
+          <Angkasa />
+          <div className="ms2-sheet-band-in">
+            <span className="ms2-ey light">MISSION MODE · {hariIni()}</span>
+            <h2 id="ms-h">{allDone ? "Semua misi selesai" : mission.judul || "Misi hari ini"}</h2>
+            <div className="ms2-sheet-prog"><div className="ms2-bar dark"><i style={{ width: `${done / total * 100}%` }} /></div><span>{done}/{total}</span></div>
+          </div>
+          <button type="button" className="ms2-x" onClick={onClose} aria-label="Tutup"><I n="x" s={16} /></button>
+        </header>
+        <div className="ms2-sheet-body">
           {allDone ? (
-            <div className="ms-done">
+            <div className="ms2-done">
               <ConfettiRain intensity="high" />
-              <span className="ms-done-ic"><I n="checkCircle" s={30} /></span>
+              <div className="ms2-done-ring"><span><I n="check" s={34} /></span></div>
               <b>Keren, {user.namaDisplay || getFirstName(user.nama || "")}!</b>
-              <p className="ui-text">Kamu sudah menyelesaikan {total} dari {total} misi hari ini. Terus jaga ritme belajarmu.</p>
-              <Button full onClick={onClose}>Selesai</Button>
+              <p>Kamu sudah menyelesaikan {total} dari {total} misi hari ini. Terus jaga ritme belajarmu.</p>
+              <button type="button" className="ms2-btn wide" onClick={onClose}>Selesai</button>
             </div>
           ) : (
             <>
-              {mission.instruksi && <p className="ui-text sw-desc">{mission.instruksi}</p>}
-              <div className="ms-prog">
-                <div className="ui-label-row"><span className="ui-label">Misi wajib</span><span className="ui-aside">{done}/{total}</span></div>
-                <Meter value={done} max={total} label={`${done} dari ${total} misi wajib selesai`} />
-              </div>
-              <div className={`ms-hadir${sudahHadir ? " done" : ""}`}>
-                <Item icon={<I n={sudahHadir ? "checkCircle" : "mapPin"} s={16} />} tone={sudahHadir ? "muted" : "teal"}
-                  title="Konfirmasi kehadiran" meta={sudahHadir ? "Sudah dikonfirmasi ke guru" : "Misi pertama · Wajib"}
-                  action={sudahHadir ? null : <Button size="sm" disabled={sending} onClick={hadir}>{sending ? "Mengirim..." : "Hadir"}</Button>} />
-              </div>
+              <KartuHadir sudahHadir={sudahHadir} sending={sending} onHadir={hadir} />
               {err && <p className="ui-text" style={{ color: "var(--bad)" }}>{err}</p>}
-              <DaftarMisi misi={misi} store={store} user={user} onOpen={open} />
+              <section className="ms2-kartu">
+                <div className="ms2-head"><h2>Misi wajib</h2><span>{wajibSelesai}/{wajib.length}</span></div>
+                <DaftarMisi misi={misi} store={store} user={user} onOpen={open} />
+              </section>
+              {mission.instruksi && <section className="ms2-kartu"><div className="ms2-head"><h2>Petunjuk</h2></div><p className="ui-text sw-desc">{mission.instruksi}</p></section>}
             </>
           )}
         </div>

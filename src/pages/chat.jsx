@@ -54,26 +54,29 @@ function BroadcastBox({ broadcasts, isGuru, onEdit, onDelete }) {
     if (d > 0) return `${d} hari lagi`;
     return `${h} jam lagi`;
   };
+  const kapan = ts => {
+    if (!ts) return "";
+    const d = Math.floor((Date.now() - ts) / 86400000);
+    return d <= 0 ? "HARI INI" : d === 1 ? "KEMARIN" : new Date(ts).toLocaleDateString("id-ID", { weekday: "long" }).toUpperCase();
+  };
+  // Redesign (mockup Pesan): kartu pita petrol + ikon pengeras suara amber
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
+    <div className="bc2-list">
       {broadcasts.map(b => (
-        <div key={b.id} className="bc-box">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--accent-2)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 5 }}>
-                Pengumuman · {b.target === "semua" ? "Semua Kelas" : `Kelas ${b.target}`}
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 500, color: "var(--ink)", lineHeight: 1.55, whiteSpace: "pre-wrap" }}>{b.pesan}</div>
-              <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 6 }}>{fmtSisa(b.expiresAt)}</div>
-            </div>
-            {isGuru && (
-              <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                <button className="btn btn-ghost btn-sm" style={{ padding: "4px 6px" }} onClick={() => onEdit(b)}><I n="edit" s={13} /></button>
-                <button className="btn btn-ghost btn-sm" style={{ padding: "4px 6px", color: "var(--bad)" }} onClick={() => onDelete(b.id)}><I n="trash" s={13} /></button>
-              </div>
-            )}
+        <section key={b.id} className="bc2">
+          <span className="bc2-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 0 1 0 6" /></svg></span>
+          <div className="bc2-isi">
+            <span className="bc2-ey">PENGUMUMAN{b.createdAt ? ` · ${kapan(b.createdAt)}` : ""} · {b.target === "semua" ? "SEMUA KELAS" : `KELAS ${b.target}`}</span>
+            <p>{b.pesan}</p>
+            <span className="bc2-sisa">{fmtSisa(b.expiresAt)}</span>
           </div>
-        </div>
+          {isGuru && (
+            <div className="bc2-aksi">
+              <button type="button" aria-label="Edit pengumuman" onClick={() => onEdit(b)}><I n="edit" s={14} /></button>
+              <button type="button" aria-label="Hapus pengumuman" onClick={() => onDelete(b.id)}><I n="trash" s={14} /></button>
+            </div>
+          )}
+        </section>
       ))}
     </div>
   );

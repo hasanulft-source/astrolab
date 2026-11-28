@@ -5,7 +5,7 @@
 // dikirim lewat props supaya file ini tidak meng-import App.jsx.
 import { useState } from "react";
 import { verifikasiSandbox, normal } from "../utils/rumus";
-import { exportNilai, backupFromStore } from "../utils/excel";
+import { exportNilai, backupFromStore, importSoalFromExcel, downloadTemplateSoal } from "../utils/excel";
 import { LaporanModal } from "../utils/laporan";
 import { deadlineEnd, Angkasa } from "./siswa";
 import { uid, fmtLastSeen, withTimeout, getPeriodeAktif, getPeriodeOptions } from "../utils/helpers";
@@ -1827,6 +1827,82 @@ function FotoProfilModal({ store, user, nama, adaFoto, onClose }) {
   );
 }
 
+// PERSIAPAN SAS (Profil guru) — tanggal SAS per mapel memunculkan kartu Persiapan di Mandiri siswa;
+// soal simulasi diunggah dari Excel dengan format tugas Astrolab biasa (PG dipakai, Benar/Salah jadi 2 opsi, tipe lain dilewati).
+const PERSIAPAN_MAPEL = [{ mapel: "IPA", kelas: ["VII", "VIII"] }, { mapel: "Informatika", kelas: ["VII"] }];
+export function keSoalLatihan(list) {
+  const ok = [];
+  let lewat = 0;
+  (list || []).forEach(q => {
+    const tanya = String(q?.pertanyaan || "").trim();
+    if (!tanya) { lewat++; return; }
+    if (q.type === "pg" && Array.isArray(q.opsi) && q.opsi.filter(o => String(o ?? "").trim()).length >= 2) {
+      ok.push({ pertanyaan: tanya, opsi: q.opsi.map(o => String(o ?? "")), jawaban: Number(q.jawaban) || 0, pembahasan: q.pembahasan || "", ...(q.gambar ? { gambar: q.gambar } : {}) });
+    } else if (q.type === "tf") {
+      ok.push({ pertanyaan: tanya, opsi: ["Benar", "Salah"], jawaban: Number(q.jawaban) === 1 ? 1 : 0, pembahasan: q.pembahasan || "" });
+    } else lewat++;
+  });
+  return { ok, lewat };
+}
+function PersiapanSASGuru({ store }) {
+  const cfg = store.getPersiapan();
+  const [sibuk, setSibuk] = useState("");
+  const [pesan, setPesan] = useState("");
+  const simpanTgl = async (mapel, tgl) => {
+    setSibuk(mapel); setPesan("");
+    try { await withTimeout(store.setTanggalPersiapan(mapel, tgl)); setPesan(tgl ? `Tanggal SAS ${mapel} disimpan. Kartu Persiapan muncul di Mandiri siswa.` : `Persiapan SAS ${mapel} disembunyikan.`); }
+    catch (e) { setPesan("Gagal menyimpan: " + (e?.message || "coba lagi")); }
+    setSibuk("");
+  };
+  const unggah = async (mapel, kelas, file) => {
+    if (!file) return;
+    setSibuk(`${mapel}-${kelas}`); setPesan("");
+    try {
+      const { ok, lewat } = keSoalLatihan(await importSoalFromExcel(file));
+      if (!ok.length) { setPesan("Tidak ada soal pilihan ganda/benar-salah yang terbaca. Pakai template tugas Astrolab."); setSibuk(""); return; }
+      await withTimeout(store.simpanSimulasi(mapel, kelas, ok), 20000);
+      setPesan(`${ok.length} soal simulasi ${mapel} kelas ${kelas} tersimpan${lewat ? ` (${lewat} soal tipe lain dilewati)` : ""}.`);
+    } catch (e) { setPesan("Gagal mengunggah: " + (e?.message || "format tidak dikenali")); }
+    setSibuk("");
+  };
+  return (
+    <section className="gr-card gr-pf-sem gr-ps" aria-busy={!!sibuk}>
+      <div className="gr-ps-head"><h2 className="gr-h2">Persiapan SAS</h2><button type="button" className="gr-link" onClick={() => downloadTemplateSoal()}>Unduh template Excel</button></div>
+      <p className="gr-muted">Isi tanggal SAS tiap mapel supaya kartu Persiapan muncul di Mandiri siswa (sampai sehari setelah ujian). Soal simulasi pakai format Excel tugas Astrolab.</p>
+      {PERSIAPAN_MAPEL.map(({ mapel, kelas }) => {
+        const c = cfg[mapel] || {};
+        return (
+          <div key={mapel} className="gr-ps-mapel">
+            <div className="gr-ps-baris">
+              <b>{mapel}</b>
+              <label className="gr-ps-tgl"><span className="sr">Tanggal SAS {mapel}</span>
+                <input type="date" value={c.tanggal || ""} disabled={!!sibuk} onChange={e => simpanTgl(mapel, e.target.value)} />
+              </label>
+              {c.tanggal && <button type="button" className="gr-link" disabled={!!sibuk} onClick={() => simpanTgl(mapel, null)}>Sembunyikan</button>}
+            </div>
+            <div className="gr-ps-kelas">
+              {kelas.map(k => {
+                const n = c.simulasi && c.simulasi[k] ? Object.keys(c.simulasi[k]).length : 0;
+                return (
+                  <div key={k} className="gr-ps-up">
+                    <span>Kelas {k}</span>
+                    <span className={`gr-chip ${n ? "teal" : "soft"}`}>{n ? `${n} soal simulasi` : "belum ada soal"}</span>
+                    <label className="gr-btn outline sm">{sibuk === `${mapel}-${k}` ? "Mengunggah…" : n ? "Ganti Excel" : "Unggah Excel"}
+                      <input type="file" accept=".xlsx" hidden disabled={!!sibuk} onChange={e => { unggah(mapel, k, e.target.files[0]); e.target.value = ""; }} />
+                    </label>
+                    {n > 0 && <button type="button" className="gr-link danger" disabled={!!sibuk} onClick={() => store.simpanSimulasi(mapel, k, null)}>Hapus</button>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+      {pesan && <p className="gr-note" role="status">{pesan}</p>}
+    </section>
+  );
+}
+
 // MULAI SEASON BARU — reset kompetisi (poin, ranking, streak); EXP & badge tetap. Arsip ke seasonArsip/S{n}.
 function MulaiSeasonModal({ store, onClose }) {
   const nomor = store.getSeason().nomor, baru = nomor + 1;
@@ -2005,6 +2081,8 @@ export function ProfilGuruV2({ user, store, navigate, ResetModal }) {
             </div>
             {galat && <p className="gr-warn" role="alert">{galat}</p>}
           </section>
+
+          {store.getPersiapan && <PersiapanSASGuru store={store} />}
 
           <section className="gr-card gr-pf-sem">
             <h2 className="gr-h2">Season {store.getSeason ? store.getSeason().nomor : 1}</h2>

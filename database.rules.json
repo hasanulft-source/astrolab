@@ -29,6 +29,10 @@
         "poin": { ".validate": "newData.isNumber() && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || newData.val() <= (data.exists() ? data.val() : 0) + 1000)" }
       }
     },
+    "persiapan": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
     "seasonArsip": {
       ".read": "auth != null",
       ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"

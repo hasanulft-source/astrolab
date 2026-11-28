@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { fmtDl, getFirstName } from "../utils/helpers";
 import { I } from "../components/icons";
 import { MapelIcon, UserAvatar, ConfettiRain } from "../components/visual";
-import { LevelBadge, LevelCard, BadgeChip, TierIcon, getLevel, getLevelProgress, LEVELS, ALL_BADGES } from "../components/gamification";
+import { LevelBadge, LevelCard, BadgeChip, BadgeIcon, TierIcon, getLevel, getLevelProgress, LEVELS, ALL_BADGES } from "../components/gamification";
 import { KKTP, Page, TopBar, PageHeader, Card, Tabs, StatusChip, ActionCallout, ScoreBar, Button, Items, Item, Facts, Meter } from "../components/ui";
 import { Medal, LevelStrip, StreakValue, Orbit } from "../components/seru";
 import { SandboxReview } from "../components/sandbox";
@@ -717,44 +717,49 @@ export function HasilTugas({ t, user, store, navigate, result, total, background
   }
   const tutup = () => navigate("leaderboard");
   const rayakan = result.nilai >= 80 || result.newBadges?.length > 0;
+  const lv = getLevel(newPoin), prog = getLevelProgress(newPoin);
+  const streakKini = store.getStats(user.id).streak || 0;
+  const badgeBaru = result.newBadges?.length ? ALL_BADGES.find(b => b.id === result.newBadges[0]) : null;
 
   return (
     <div style={{ minHeight: "100vh", position: "relative" }}>
       {background}
-      <div className="modal-overlay" style={{ zIndex: 250, position: "fixed" }}>
-        <div className="sw-pop" role="dialog" aria-modal="true" aria-labelledby="sw-hasil-h">
-          <div className="sw-pop-head">
-            <div><span className="sw-pop-k">Tugas terkumpul</span><h2 id="sw-hasil-h">{t.judul}</h2></div>
-            <button type="button" className="sw-x" onClick={tutup} aria-label="Tutup"><I n="x" s={16} /></button>
-          </div>
-          <div className="sw-pop-body">
-            <div className="sw-score">
-              {rayakan && <ConfettiRain intensity={result.nilai >= 90 ? "high" : "medium"} />}
-              <b className={result.nilai < KKTP ? "sw-below" : ""}>{result.nilai}</b>
-              <span>{result.correctCount} dari {total} soal benar</span>
-              <span className="sw-poin-chip">+{result.poinDapat} poin</span>
-              {adaEsai && <small>Soal esai dan refleksi dinilai guru menyusul, jadi nilai ini bisa berubah.</small>}
+      <div className="modal-overlay hs2-overlay" style={{ zIndex: 250, position: "fixed" }}>
+        <div className="hs2" role="dialog" aria-modal="true" aria-labelledby="sw-hasil-h">
+          {rayakan && <ConfettiRain intensity={result.nilai >= 90 ? "high" : "medium"} />}
+          <span className="hs2-grip" aria-hidden="true" />
+          <button type="button" className="hs2-x" onClick={tutup} aria-label="Tutup"><I n="x" s={16} /></button>
+          <div className="hs2-body">
+            <div className="hs2-judul"><span>TUGAS TERKUMPUL</span><h2 id="sw-hasil-h">{t.judul}</h2></div>
+            <div className="hs2-skor">
+              <div className={`hs2-ring${result.nilai < KKTP ? " low" : ""}`} style={{ "--pct": `${Math.max(0, Math.min(100, result.nilai))}%` }}><span><b>{result.nilai}</b><small>nilai</small></span></div>
+              <span className="hs2-benar">{result.correctCount} dari {total} soal benar</span>
+              <span className="hs2-poin">+{result.poinDapat} poin</span>
             </div>
-            {momen && <div className="sw-momen">{momen}</div>}
-            {!result.ontime && <ActionCallout title="Dikumpulkan lewat tenggat" note="Streak kamu kembali ke 0. Kerjakan tugas berikutnya tepat waktu untuk memulai lagi." />}
-            <LevelCard poin={newPoin} />
-            {result.newBadges?.length > 0 && (
-              <div className="sw-badges">
-                <span className="ui-label">Badge baru</span>
-                <div>{result.newBadges.map(id => <BadgeChip key={id} badgeId={id} />)}</div>
+            <div className="hs2-duo">
+              {result.ontime
+                ? <div className="hs2-api"><ApiKristal s={24} /><div><b>{streakKini}</b><span>tugas tepat waktu beruntun</span></div></div>
+                : <div className="hs2-api off"><I n="clock" s={22} /><div><b>0</b><span>lewat tenggat, api padam</span></div></div>}
+              {badgeBaru
+                ? <div className="hs2-tile"><BadgeIcon type={badgeBaru.icon} rim={badgeBaru.rim} size={30} /><div><small>Badge baru</small><b>{badgeBaru.name}{result.newBadges.length > 1 ? ` +${result.newBadges.length - 1}` : ""}</b></div></div>
+                : <div className="hs2-tile"><span className="hs2-tile-ic"><I n="users" s={18} /></span><div><small>Kelas</small><b>{kDone}/{kTotal || "–"} selesai</b></div></div>}
+            </div>
+            <div className="hs2-lv">
+              <div className="hs2-lv-top"><span className="hs2-lv-ic"><TierIcon tierId={lv.tierId} size={26} color={lv.color} /></span><div><div className="hs2-lv-row"><b>{lv.name}</b><span>+{result.poinDapat} EXP</span></div><div className="sw-xp hs2-xp"><i style={{ width: `${prog.next ? prog.pct : 100}%` }} /></div></div></div>
+              <small>{prog.next ? `${prog.needed.toLocaleString("id-ID")} EXP lagi ke ${prog.next.name}` : "Level tertinggi"}</small>
+            </div>
+            {momen && <p className="hs2-momen">{momen}</p>}
+            {adaEsai && <p className="hs2-note">Soal esai dinilai guru menyusul, jadi nilai ini bisa berubah.</p>}
+            {sisa.length > 0 && (
+              <div className="hs2-sisa">
+                <span className="hs2-sisa-h">Masih ada {sisa.length} tugas</span>
+                <Items>{sisa.slice(0, 3).map(st => <TugasItem key={st.id} t={st} user={user} store={store} now={now} navigate={navigate} showMapel direct={false} />)}</Items>
               </div>
-            )}
-            {sisa.length > 0 ? (
-              <div>
-                <div className="ui-label-row" style={{ marginBottom: 4 }}><span className="ui-label">Masih ada {sisa.length} tugas</span></div>
-                <Items>{sisa.map(st => <TugasItem key={st.id} t={st} user={user} store={store} now={now} navigate={navigate} showMapel direct={false} />)}</Items>
-              </div>
-            ) : (
-              <p className="ui-text" style={{ textAlign: "center" }}>Semua tugas sudah kamu kerjakan.</p>
             )}
           </div>
-          <div className="sw-pop-foot">
-            <Button full variant={sisa.length ? "outline" : "primary"} onClick={tutup}>Lihat ranking <I n="chevR" s={14} /></Button>
+          <div className="hs2-foot">
+            <button type="button" className="hs2-btn o" onClick={tutup}>Lihat ranking</button>
+            <button type="button" className="hs2-btn" onClick={() => navigate("home")}>Selesai</button>
           </div>
         </div>
       </div>

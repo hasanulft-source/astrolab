@@ -11,8 +11,24 @@ import "../styles/persiapan.css";
 
 const HARI = 864e5;
 const akhirHari = tgl => new Date(`${tgl}T23:59:59+07:00`).getTime();
-// Paket tampil sampai tanggal "sampai" (hari setelah ujian) berakhir
-export const paketUntuk = jenjang => PAKET_PERSIAPAN.filter(p => p.jenjang === jenjang && Date.now() <= akhirHari(p.sampai));
+// Paket dibentuk dari pengaturan guru (Profil guru → Persiapan SAS): tanggal per mapel + soal simulasi per kelas.
+// Kisi-kisi/sub-materi statis (data/persiapan-sas.js) dipakai kalau tanggalnya dekat (±30 hari) dengan paket statis.
+// Kartu tampil sejak tanggal diisi sampai sehari setelah ujian.
+const MAPEL_J = j => (j === "VII" ? ["IPA", "Informatika"] : ["IPA"]);
+const fmtTgl = t => new Date(`${t}T00:00:00+07:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+export function paketUntuk(store, jenjang, mapel = null) {
+  const cfg = store?.getPersiapan ? store.getPersiapan() : {};
+  return MAPEL_J(jenjang).filter(m => !mapel || m === mapel).map(m => {
+    const c = cfg[m] || {};
+    if (!c.tanggal || Date.now() > akhirHari(c.tanggal) + HARI) return null;
+    const st = PAKET_PERSIAPAN.find(x => x.mapel === m && x.jenjang === jenjang && Math.abs(Date.parse(x.tgl) - Date.parse(c.tanggal)) <= 30 * HARI);
+    const sim = c.simulasi && c.simulasi[jenjang] ? Object.values(c.simulasi[jenjang]).filter(q => q && q.pertanyaan) : [];
+    return {
+      id: st ? st.id : `sas-${c.tanggal}-${m}-${jenjang}`.toLowerCase(), mapel: m, jenjang, tgl: c.tanggal, tanggal: fmtTgl(c.tanggal),
+      sub: st ? st.sub : [], simulasi: sim, jumlahSAS: st ? st.jumlahSAS : sim.length, bentuk: st ? st.bentuk : null,
+    };
+  }).filter(Boolean);
+}
 
 function hMinus(p) {
   const hariIni = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); // tanggal WIB
@@ -35,31 +51,36 @@ function kunciSoal(pertanyaan) {
   return "q" + h.toString(36);
 }
 
-// ─── Kartu di halaman Mandiri ───
-export function PersiapanKartu({ user, store, navigate }) {
-  const list = paketUntuk(user.jenjang);
+// ─── Kartu di halaman Mandiri (krem + tombol amber, mockup SiswaMandiri) ───
+function progresPaket(store, p) {
+  const tuntas = p.sub.filter(x => { const sk = progresSub(store, p, x).skor; return sk && sk.total && sk.terbaik / sk.total >= 0.7; }).length;
+  const sim = store.getSkorLatihan ? store.getSkorLatihan(p.id, "simulasi") : null;
+  return { tuntas, sim, pct: p.sub.length ? Math.round(tuntas / p.sub.length * 100) : sim && sim.total ? Math.round(sim.terbaik / sim.total * 100) : 0 };
+}
+export function PersiapanKartu({ user, store, navigate, mapel = null }) {
+  const list = paketUntuk(store, user.jenjang, mapel);
   if (!list.length) return null;
   return list.map(p => {
-    const semua = p.sub.reduce((a, s) => { const x = progresSub(store, p, s); return { t: a.t + x.total, d: a.d + x.dilatih }; }, { t: 0, d: 0 });
-    const pct = semua.t ? Math.round(semua.d / semua.t * 100) : 0;
+    const g = progresPaket(store, p);
+    const ada = p.sub.length > 0 || p.simulasi.length > 0;
     return (
-      <button key={p.id} type="button" className="ps-kartu" onClick={() => navigate("persiapan", { paketId: p.id })}>
-        <span className="ps-kartu-ic" aria-hidden="true"><I n="target" s={22} /></span>
-        <span className="ps-kartu-main">
-          <span className="ps-kartu-ey">Persiapan SAS · {p.mapel} Kelas {p.jenjang}</span>
-          <b>{p.tanggal}</b>
-          <small>{p.sub.length} sub-materi · {semua.t} soal latihan + pembahasan · {pct}% sudah dilatih</small>
-          <span className="ps-meter"><i style={{ width: `${pct}%` }} /></span>
-        </span>
-        <span className="ps-hmin">{hMinus(p)}</span>
-      </button>
+      <section key={p.id} className="ps2-kartu" aria-label={`Persiapan SAS ${p.mapel}`}>
+        <div className="ps2-kartu-top"><span className="ps2-ey">PERSIAPAN UJIAN · {p.tanggal.toUpperCase()}</span><span className="ps2-hmin">{hMinus(p)}</span></div>
+        <strong>Persiapan SAS {p.mapel}</strong>
+        <span className="ps2-desc">{!ada ? "Soal persiapan sedang disiapkan guru." : p.sub.length ? `${g.tuntas} dari ${p.sub.length} sub-materi tuntas · soal kembar + pembahasan` : `Simulasi ${p.simulasi.length} soal + pembahasan${g.sim ? ` · terbaik ${g.sim.terbaik}/${g.sim.total}` : ""}`}</span>
+        <div className="ps2-kartu-bawah">
+          <div className="ps2-bar"><i style={{ width: `${g.pct}%` }} /></div>
+          <button type="button" className="ps2-btn" disabled={!ada} onClick={() => navigate("persiapan", { paketId: p.id, mapel: p.mapel })}>{g.pct > 0 ? "Lanjutkan" : "Mulai"}</button>
+        </div>
+      </section>
     );
   });
 }
 
 // ─── Halaman (rute "persiapan") ───
-export function PersiapanSAS({ user, store, navigate, paketId }) {
-  const p = PAKET_PERSIAPAN.find(x => x.id === paketId && x.jenjang === user.jenjang) || paketUntuk(user.jenjang)[0];
+export function PersiapanSAS({ user, store, navigate, paketId, mapel }) {
+  const semua = paketUntuk(store, user.jenjang);
+  const p = semua.find(x => x.id === paketId) || semua.find(x => x.mapel === mapel) || semua[0];
   const [subId, setSubId] = useState(null);
   const [kuis, setKuis] = useState(null); // { mode: "sub" | "simulasi", sub?, pilihan? }
   if (!p) {
@@ -78,56 +99,59 @@ export function PersiapanSAS({ user, store, navigate, paketId }) {
   if (s) return <SubMateri p={p} s={s} store={store} onBack={() => setSubId(null)} onMulai={n => setKuis({ mode: "sub", sub: s, n })} />;
 
   function mulaiSimulasi() {
-    // Ambil soal acak per sub-materi sebanyak jumlah soal di SAS (proporsional kisi-kisi), urut per sub-materi
-    const pilihan = p.sub.flatMap(x => shuffle([...x.soal]).slice(0, x.jumlahSAS));
+    // Soal unggahan guru (Excel) diutamakan; kalau belum ada, ambil acak per sub-materi sesuai komposisi kisi-kisi
+    const pilihan = p.simulasi.length ? shuffle([...p.simulasi]) : p.sub.flatMap(x => shuffle([...x.soal]).slice(0, x.jumlahSAS));
     setKuis({ mode: "simulasi", pilihan });
   }
-  const skorSim = store.getSkorLatihan ? store.getSkorLatihan(p.id, "simulasi") : null;
+  const g = progresPaket(store, p);
+  const skorSim = g.sim;
+  const nSim = p.simulasi.length || p.jumlahSAS || 0;
+  const lemah = p.sub.map(x => ({ x, sk: progresSub(store, p, x).skor })).filter(o => o.sk && o.sk.terbaik / o.sk.total < 0.7);
+  const saran = !p.sub.length ? (skorSim ? `Skor simulasi terbaikmu ${skorSim.terbaik}/${skorSim.total}. Ulangi sampai di atas 70%.` : "Coba simulasi sekali untuk melihat posisimu.")
+    : lemah.length ? `Ulangi ${lemah.map(o => o.x.nama).slice(0, 2).join(" dan ")} dulu, skornya masih di bawah 70.` : g.tuntas === p.sub.length ? "Semua sub-materi tuntas. Tutup dengan simulasi lengkap." : "Kerjakan sub-materi yang belum dicoba, lalu simulasi.";
+  const totalRing = p.sub.length || 1, isiRing = p.sub.length ? g.tuntas : (skorSim ? skorSim.terbaik / skorSim.total : 0);
 
   return (
     <div className="sw">
-      <div className="topbar">
-        <button className="topbar-back" onClick={() => navigate("latihan-mandiri")} aria-label="Kembali"><I n="chevL" s={18} /></button>
-        <div className="topbar-title" style={{ fontSize: 13 }}>Persiapan SAS</div>
-        <div style={{ width: 36 }} />
-      </div>
-      <div className="ui-page mid">
-        <header className="ui-head">
-          <span className="ui-head-ey">{p.mapel} Kelas {p.jenjang} · {p.tanggal}</span>
-          <h1>Persiapan SAS <span className="ps-hmin inline">{hMinus(p)}</span></h1>
-          <span className="ui-head-sub">{p.bentuk}. Soal di sini dibuat mirip soal SAS supaya kamu punya gambaran, tetapi bukan soal yang sama.</span>
+      <div className="ui-page mid ps2">
+        <button type="button" className="ps2-back" onClick={() => navigate("latihan-mandiri")}><I n="chevL" s={14} /> Mandiri</button>
+        <header className="ps2-judul">
+          <h1>Persiapan SAS {p.mapel} <span className="ps2-hmin">{hMinus(p)}</span></h1>
+          <p>{p.sub.length ? "Ringkasan kisi-kisi per sub-materi, soal kembar, dan pembahasan." : "Simulasi soal SAS dari guru, lengkap dengan pembahasan."} {p.tanggal}.</p>
         </header>
 
-        <section className="ui-card ps-sim">
-          <div>
-            <b>Simulasi lengkap</b>
-            <p className="ui-text">{p.jumlahSAS} soal acak dengan komposisi seperti SAS. Pembahasan muncul setelah tiap jawaban.</p>
-            {skorSim && <span className="ui-chip">Terakhir {skorSim.benar}/{skorSim.total} · terbaik {skorSim.terbaik}/{skorSim.total}</span>}
-          </div>
-          <button type="button" className="ui-btn" onClick={mulaiSimulasi}><I n="play" s={14} /> Mulai simulasi</button>
+        <section className="ps2-ringkas">
+          <div className="ps2-ring" style={{ "--pct": `${Math.round(isiRing / totalRing * 100)}%` }}><span>{p.sub.length ? `${g.tuntas}/${p.sub.length}` : skorSim ? `${Math.round(skorSim.terbaik / skorSim.total * 100)}%` : "–"}</span></div>
+          <div><strong>{p.sub.length ? "sub-materi tuntas" : "skor simulasi terbaik"}</strong><span>{saran}</span></div>
         </section>
 
-        <section className="ui-card">
-          <div className="ui-label-row"><span className="ui-label">Per sub-materi</span><span className="ui-aside">ringkasan + latihan</span></div>
-          <div className="ps-daftar">
+        {p.sub.length > 0 && (
+          <section className="ps2-daftar">
+            <div className="ps2-head"><h2>Per sub-materi</h2><span>ringkasan + latihan</span></div>
             {p.sub.map((x, i) => {
-              const g = progresSub(store, p, x);
-              const pct = g.total ? Math.round(g.dilatih / g.total * 100) : 0;
+              const sk = progresSub(store, p, x).skor;
+              const nilai = sk && sk.total ? Math.round(sk.terbaik / sk.total * 100) : null;
+              const tone = nilai == null ? "" : nilai >= 70 ? "ok" : "low";
               return (
-                <button key={x.id} type="button" className="ps-sub" onClick={() => setSubId(x.id)}>
-                  <span className="ps-no">{i + 1}</span>
-                  <span className="ps-sub-main">
-                    <span className="ps-sub-title"><b>{x.nama}</b>{g.skor && <span className={`ui-chip ${g.skor.benar / g.skor.total < 0.7 ? "amber" : ""}`}>{g.skor.benar}/{g.skor.total}</span>}</span>
-                    <small>{x.jumlahSAS} soal di SAS · {g.dilatih}/{g.total} soal latihan sudah dicoba</small>
-                    <span className="ps-meter"><i style={{ width: `${pct}%` }} /></span>
-                  </span>
-                  <I n="chevR" s={16} style={{ color: "var(--ink-4)" }} />
+                <button key={x.id} type="button" className="ps2-row" onClick={() => setSubId(x.id)}>
+                  <span className={`ps2-no ${tone}`}>K{i + 1}</span>
+                  <span className="ps2-row-t"><b>{x.nama}</b><small>{nilai == null ? "belum dicoba" : `skor terbaik ${nilai}`} · ringkasan + {x.soal.length} soal</small></span>
+                  {nilai == null ? <span className="ps2-chip">mulai</span> : <span className={`ps2-chip ${tone}`}>{nilai}</span>}
                 </button>
               );
             })}
+          </section>
+        )}
+
+        <section className="ps2-sim">
+          <div>
+            <span className="ps2-ey light">SIMULASI LENGKAP</span>
+            <strong>{p.simulasi.length ? `${nSim} soal dari guru, diacak` : p.bentuk || `${nSim} soal acak`}</strong>
+            <span>{skorSim ? `Terakhir ${skorSim.benar}/${skorSim.total} · terbaik ${skorSim.terbaik}/${skorSim.total}` : "Mirip suasana SAS. Pembahasan muncul setelah tiap jawaban."}</span>
           </div>
+          <button type="button" className="ps2-btn" disabled={!nSim} onClick={mulaiSimulasi}>{skorSim ? "Ulangi" : "Mulai"}</button>
         </section>
-        <p className="ps-catatan">Latihan tidak masuk nilai. Skor berwarna oranye artinya di bawah 70%: baca ringkasannya lagi, lalu ulangi.</p>
+        <p className="ps-catatan">Latihan tidak masuk nilai. Soal di sini dibuat mirip SAS supaya kamu punya gambaran, tetapi bukan soal yang sama.</p>
       </div>
     </div>
   );

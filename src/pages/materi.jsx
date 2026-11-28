@@ -653,7 +653,8 @@ export function LatihanQuiz({ bab, mapel, soalPool, store, onBack, pilihan = nul
 }
 
 export function LatihanMandiri({ user, store, navigate, PersiapanSlot = null }) {
-  const [tab, setTab] = useState("materi");
+  const [mapelTab, setMapelTab] = useState("IPA");
+  const [bukaMateri, setBukaMateri] = useState(null); // BAB yang daftar materinya sedang dibuka
   const [viewMateri, setViewMateri] = useState(null);
   const [quizBab, setQuizBab] = useState(null); // { bab, soal } or null
   const materiList = store.getMateriList().filter(m => m.jenjang === user.jenjang);
@@ -681,82 +682,76 @@ export function LatihanMandiri({ user, store, navigate, PersiapanSlot = null }) 
   });
   const mapelKeys = Object.keys(grouped).sort();
 
-  // Redesign Fase 2: memakai kelas ui-* (styles/ui.css, dimuat global lewat App). Import file ini tetap 4.
-  const tabItems = [["materi", "Materi"], ["latihan", "Latihan mandiri"]];
+  // Redesign "E · halus" (mockup SiswaMandiri): tab mapel → kartu Persiapan SAS → kartu per BAB (materi + latihan jadi satu).
+  const mapelSaya = user.jenjang === "VII" ? ["IPA", "Informatika"] : ["IPA"];
+  const aktif = mapelSaya.includes(mapelTab) ? mapelTab : mapelSaya[0];
+  const materiBab = grouped[aktif] || {};
+  const latihanBab = latihanGrouped[aktif] || {};
+  const daftarBab = [...new Set([...Object.keys(materiBab), ...Object.keys(latihanBab)])].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+  const nomorBab = (b, i) => { const m = String(b).match(/\d+/); return m ? m[0] : String(i + 1); };
+  const namaBab = b => String(b).replace(/^\s*(bab|BAB|Bab)\s*\d+\s*[—–:.-]?\s*/, "") || b;
   return <div className="sw">
-    <div className="ui-page mid">
-      <header className="ui-head"><span className="ui-head-ey">Kelas {user.jenjang}</span><h1>Mandiri</h1><span className="ui-head-sub">Baca materi dan latih soal kapan saja. Tidak masuk nilai.</span></header>
-      {PersiapanSlot && <PersiapanSlot user={user} store={store} navigate={navigate} />}
-      <div className="ui-tabs" role="tablist">
-        {tabItems.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}
-      </div>
+    <div className="ui-page mid md2">
+      <header className="md2-judul"><h1>Mandiri</h1><p>Materi dan latihan per bab. Latihan tidak mengubah nilai rapor.</p></header>
+      {mapelSaya.length > 1 && (
+        <div className="ui-tabs" role="tablist" aria-label="Pilih mapel">
+          {mapelSaya.map(m => <button key={m} type="button" role="tab" aria-selected={aktif === m} onClick={() => { setMapelTab(m); setBukaMateri(null); }}>{m}</button>)}
+        </div>
+      )}
+      {PersiapanSlot && <PersiapanSlot user={user} store={store} navigate={navigate} mapel={aktif} />}
 
-      {tab === "materi" && <>
-        {mapelKeys.length === 0 && <section className="ui-card center"><div className="ui-empty"><I n="book" s={28} /><div className="ui-title">Belum ada materi</div><p className="ui-text">Materi dari guru akan muncul di sini.</p></div></section>}
-        {mapelKeys.map(mapel => Object.entries(grouped[mapel]).sort((a, b) => a[0].localeCompare(b[0])).map(([bab, items]) => (
-          <section key={mapel + bab} className="ui-card">
-            <div className="ui-label-row"><span className="ui-label">{bab}</span><span className="ui-aside">{mapel}</span></div>
-            <div className="ui-items">
-              {items.sort((a, b) => (a.urutan || 0) - (b.urutan || 0)).map(m => {
-                const k = materiKind(m);
-                const isPdf = (m.tipe || "pdf") === "pdf";
-                const baru = m.createdAt && Date.now() - m.createdAt < 7 * 86400000;
-                const selesai = store.isMateriDone ? store.isMateriDone(m.id) : false;
-                return <button key={m.id} type="button" className="ui-item" onClick={() => setViewMateri(m)}>
-                  <span className="ui-item-ic" aria-hidden="true" style={{ background: k.bg, color: k.color }}><I n={k.icon} s={17} /></span>
-                  <span className="ui-item-main">
-                    <span className="ui-item-title"><b>{m.judul}</b>{selesai ? <span className="ui-chip">Selesai</span> : baru ? <span className="ui-chip amber">Baru</span> : null}</span>
-                    <small>{k.label || (isPdf && m.pageCount ? `PDF · ${m.pageCount} halaman` : "PDF")}</small>
-                  </span>
-                  <span className="ui-item-end"><I n="chevR" s={16} style={{ color: "var(--ink-4)" }} /></span>
-                </button>;
-              })}
-            </div>
-          </section>
-        )))}
-      </>}
+      {daftarBab.length === 0 && <section className="ui-card center"><div className="ui-empty"><I n="book" s={28} /><div className="ui-title">Belum ada materi {aktif}</div><p className="ui-text">Materi dan latihan dari guru akan muncul di sini.</p></div></section>}
 
-      {tab === "latihan" && <>
-        {latihanMapelKeys.length === 0 && <section className="ui-card center"><div className="ui-empty"><I n="edit" s={28} /><div className="ui-title">Belum ada latihan</div><p className="ui-text">Soal latihan tersedia setelah tenggat tugas yang terkait materi lewat.</p></div></section>}
-        {latihanMapelKeys.map(mapel => (
-          <section key={mapel} className="ui-card">
-            <div className="ui-label-row"><span className="ui-label">{mapel}</span><span className="ui-aside">10 soal per ronde</span></div>
-            <div className="ui-items">
-              {Object.entries(latihanGrouped[mapel]).sort((a, b) => a[0].localeCompare(b[0])).map(([bab, soalRaw]) => {
-                const pool = dedupSoal(soalRaw);
-                const seenSet = store.getLatihanSeen(mapel, bab);
-                const total = pool.length;
-                const seen = pool.filter(s => seenSet.has(latihanSoalKey(s.pertanyaan))).length;
-                const remaining = total - seen;
-                const rondeLagi = Math.ceil(remaining / 10);
-                const pct = total ? Math.round((seen / total) * 100) : 0;
-                const selesai = total > 0 && remaining === 0;
-                return (
-                  <div key={bab} className="lm-row">
-                    <div className="lm-row-top">
-                      <span className="ui-item-main">
-                        <span className="ui-item-title"><b>{bab}</b>{selesai && <span className="ui-chip">Semua sudah dilatih</span>}</span>
-                        <small>{seen} dari {total} soal sudah dilatih{!selesai && ` · ${rondeLagi} ronde lagi`}</small>
-                      </span>
-                      {selesai
-                        ? <span className="lm-row-act">
-                            <button type="button" className="ui-btn outline sm" onClick={() => store.resetLatihanProgress(mapel, bab)}><I n="rotate" s={12} /> Ulang</button>
-                            <button type="button" className="ui-btn sm" onClick={() => setQuizBab({ bab, mapel, soal: pool })}>Review</button>
-                          </span>
-                        : <button type="button" className="ui-btn sm" onClick={() => setQuizBab({ bab, mapel, soal: pool })}>{seen ? "Lanjut" : "Mulai"}</button>}
-                    </div>
-                    <div className="ui-meter"><i style={{ width: `${pct}%` }} /></div>
-                  </div>
-                );
-              })}
+      {daftarBab.map((bab, i) => {
+        const items = (materiBab[bab] || []).slice().sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
+        const pool = dedupSoal(latihanBab[bab] || []);
+        const seenSet = store.getLatihanSeen(aktif, bab);
+        const total = pool.length;
+        const seen = pool.filter(q => seenSet.has(latihanSoalKey(q.pertanyaan))).length;
+        const pct = total ? Math.round(seen / total * 100) : 0;
+        const skor = store.getSkorLatihan ? store.getSkorLatihan(aktif, bab) : null;
+        const nilai = skor && skor.total ? Math.round(skor.terbaik / skor.total * 100) : null;
+        const selesai = total > 0 && seen >= total;
+        const buka = bukaMateri === bab;
+        return (
+          <section key={bab} className="md2-bab">
+            <div className="md2-bab-top">
+              <span className="md2-no">{nomorBab(bab, i)}</span>
+              <div className="md2-bab-t"><span className="md2-ey">BAB {nomorBab(bab, i)}</span><strong>{namaBab(bab)}</strong></div>
+              {nilai != null ? <span className={`md2-chip${nilai < 70 ? " low" : ""}`}>{nilai}</span> : <span className="md2-chip abu">{total ? "baru" : "materi"}</span>}
             </div>
+            {total > 0 && <div className="md2-prog"><div className="md2-bar"><i style={{ width: `${pct}%` }} /></div><span>{seen}/{total} soal dilatih</span></div>}
+            <div className="md2-aksi">
+              <button type="button" className="md2-btn o" disabled={!items.length} aria-expanded={buka} onClick={() => setBukaMateri(buka ? null : bab)}><I n="fileText" s={15} /> Materi · {items.length}</button>
+              {selesai
+                ? <button type="button" className="md2-btn o" onClick={() => store.resetLatihanProgress(aktif, bab)}><I n="rotate" s={14} /> Ulang</button>
+                : null}
+              <button type="button" className="md2-btn" disabled={!total} onClick={() => setQuizBab({ bab, mapel: aktif, soal: pool })}><I n="layers" s={15} /> {selesai ? "Review" : seen ? "Lanjut latihan" : "Latihan"}</button>
+            </div>
+            {buka && (
+              <div className="md2-materi">
+                {items.map(m => {
+                  const k = materiKind(m);
+                  const isPdf = (m.tipe || "pdf") === "pdf";
+                  const baru = m.createdAt && Date.now() - m.createdAt < 7 * 86400000;
+                  const done = store.isMateriDone ? store.isMateriDone(m.id) : false;
+                  return <button key={m.id} type="button" className="ui-item" onClick={() => setViewMateri(m)}>
+                    <span className="ui-item-ic" aria-hidden="true" style={{ background: k.bg, color: k.color }}><I n={k.icon} s={17} /></span>
+                    <span className="ui-item-main">
+                      <span className="ui-item-title"><b>{m.judul}</b>{done ? <span className="ui-chip">Selesai</span> : baru ? <span className="ui-chip amber">Baru</span> : null}</span>
+                      <small>{k.label || (isPdf && m.pageCount ? `PDF · ${m.pageCount} halaman` : "PDF")}</small>
+                    </span>
+                    <span className="ui-item-end"><I n="chevR" s={16} /></span>
+                  </button>;
+                })}
+              </div>
+            )}
           </section>
-        ))}
-      </>}
+        );
+      })}
     </div>
   </div>;
 }
-
 
 function LatihanUploadModal({ store, defaultJenjang, onClose, onSuccess }) {
   const [mapel, setMapel] = useState("IPA");

@@ -6,6 +6,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { I } from "../components/icons";
 import { withTimeout } from "../utils/helpers";
+import { LogoBold } from "../components/visual";
 import { importSoalFromExcel, downloadTemplateSoal } from "../utils/excel";
 import {
   KKTP, LABEL_TIPE, HURUF, saringSoalUjian, gabungKunci, susunUntukSiswa, terjawab, hitungLaporanUjian,
@@ -878,57 +879,68 @@ function LayarUjian({ u, j, user, store, now }) {
 
   return (
     <div className="uj-layar" onCopy={e => e.preventDefault()}>
-      <header className="uj-head">
-        <div className="uj-head-txt"><b>{u.judul}</b><small>Soal {idx + 1} dari {total} · {dijawab} dijawab</small></div>
-        <span className={`uj-simpan ${simpan}`}>{simpan === "proses" ? "Menyimpan…" : simpan === "lambat" ? "Internet lambat — jangan tutup" : simpan === "gagal" ? "Belum tersimpan di server" : "Tersimpan"}</span>
-        <span className={`uj-timer ${sisa < 300000 ? "amber" : ""}`} aria-label="Sisa waktu"><I n="clock" s={15} />{fmtSisa(sisa)}</span>
-        <button type="button" className="uj-navbtn" aria-expanded={nav} onClick={() => setNav(v => !v)}><I n="list" s={16} /> Nomor</button>
+      {/* Redesign "E · halus" (mockup SiswaUjian): pita petrol + timer, kartu soal, grid nomor di bawah */}
+      <header className="uj2-head">
+        <div className="uj2-head-top">
+          <LogoBold size={26} onDark />
+          <span className="uj2-ey">MODE UJIAN · {String(u.judul || "").toUpperCase()}</span>
+          <span className={`uj2-timer${sisa < 300000 ? " amber" : ""}`} aria-label="Sisa waktu"><I n="clock" s={15} /><b>{fmtSisa(sisa)}</b></span>
+        </div>
+        <div className="uj2-head-bawah">
+          <span className="uj2-dot" aria-hidden="true" />
+          <span className="uj2-kunci">Layar terkunci · jangan keluar dari aplikasi</span>
+          <span className={`uj2-simpan ${simpan}`}>{simpan === "proses" ? "Menyimpan…" : simpan === "lambat" ? "Internet lambat, jangan tutup" : simpan === "gagal" ? "Belum tersimpan" : "Tersimpan"}</span>
+          <span className="uj2-jml">{dijawab}/{total} terjawab</span>
+        </div>
       </header>
-      <div className="uj-prog"><i style={{ width: `${total ? dijawab / total * 100 : 0}%` }} /></div>
 
-      {nav && (
-        <div className="uj-grid" role="navigation" aria-label="Nomor soal">
-          {susunan.map((x, i) => (
-            <button key={x.soal.id} type="button" className={`${i === idx ? "kini" : ""} ${ragu[x.soal.id] ? "ragu" : terjawab(jawab[x.soal.id]) ? "isi" : ""}`} onClick={() => pindah(i)}>{i + 1}</button>
-          ))}
-          <p><i className="isi" /> dijawab <i className="ragu" /> ragu-ragu <i /> belum</p>
-        </div>
-      )}
+      {peringatan > 0 && <div className="uj2-warn" role="alert"><I n="alert" s={16} /> Kamu keluar layar {peringatan} kali. Guru sudah menerima tandanya.</div>}
 
-      {peringatan > 0 && <div className="uj-warn" role="alert"><I n="alert" s={16} /> Kamu tercatat keluar dari layar ujian {peringatan}× di perangkat ini. Gurumu sudah diberi tahu.</div>}
-
-      <main className="uj-soal">
-        <div className="uj-soal-no">SOAL {idx + 1}{s.type === "komplex" ? " · pilih SEMUA jawaban yang benar" : ""}</div>
-        <div className="uj-soal-tanya">{s.pertanyaan}</div>
-        {s.gambar && <img src={s.gambar} alt="" className="uj-soal-img" draggable={false} />}
-        <div className="uj-opsi">
-          {s.type === "tf" && [0, 1].map(v => (
-            <button key={v} type="button" className={Number(val) === v && terjawab(val) ? "on" : ""} aria-pressed={Number(val) === v && terjawab(val)} onClick={() => pilih(s.id, v)}>
-              <span className="uj-huruf">{v === 0 ? "B" : "S"}</span><span>{v === 0 ? "Benar" : "Salah"}</span>
-            </button>
-          ))}
-          {s.type === "pg" && (urutOpsi || []).map((asli, pos) => (
-            <button key={asli} type="button" className={terjawab(val) && Number(val) === asli ? "on" : ""} aria-pressed={terjawab(val) && Number(val) === asli} onClick={() => pilih(s.id, asli)}>
-              <span className="uj-huruf">{HURUF[pos]}</span><span>{s.opsi[asli]}</span>
-            </button>
-          ))}
-          {s.type === "komplex" && (urutOpsi || []).map((asli, pos) => {
-            const on = pilihanKomplex.includes(asli);
-            return (
-              <button key={asli} type="button" className={`kotak ${on ? "on" : ""}`} aria-pressed={on} onClick={() => pilih(s.id, on ? pilihanKomplex.filter(x => x !== asli) : [...pilihanKomplex, asli].sort())}>
-                <span className="uj-huruf">{on ? <I n="check" s={14} /> : HURUF[pos]}</span><span>{s.opsi[asli]}</span>
+      <main className="uj2-main">
+        <section className="uj2-kartu">
+          <div className="uj2-soal-head">
+            <span className="uj2-no">SOAL {idx + 1} · {s.type === "tf" ? "BENAR/SALAH" : s.type === "komplex" ? "PILIH SEMUA YANG BENAR" : "PILIHAN GANDA"}</span>
+            <button type="button" className={`uj2-ragu${ragu[s.id] ? " on" : ""}`} aria-pressed={!!ragu[s.id]} onClick={() => tandaiRagu(s.id)}>{ragu[s.id] ? "Ditandai ragu" : "Tandai ragu"}</button>
+          </div>
+          <div className="uj2-tanya">{s.pertanyaan}</div>
+          {s.gambar && <img src={s.gambar} alt="" className="uj-soal-img" draggable={false} />}
+          <div className="uj-opsi uj2-opsi">
+            {s.type === "tf" && [0, 1].map(v => (
+              <button key={v} type="button" className={Number(val) === v && terjawab(val) ? "on" : ""} aria-pressed={Number(val) === v && terjawab(val)} onClick={() => pilih(s.id, v)}>
+                <span className="uj-huruf">{v === 0 ? "B" : "S"}</span><span>{v === 0 ? "Benar" : "Salah"}</span>
               </button>
-            );
-          })}
-        </div>
+            ))}
+            {s.type === "pg" && (urutOpsi || []).map((asli, pos) => (
+              <button key={asli} type="button" className={terjawab(val) && Number(val) === asli ? "on" : ""} aria-pressed={terjawab(val) && Number(val) === asli} onClick={() => pilih(s.id, asli)}>
+                <span className="uj-huruf">{HURUF[pos]}</span><span>{s.opsi[asli]}</span>
+              </button>
+            ))}
+            {s.type === "komplex" && (urutOpsi || []).map((asli, pos) => {
+              const on = pilihanKomplex.includes(asli);
+              return (
+                <button key={asli} type="button" className={`kotak ${on ? "on" : ""}`} aria-pressed={on} onClick={() => pilih(s.id, on ? pilihanKomplex.filter(x => x !== asli) : [...pilihanKomplex, asli].sort())}>
+                  <span className="uj-huruf">{on ? <I n="check" s={14} /> : HURUF[pos]}</span><span>{s.opsi[asli]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="uj2-kartu uj2-nomor" aria-label="Nomor soal">
+          <p className="uj2-legend"><span><i className="isi" /> dijawab</span><span><i className="ragu" /> ragu</span><span><i /> kosong</span><span className="r">1–{total}</span></p>
+          <div className="uj2-grid">
+            {susunan.map((x, i) => (
+              <button key={x.soal.id} type="button" aria-label={`Soal ${i + 1}`} aria-current={i === idx ? "step" : undefined} className={`${i === idx ? "kini" : ""} ${ragu[x.soal.id] ? "ragu" : terjawab(jawab[x.soal.id]) ? "isi" : ""}`} onClick={() => pindah(i)}>{i + 1}</button>
+            ))}
+          </div>
+        </section>
       </main>
 
-      <footer className="uj-foot">
-        <button type="button" className="uj-btn garis" disabled={idx === 0} onClick={() => pindah(idx - 1)}><I n="chevL" s={16} /> Sebelumnya</button>
-        <button type="button" className={`uj-btn ragu ${ragu[s.id] ? "on" : ""}`} aria-pressed={!!ragu[s.id]} onClick={() => tandaiRagu(s.id)}>Ragu-ragu</button>
+      <footer className="uj2-foot">
+        <button type="button" className="uj2-btn o" disabled={idx === 0} onClick={() => pindah(idx - 1)}><I n="chevL" s={16} /> {idx > 0 ? `Soal ${idx}` : "Sebelumnya"}</button>
         {idx < total - 1
-          ? <button type="button" className="uj-btn" onClick={() => pindah(idx + 1)}>Berikutnya <I n="chevR" s={16} /></button>
-          : <button type="button" className="uj-btn" onClick={() => setKonfirm(true)}><I n="check" s={16} /> Kumpulkan</button>}
+          ? <button type="button" className="uj2-btn" onClick={() => pindah(idx + 1)}>Soal {idx + 2} <I n="chevR" s={16} /></button>
+          : <button type="button" className="uj2-btn amber" onClick={() => setKonfirm(true)}><I n="check" s={16} /> Kumpulkan</button>}
       </footer>
 
       {blokirFs && (
