@@ -1,7 +1,7 @@
 // Astrolab — Chat & Broadcast
 // Extracted from App.jsx (Wave 5)
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import { I } from '../components/icons';
 import { fmtLastSeen, withTimeout, getFirstName } from '../utils/helpers';
 
@@ -35,7 +35,7 @@ import { LevelBadge, xpDari } from '../components/gamification';
 
 // ─── Read receipt: double checkmark (grey = sent, blue = read) ───
 function ReadCheck({ read }) {
-  const c = read ? "#088395" : "#8EA3AA";
+  const c = read ? "#f59e0b" : "#8EA3AA";
   return (
     <svg width="16" height="11" viewBox="0 0 16 11" style={{ marginLeft: 3, flexShrink: 0, verticalAlign: "text-bottom" }}>
       <path d="M11.07.65a.46.46 0 0 0-.3-.1.49.49 0 0 0-.38.18L4.2 8.36 2.19 6.27a.46.46 0 0 0-.34-.16.46.46 0 0 0-.34.16.43.43 0 0 0-.1.34c0 .12.05.23.15.32l2.34 2.43a.5.5 0 0 0 .35.16.49.49 0 0 0 .36-.16L11.15 1.27a.46.46 0 0 0-.08-.62z" fill={c}/>
@@ -132,6 +132,15 @@ function BroadcastModal({ existing, onSave, onClose }) {
   );
 }
 
+
+function labelHari(ts) {
+  const d = new Date(ts), n = new Date();
+  const awal = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const selisih = Math.round((awal(n) - awal(d)) / 864e5);
+  if (selisih === 0) return "HARI INI";
+  if (selisih === 1) return "KEMARIN";
+  return d.toLocaleDateString("id-ID", { weekday: selisih < 7 ? "long" : undefined, day: "numeric", month: "short", year: d.getFullYear() !== n.getFullYear() ? "numeric" : undefined }).toUpperCase();
+}
 
 function fmtTime(ts) {
   if (!ts) return "";
@@ -455,16 +464,16 @@ function ChatThread({ user, contact, store, onBack, navigate }) {
 
       {/* Header */}
       <div className="chat-thread-hdr">
-        <button className="topbar-back" onClick={onBack}><I n="chevL" s={18} /></button>
+        <button type="button" className="ct2-back" onClick={onBack} aria-label="Kembali"><I n="chevL" s={22} /></button>
         <UserAvatar userId={contact.id} name={contact.nama} size="md" store={store} showOnline />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 6 }}>
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{contact.nama}</span>
-            {contact.role !== "guru" && <LevelBadge poin={xpDari(store.getStats(contact.id))} size="xs" />}
+            {contact.role === "guru" ? <em className="pc2-guru">Guru</em> : <LevelBadge poin={xpDari(store.getStats(contact.id))} size="xs" />}
           </div>
           {(() => {
             const online = store.isOnline(contact.id);
-            if (online) return <div style={{ fontSize: 11, color: "var(--good)", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}><OnlineDot size={7} /> Online</div>;
+            if (online) return <div className="ct2-online">Online</div>;
             const ls = fmtLastSeen(store.getLastSeen(contact.id));
             return <div style={{ fontSize: 11, color: "var(--ink-3)" }}>{ls ? `Terakhir online ${ls}` : (contact.role === "guru" ? "Guru · IPA & Informatika" : `Kelas ${contact.jenjang}`)}</div>;
           })()}
@@ -485,31 +494,33 @@ function ChatThread({ user, contact, store, onBack, navigate }) {
           const sender = allAcc.find(a => a.id === m.fromId) || { namaDisplay: m.fromId };
           const prevMsg = msgs[i - 1];
           const showName = !isMe && (!prevMsg || prevMsg.fromId !== m.fromId);
+          const hari = ts => { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+          const pemisah = m.ts && (!prevMsg || !prevMsg.ts || hari(prevMsg.ts) !== hari(m.ts)) ? <div className="ct2-hari"><span>{labelHari(m.ts)}</span></div> : null;
 
           // System messages — akses-request & akses-response
           if (m.type === "akses-request" || m.type === "akses-response") {
             return (
-              <div key={m.key || i} style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start", width: "100%" }}>
+              <Fragment key={m.key || i}>{pemisah}<div style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start", width: "100%" }}>
                 {showName && <div className="msg-name" style={{ marginLeft: 4 }}>{sender?.namaDisplay || getFirstName(sender?.nama || "")}</div>}
                 <AksesMessageCard m={m} user={user} store={store} navigate={navigate} />
-              </div>
+              </div></Fragment>
             );
           }
 
           // Kartu kehadiran Mission Mode
           if (m.type === "mission-attendance") {
             return (
-              <div key={m.key || i} style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start", width: "100%" }}>
+              <Fragment key={m.key || i}>{pemisah}<div style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start", width: "100%" }}>
                 {showName && <div className="msg-name" style={{ marginLeft: 4 }}>{sender?.namaDisplay || getFirstName(sender?.nama || "")}</div>}
                 <MissionAttendanceCard m={m} />
-              </div>
+              </div></Fragment>
             );
           }
 
           // Image messages
           if (m.type === "image" && m.imageData) {
             return (
-              <div key={m.key || i} style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
+              <Fragment key={m.key || i}>{pemisah}<div style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
                 {showName && <div className="msg-name" style={{ marginLeft: 4 }}>{sender?.namaDisplay || getFirstName(sender?.nama || "")}</div>}
                 <div className={`msg ${isMe ? "msg-me" : "msg-them"}`} style={{ padding: 4, maxWidth: 260 }}>
                   <img
@@ -525,12 +536,12 @@ function ChatThread({ user, contact, store, onBack, navigate }) {
                     </span>
                   </div>
                 </div>
-              </div>
+              </div></Fragment>
             );
           }
 
           return (
-            <div key={m.key || i} style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
+            <Fragment key={m.key || i}>{pemisah}<div style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
               {showName && <div className="msg-name" style={{ marginLeft: 4 }}>{sender?.namaDisplay || getFirstName(sender?.nama || "")}</div>}
               <div className={`msg ${isMe ? "msg-me" : "msg-them"}`}>
                 {m.text}
@@ -539,7 +550,7 @@ function ChatThread({ user, contact, store, onBack, navigate }) {
                   {isMe && <ReadCheck read={!!m.read} />}
                 </span>
               </div>
-            </div>
+            </div></Fragment>
           );
         })}
         <div id="chat-msgs-end" />
@@ -592,11 +603,7 @@ function ChatThread({ user, contact, store, onBack, navigate }) {
       <div className="chat-input-wrap">
         {isGuruThread && (
           <>
-            <button onClick={() => fileRef.current?.click()} disabled={isSending} style={{
-              width: 40, height: 40, borderRadius: "50%", background: "transparent",
-              color: "var(--ink-3)", border: "none", cursor: isSending ? "default" : "pointer",
-              display: "grid", placeItems: "center", flexShrink: 0, opacity: isSending ? .4 : 1
-            }}>
+            <button type="button" className="ct2-ikon" aria-label="Kirim foto" onClick={() => fileRef.current?.click()} disabled={isSending}>
               <I n="camera" s={20} />
             </button>
             <input ref={fileRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={handleImagePick} />
@@ -605,10 +612,9 @@ function ChatThread({ user, contact, store, onBack, navigate }) {
         <textarea className="chat-input" rows={1} placeholder={imgPreview ? "Tambah keterangan..." : "Tulis pesan..."} value={text}
           onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-          style={{ boxShadow: "var(--shadow-sm)" }}
         />
-        <button onClick={send} disabled={!canSend || isSending} style={{ width: 40, height: 40, borderRadius: "50%", background: (canSend && !isSending) ? "var(--accent)" : "var(--surface-alt)", color: (canSend && !isSending) ? "#fff" : "var(--ink-4)", border: "none", cursor: (canSend && !isSending) ? "pointer" : "default", display: "grid", placeItems: "center", flexShrink: 0, transition: "all .15s" }}>
-          <I n="send" s={16} />
+        <button type="button" className="ct2-kirim" aria-label="Kirim" onClick={send} disabled={!canSend || isSending}>
+          <I n="send" s={18} />
         </button>
       </div>
     </div>

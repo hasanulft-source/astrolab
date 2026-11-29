@@ -10,7 +10,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
 import "./styles/main.css";
 import { I } from './components/icons';
 import { shuffle, fmtDl, uid, compressImage, getPeriodeAktif, getPeriodeOptions, withTimeout, fuzzyMatchText, genSiswaId, getFirstName, genPassword } from './utils/helpers';
-import { Avatar, Confirm, LogoBold, Card } from './components/visual';
+import { Avatar, Confirm, LogoBold, Card, MapelIcon } from './components/visual';
 import { ALL_BADGES, checkAutoBadges, getLevel, TIERS } from './components/gamification';
 import { hitungRekapKelas, kunciPeriode } from './utils/rekap-hitung';
 import { RekapStory, RekapGuruPanel, RekapOtomatis } from './pages/rekap';
@@ -2791,7 +2791,27 @@ const QTYPES = [
   { id: "essay", name: "Essay", desc: "Jawaban panjang, dinilai manual", icon: "edit" },
 ];
 
+// Cek kelengkapan satu soal — sama persis dengan validasi di submit BuatTugas, dipakai untuk panel "Siap terbit?"
+function cekSoal(q) {
+  if (!q.pertanyaan?.trim()) return "pertanyaan belum diisi";
+  if (q.type === "pg" || q.type === "komplex") {
+    if ((q.opsi || []).some(o => !o?.trim())) return "ada opsi yang masih kosong";
+    if (q.type === "pg" && (q.jawaban === undefined || q.jawaban === null)) return "kunci belum dipilih";
+    if (q.type === "komplex" && !q.jawaban?.length) return "kunci belum dipilih";
+  }
+  if (q.type === "pasang" && ((q.kiri || []).some(k => !k?.trim()) || (q.kanan || []).some(k => !k?.trim()))) return "ada pasangan yang kosong";
+  if (q.type === "sandbox") { const e = validasiSandbox(q); if (e) return e; }
+  if (q.type === "excel") {
+    if (!(q.headers || []).length || !(q.table || []).length) return "tabel belum lengkap";
+    if ((q.opsi || []).some(o => !o?.trim())) return "ada opsi yang masih kosong";
+    if (q.jawaban === undefined || q.jawaban === null) return "kunci belum dipilih";
+  }
+  return null;
+}
+
 function QuestionBuilder({ soal, setSoal }) {
+  const [tutup, setTutup] = useState(() => new Set());
+  const lipat = id => setTutup(t => { const n = new Set(t); n.has(id) ? n.delete(id) : n.add(id); return n; });
   function addQ(type) {
     const base = { id: uid(), type, pertanyaan: "", poin: 10 };
     if (type === "pg" || type === "komplex") setSoal(s => [...s, { ...base, opsi: ["", "", "", ""], jawaban: type === "pg" ? 0 : [] }]);
@@ -2810,20 +2830,24 @@ function QuestionBuilder({ soal, setSoal }) {
   return <div>
     {soal.map((q, qi) => {
       const qt = QTYPES.find(t => t.id === q.type);
-      return <div key={q.id} className="qb-item">
+      const terlipat = tutup.has(q.id);
+      const masalah = cekSoal(q);
+      return <div key={q.id} id={`qb-${q.id}`} className={`qb-item${terlipat ? " lipat" : ""}${masalah && terlipat ? " masalah" : ""}`}>
         <div className="qb-item-head">
           <div className="qb-item-num">{qi + 1}</div>
-          <span style={{ fontSize: 12, fontWeight: 600, color: "var(--accent-2)" }}>{qt?.name}</span>
-          <div style={{ flex: 1 }} />
+          <span className="qb-tipe">{qt?.name}</span>
+          {terlipat ? <button type="button" className="qb-ringkas" onClick={() => lipat(q.id)}>{q.pertanyaan?.trim() || "(pertanyaan kosong)"}</button> : <div style={{ flex: 1 }} />}
+          {terlipat && masalah && <span className="tg2-chip lewat">{masalah}</span>}
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {q.type === "sandbox"
               ? <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-2)" }} title="Poin sandbox + soal analisis">{q.poin}</span>
               : <input type="number" className="inp" style={{ width: 68, padding: "4px 8px", fontSize: 12 }} value={q.poin} min={1} onChange={e => upQ(q.id, { poin: Number(e.target.value) })} title="Poin soal" />}
             <span style={{ fontSize: 11, color: "var(--ink-3)" }}>pt</span>
-            <button className="btn btn-ghost btn-sm" onClick={() => rmQ(q.id)} style={{ color: "var(--bad)", padding: "4px 8px" }}>× Hapus</button>
+            {!terlipat && <button className="btn btn-ghost btn-sm" onClick={() => rmQ(q.id)} style={{ color: "var(--bad)", padding: "4px 8px" }}><I n="trash" s={13} /> Hapus</button>}
+            <button type="button" className="qb-lipat" onClick={() => lipat(q.id)} aria-expanded={!terlipat} aria-label={terlipat ? `Buka soal ${qi + 1}` : `Lipat soal ${qi + 1}`}><I n={terlipat ? "chevD" : "chevU"} s={16} /></button>
           </div>
         </div>
-        <div className="qb-item-body">
+        {!terlipat && <div className="qb-item-body">
           <textarea className="inp" rows={2} placeholder="Tulis pertanyaan / instruksi..." value={q.pertanyaan} onChange={e => upQ(q.id, { pertanyaan: e.target.value })} style={{ marginBottom: 12 }} />
 
           {/* Image upload */}
@@ -2965,18 +2989,18 @@ function QuestionBuilder({ soal, setSoal }) {
               <textarea className="inp" rows={2} value={q.panduanNilai || ""} onChange={e => upQ(q.id, { panduanNilai: e.target.value })} placeholder="mis: nilai 100 jika jelaskan 3 tahap fotosintesis lengkap, 70 jika 2 tahap, 40 jika hanya menyebut" />
             </div>
           </div>}
-        </div>
+        </div>}
       </div>;
     })}
 
     {/* Add question type selector */}
-    <div style={{ marginTop: 8 }}>
-      <div style={{ fontSize: 12, color: "var(--ink-3)", fontWeight: 600, marginBottom: 10 }}>+ Tambah soal baru:</div>
+    <div className="qb-tambah">
+      <div className="qb-tambah-l">+ Tambah soal</div>
       <div className="qtype-grid">
-        {QTYPES.map(t => <button key={t.id} className="qtype-btn" onClick={() => addQ(t.id)}>
+        {QTYPES.map(t => <button key={t.id} type="button" className="qtype-btn" onClick={() => addQ(t.id)}>
           <div className="qtype-icon"><I n={t.icon} s={16} /></div>
-          <div className="qtype-name">{t.name}</div>
-          <div className="qtype-desc">{t.desc}</div>
+          <div className="qtype-teks"><div className="qtype-name">{t.name}</div>
+          <div className="qtype-desc">{t.desc}</div></div>
         </button>)}
       </div>
     </div>
@@ -3176,26 +3200,13 @@ function BuatTugas({ store, navigate, editId = null, presetAssignedTo = null, pr
   </div>;
 
   return <>
-    {/* Header desktop */}
-    <div style={{ padding: "16px 28px", borderBottom: "1px solid var(--line)", background: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: "var(--hdr-h)", zIndex: 40 }}>
-      <div>
-        <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.02em" }}>{editId ? "Edit tugas" : "Tugas baru"}</div>
-        <div style={{ fontSize: 13, color: "var(--ink-3)" }}>Tugas bervariasi dengan Auto Grading</div>
+    <div className="page bt2">
+      <button type="button" className="ps2-back" onClick={() => navigate(editId ? "tugas-guru" : "home-guru")}>‹ {editId ? "Tugas" : "Kembali"}</button>
+      <div className="bt2-head">
+        <div><h1>{editId ? "Edit tugas" : "Tugas baru"}</h1><p>{form.mapel} · Kelas {form.jenjang}{isPersonal ? " · Latihan khusus" : ""}</p></div>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate(editId ? "tugas-guru" : "home-guru")}>Batal</button>
+        <button type="button" className="sw-btn-amber bt2-terbit" onClick={submit}><I n="send" s={16} /> {editId ? "Simpan perubahan" : isPersonal ? "Terbitkan ke siswa terpilih" : `Terbitkan ke Kelas ${form.jenjang}`}</button>
       </div>
-      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-        <button className="btn btn-ghost btn-sm" onClick={() => navigate("home-guru")}>Batal</button>
-        <button className="btn btn-primary" onClick={submit}><I n="check" s={14} /> {editId ? "Simpan perubahan" : `Publish ke Kelas ${form.jenjang}`}</button>
-      </div>
-    </div>
-
-    {/* Mobile topbar */}
-    <div className="topbar">
-      <button className="topbar-back" onClick={() => navigate("home-guru")}><I n="chevL" s={18} /></button>
-      <div className="topbar-title">{editId ? "Edit Tugas" : "Tugas Baru"}</div>
-      <button className="btn btn-primary btn-sm" onClick={submit}>Publish</button>
-    </div>
-
-    <div className="page">
       {jumlahTerkumpul > 0 && (
         <div role="note" style={{ marginBottom: 14, padding: "12px 14px", borderRadius: "var(--r-sm)", background: "var(--warn-bg)", border: "1px solid var(--line)", fontSize: 13, lineHeight: 1.5 }}>
           <b>{jumlahTerkumpul} siswa sudah mengumpulkan tugas ini.</b> Mengubah soal atau kunci jawaban tidak menilai ulang mereka. Kalau ada siswa yang perlu dinilai ulang, reset tugas siswa itu supaya dia mengerjakan lagi. Siswa yang sedang mengerjakan akan otomatis diminta mulai ulang dengan soal terbaru.
@@ -3206,12 +3217,13 @@ function BuatTugas({ store, navigate, editId = null, presetAssignedTo = null, pr
       )}
       <div className="buat-layout">
         {/* LEFT: Form */}
-        <div>
-          <Card style={{ marginBottom: 14 }}>
+        <div className="bt2-kiri">
+          <section className="bt2-kartu">
+            <h2>Info tugas</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <div className="fg">
                 <label className="lbl">Judul tugas</label>
-                <input className="inp" value={form.judul} onChange={e => set("judul", e.target.value)} placeholder="Misal: Sistem Tata Surya" />
+                <input className="inp bt2-judul" value={form.judul} onChange={e => set("judul", e.target.value)} placeholder="Misal: Sistem Tata Surya" />
               </div>
               <div className="fg">
                 <label className="lbl">Materi / Bab</label>
@@ -3220,16 +3232,15 @@ function BuatTugas({ store, navigate, editId = null, presetAssignedTo = null, pr
               </div>
               <div className="g2">
                 <div className="fg">
-                  <label className="lbl">Bab / Mapel</label>
-                  <select className="inp" value={form.mapel} onChange={e => set("mapel", e.target.value)}>
-                    <option>IPA</option>
-                    <option>Informatika</option>
-                  </select>
+                  <label className="lbl">Mapel</label>
+                  <div className="bt2-seg" role="tablist" aria-label="Mapel">
+                    {["IPA", "Informatika"].map(m => <button key={m} type="button" role="tab" aria-selected={form.mapel === m} onClick={() => set("mapel", m)}>{m}</button>)}
+                  </div>
                 </div>
                 <div className="fg">
                   <label className="lbl">Jenjang</label>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    {["VII", "VIII"].map(j => <button key={j} type="button" className={`btn ${form.jenjang === j ? "btn-primary" : "btn-outline"} btn-sm`} style={{ flex: 1, justifyContent: "center" }} onClick={() => set("jenjang", j)}>{j}</button>)}
+                  <div className="bt2-seg" role="tablist" aria-label="Kelas">
+                    {["VII", "VIII"].map(j => <button key={j} type="button" role="tab" aria-selected={form.jenjang === j} onClick={() => set("jenjang", j)}>{j}</button>)}
                   </div>
                 </div>
               </div>
@@ -3257,11 +3268,11 @@ function BuatTugas({ store, navigate, editId = null, presetAssignedTo = null, pr
               </div>
 
               {/* ═══ TUGAS PERSONAL ("Latihan Khusus") ═══ */}
-              <div style={{ padding: "12px 14px", background: isPersonal ? "var(--accent-tint)" : "var(--surface-alt)", borderRadius: 8, border: `1px solid ${isPersonal ? "var(--accent)" : "var(--line)"}`, transition: "background .15s" }}>
+              <div className={`bt2-khusus${isPersonal ? " on" : ""}`} style={{ padding: "12px 14px", background: isPersonal ? "var(--accent-tint)" : "#f6f9fa", borderRadius: 14, border: `1px solid ${isPersonal ? "var(--accent)" : "var(--line)"}`, transition: "background .15s" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink-1)", display: "flex", alignItems: "center", gap: 6 }}>
-                      <I n="users" s={14} /> Tugas Personal (Latihan Khusus)
+                      <I n="users" s={14} /> Latihan khusus
                     </div>
                     <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 3, lineHeight: 1.5 }}>
                       Assign hanya ke siswa tertentu (remedial atau pengayaan). Tugas tidak masuk rata-rata Tugas Astrolab. Siswa lain tidak melihat tugas ini.
@@ -3353,20 +3364,14 @@ function BuatTugas({ store, navigate, editId = null, presetAssignedTo = null, pr
                 )}
               </div>
             </div>
-          </Card>
+          </section>
 
-          {/* Soal section */}
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", margin: "20px 0 12px" }}>
-            <div style={{ fontSize: 16, fontWeight: 700 }}>Soal · {soal.length}</div>
-            <div style={{ fontSize: 12, color: "var(--ink-3)", fontFamily: "var(--mono)" }}>Total maks: {totalPoin} pt</div>
-          </div>
-
-          {/* Import & Template buttons */}
-          <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 14px", borderRadius: "var(--r-sm)", fontSize: 13, fontWeight: 600, background: "var(--accent-soft)", color: "var(--accent-2)", border: "1.5px solid var(--accent-soft)", cursor: "pointer", transition: "all .15s" }}
-              onMouseEnter={e => e.currentTarget.style.borderColor = "var(--accent)"}
-              onMouseLeave={e => e.currentTarget.style.borderColor = "var(--accent-soft)"}>
-              <I n="layers" s={14} /> Import dari Excel
+          <section className="bt2-kartu">
+          <div className="bt2-soal-head">
+            <h2>Soal · {soal.length} <span>total maks {totalPoin} poin</span></h2>
+          <div className="bt2-alat">
+            <label className="btn btn-outline btn-sm" style={{ cursor: "pointer", margin: 0 }}>
+              <I n="upload" s={14} /> Import Excel
               <input type="file" accept=".xlsx" style={{ display: "none" }} onChange={async e => {
                 const file = e.target.files[0]; if (!file) return;
                 try {
@@ -3389,60 +3394,75 @@ function BuatTugas({ store, navigate, editId = null, presetAssignedTo = null, pr
                 e.target.value = "";
               }} />
             </label>
-            <button className="btn btn-ghost btn-sm" onClick={downloadTemplateSoal} title="Download template soal Excel">
-              <I n="chartBar" s={14} /> Download Template
-            </button>
             <button className="btn btn-outline btn-sm" onClick={() => setShowBank(true)} title="Ambil soal dari tugas yang diarsipkan">
               <I n="book" s={14} /> Dari arsip
             </button>
+            <button className="btn btn-ghost btn-sm" onClick={downloadTemplateSoal} title="Download template soal Excel">
+              <I n="download" s={14} /> Template
+            </button>
+          </div>
+
           </div>
 
           {showBank && <PilihDariArsipModal store={store} mapel={form.mapel} jenjang={form.jenjang} onClose={() => setShowBank(false)} onSelect={baru => { setSoal([...soal, ...baru]); setShowBank(false); }} />}
 
           <QuestionBuilder soal={soal} setSoal={setSoal} />
+          </section>
 
           {err && <div style={{ color: "var(--bad)", fontSize: 12, margin: "12px 0", padding: "10px 14px", background: "var(--bad-bg)", borderRadius: "var(--r-sm)", border: "1px solid #fca5a5", display: "flex", alignItems: "center", gap: 8 }}><I n="alert" s={14} />{err}</div>}
-          <button className="btn btn-primary btn-full btn-lg" style={{ marginTop: 16 }} onClick={submit}><I n="check" s={16} /> {editId ? "Simpan Perubahan" : "Terbitkan Tugas"}</button>
+          <button type="button" className="sw-btn-amber bt2-terbit full" onClick={submit}><I n="send" s={16} /> {editId ? "Simpan perubahan" : isPersonal ? "Terbitkan ke siswa terpilih" : `Terbitkan ke Kelas ${form.jenjang}`}</button>
         </div>
 
-        {/* RIGHT: Preview (desktop only) */}
-        <div style={{ display: "none" }} className="dt-right">
-          <div style={{ position: "sticky", top: "calc(var(--hdr-h) + 80px)" }}>
-            <div className="preview-card-label">Preview kartu tugas</div>
-            <div className="preview-task-card">
-              <div className="preview-bab">{form.mapel || "BAB —"}</div>
-              <div className="preview-title">{form.judul || "Judul tugas"}</div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <span className="chip"><I n="clock" s={10} />{form.deadline || "—"}</span>
-                <span className="chip"><I n="target" s={10} />+{totalPoin || 20} pt</span>
-                <span className="chip">{soal.length} soal</span>
+        {/* KANAN: preview kartu siswa + cek siap terbit (mockup GuruBuatTugas) */}
+        <aside className="bt2-kanan">
+          <section className="bt2-kartu">
+            <span className="bt2-ey">PREVIEW · SEPERTI DILIHAT SISWA</span>
+            <div className="bt2-prev">
+              <div className="tg2-kartu">
+                <div className="tg2-top" style={{ cursor: "default" }}>
+                  <span className="tg2-ic"><MapelIcon mapel={form.mapel} size={18} /></span>
+                  <span className="tg2-t"><span className="tg2-ey">{[form.mapel, form.materi].filter(Boolean).join(" · ").toUpperCase()}</span><b>{form.judul || "Judul tugas"}</b></span>
+                  <span className={`tg2-chip ${form.scheduledAt ? "abu" : "belum"}`}>{form.scheduledAt ? "terjadwal" : "belum"}</span>
+                </div>
+                <div className="tg2-meta">
+                  <span>{form.deadline ? `Tenggat ${new Date(`${String(form.deadline).slice(0, 10)}T12:00:00`).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" })}` : "Tanpa tenggat"}</span>
+                  <span>{soal.length} soal</span>
+                  <span className="poin">+{totalPoin || 0} poin</span>
+                </div>
               </div>
             </div>
-            <div className="target-card" style={{ marginTop: 14 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-2)", marginBottom: 10 }}>Akan terkirim ke</div>
-              {isPersonal ? (
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div className="target-kelas-badge" style={{ background: "var(--accent-2)" }}><I n="users" s={16} style={{ color: "#fff" }} /></div>
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>{(form.assignedTo || []).length} siswa terpilih</div>
-                    <div style={{ fontSize: 12, color: "var(--ink-3)" }}>Latihan Khusus · Kelas {form.jenjang}</div>
-                  </div>
-                </div>
-              ) : (
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div className="target-kelas-badge">{form.jenjang}</div>
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>Kelas {form.jenjang}</div>
-                    <div style={{ fontSize: 12, color: "var(--ink-3)" }}>{semuaSiswaJenjang.length} siswa</div>
-                  </div>
-                </div>
-              )}
+            <div className="bt2-target">
+              <span className="bt2-target-ic">{isPersonal ? <I n="users" s={16} /> : form.jenjang}</span>
+              <div><b>{isPersonal ? `${(form.assignedTo || []).length} siswa terpilih` : `Semua siswa Kelas ${form.jenjang}`}</b><small>{isPersonal ? `Latihan khusus · ${form.graded ? "masuk" : "tidak masuk"} nilai rapor` : `${semuaSiswaJenjang.length} siswa · muncul di Beranda & Tugas`}</small></div>
             </div>
-          </div>
-        </div>
+          </section>
+          {(() => {
+            const cek = [
+              { ok: !!form.judul?.trim(), teks: form.judul?.trim() ? "Judul terisi" : "Judul belum diisi" },
+              { ok: !!form.deadline, teks: form.deadline ? "Tenggat sudah diatur" : "Tenggat belum diatur" },
+              ...(isPersonal ? [{ ok: (form.assignedTo || []).length > 0, teks: (form.assignedTo || []).length ? `${(form.assignedTo || []).length} siswa dipilih` : "Belum ada siswa dipilih" }] : []),
+              { ok: soal.length > 0, teks: soal.length ? `${soal.length} soal${soal.filter(q => q.gambar).length ? `, ${soal.filter(q => q.gambar).length} bergambar` : ""}` : "Belum ada soal" },
+              ...soal.map((q, i) => ({ q, i, e: cekSoal(q) })).filter(x => x.e).slice(0, 4).map(x => ({ ok: false, teks: `Soal ${x.i + 1}: ${x.e}`, soalId: x.q.id })),
+            ];
+            const siap = cek.every(c => c.ok);
+            return (
+              <section className="bt2-kartu">
+                <h2>{siap ? "Siap terbit" : "Siap terbit?"}</h2>
+                <ul className="bt2-cek">
+                  {cek.map((c, k) => (
+                    <li key={k} className={c.ok ? "ok" : "no"}>
+                      <i aria-hidden="true">{c.ok ? <I n="check" s={12} /> : "!"}</i>
+                      <span>{c.teks}{c.soalId && <button type="button" onClick={() => { const el = document.getElementById(`qb-${c.soalId}`); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }}>Perbaiki</button>}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="sw-btn-amber bt2-terbit full" onClick={submit}><I n="send" s={16} /> {editId ? "Simpan perubahan" : isPersonal ? "Terbitkan ke siswa terpilih" : `Terbitkan ke Kelas ${form.jenjang}`}</button>
+              </section>
+            );
+          })()}
+        </aside>
       </div>
     </div>
-    <style>{`.dt-right{display:block !important;}@media(max-width:899px){.dt-right{display:none !important;}}`}</style>
   </>;
 }
 
