@@ -15,6 +15,7 @@ import {
 import "../styles/guru.css";
 import "../styles/ujian.css";
 import { TabelSoal } from "../components/ui";
+import { Angkasa } from "./siswa";
 
 // ─── util kecil ───
 const fmtSisa = ms => {
@@ -143,6 +144,7 @@ function DaftarUjian({ store, onBuka }) {
         <div className="gr-card list">
           {list.map(u => (
             <button key={u.id} type="button" className="uj-row" onClick={() => onBuka(u.id)}>
+              <span className={`gr-tb-ic ${u.status === "aktif" ? "on" : u.status === "selesai" ? "" : "amber"}`}><I n="clock" s={18} /></span>
               <span className="uj-row-main">
                 <b>{u.judul || "(tanpa judul)"}</b>
                 <small>Kelas {u.jenjang} · {u.mapel} · {(u.soal || []).length} soal · {u.durasi} menit{u.mulaiAt ? ` · ${tglJam(u.mulaiAt)}` : ""}</small>
@@ -365,6 +367,7 @@ function DetailUjian({ store, id, onKembali, onEdit }) {
       )}
 
       <section className={`gr-mi-status uj-status ${u.status === "aktif" ? "on" : ""}`}>
+        {u.status === "aktif" && <Angkasa />}
         <div className="gr-mi-st-txt">
           {u.status === "draf" && <><span className="gr-mi-st-lbl">Belum dimulai</span><b>Draf ujian</b><span>Saat dimulai, soal langsung tampil di perangkat siswa Kelas {u.jenjang} dan waktu {u.durasi} menit mulai berjalan.</span></>}
           {u.status === "aktif" && <><span className="gr-mi-st-lbl">Sisa waktu</span><b className={`uj-sisa ${sisa < 300000 ? "amber" : ""}`}>{sisa > 0 ? fmtSisa(sisa) : "Waktu habis"}</b><span>Mulai {fmtJam(u.mulaiAt)} · berakhir {fmtJam(u.berakhirAt)} · {r.mengerjakan} mengerjakan, {r.selesai} selesai, {r.belum} belum mulai</span></>}

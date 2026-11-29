@@ -845,9 +845,16 @@ export function LaporanGuruV2({ store, LaporanDetailModal }) {
     <div className="page gr">
       <div className="gr-head">
         <div>
-          <span className="gr-mono">Rahasia · hanya wali kelas yang bisa melihat</span>
           <h1>Laporan siswa</h1>
+          <span className="gr-head-sub">Laporan kejadian dari siswa kelas perwalian</span>
         </div>
+        <span className="gr-rahasia"><Ikon d={IKON.akses} s={15} /> Rahasia · hanya wali kelas yang bisa membaca</span>
+      </div>
+
+      <div className="gr-stat4 tiga">
+        <div><span>baru, belum ditanggapi</span><b className={jumlah.baru ? "amber" : ""}>{jumlah.baru || 0}</b></div>
+        <div><span>sedang diproses</span><b>{jumlah.diproses || 0}</b></div>
+        <div><span>selesai</span><b>{jumlah.selesai || 0}</b></div>
       </div>
 
       <div className="gr-bar-row">
@@ -868,18 +875,24 @@ export function LaporanGuruV2({ store, LaporanDetailModal }) {
       {tampil.length === 0 ? (
         <div className="gr-card"><p className="gr-empty">{status === "baru" && kategori === "semua" ? "Tidak ada laporan baru. Semua laporan sudah ditanggapi." : "Tidak ada laporan yang cocok dengan pilihan ini."}</p></div>
       ) : (
-        <div className="gr-card list">
+        <div className="gr-lap2">
           {tampil.map(r => {
             const lama = r.status === "baru" && now - (r.createdAt || now) > 2 * HARI;
+            const tone = r.status === "baru" ? "amber" : r.status === "diproses" ? "teal" : "muted";
+            const nm = r.pelaporNama || "Siswa";
             return (
-              <button key={r.id} type="button" className="gr-lapor" onClick={() => setPilih(r)}>
-                <div className="gr-lapor-top">
-                  <span className={`gr-chip ${r.status === "baru" ? "amber" : r.status === "diproses" ? "teal" : "muted"}`}>{STATUS_LAPOR[r.status] || r.status}</span>
-                  <b>{labelKat(r)}</b>
-                  {lama && <span className="gr-lapor-lama">Belum ditanggapi {Math.floor((now - r.createdAt) / HARI)} hari</span>}
+              <button key={r.id} type="button" className={`gr-lap2-kartu${r.status === "baru" ? " baru" : ""}`} onClick={() => setPilih(r)}>
+                <div className="gr-lap2-top">
+                  <span className={`gr-tb-ic ${r.status === "baru" ? "amber" : ""}`}><Ikon d={IKON.lapor} s={17} /></span>
+                  <span className="gr-lap2-kat"><b>{labelKat(r)}</b><small>{waktuLalu(r.createdAt, now)}</small></span>
+                  <span className={`gr-chip ${tone}`}>{STATUS_LAPOR[r.status] || r.status}</span>
                 </div>
                 <p>{r.deskripsi}</p>
-                <span className="gr-muted">{r.pelaporNama} · Kelas {r.jenjang} · {waktuLalu(r.createdAt, now)}{r.catatanGuru ? " · ada catatan guru" : ""}</span>
+                <div className="gr-lap2-foot">
+                  <span className="gr-an-av">{nm.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase()}</span>
+                  <span className="gr-lap2-nm">{nm} · Kelas {r.jenjang}{r.catatanGuru ? " · ada catatan" : ""}</span>
+                  {lama && <span className="gr-lapor-lama">{Math.floor((now - r.createdAt) / HARI)} hari menunggu</span>}
+                </div>
               </button>
             );
           })}
@@ -1081,6 +1094,7 @@ export function ArsipTugas({ store, navigate }) {
   const [arsipkan, setArsipkan] = useState(null);
   const [kembali, setKembali] = useState(null);
   const [hapus, setHapus] = useState(null);
+  const [menu, setMenu] = useState(null);
   const [toast, setToast] = useState("");
   const kabar = m => { setToast(m); setTimeout(() => setToast(""), 3500); };
   const now = Date.now();
@@ -1102,78 +1116,76 @@ export function ArsipTugas({ store, navigate }) {
     <div className="page gr">
       <div className="gr-head">
         <div>
-          <span className="gr-mono">{arsip.length} tugas tersimpan · dikelompokkan per materi</span>
           <h1>Arsip tugas</h1>
+          <span className="gr-head-sub">{arsip.length} tugas tersimpan · dikelompokkan per materi · tidak terlihat siswa dan tidak masuk nilai</span>
         </div>
       </div>
-      <p className="gr-muted" style={{ marginTop: -10 }}>Tugas yang sudah selesai bisa diarsipkan per materi, lalu diterbitkan ulang tahun depan tanpa import soal lagi. Arsip tidak terlihat siswa dan tidak dihitung di nilai.</p>
 
       <div className="gr-bar-row">
-        <div className="gr-seg" role="tablist" aria-label="Kelas">
-          {[["semua", "Semua kelas"], ["VII", "VII"], ["VIII", "VIII"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={jenjang === k} className={jenjang === k ? "on" : ""} onClick={() => setJenjang(k)}>{l}</button>)}
-        </div>
-        <div className="gr-filter">
+        <div className="gr-bar-kiri">
+          <div className="gr-seg" role="tablist" aria-label="Kelas">
+            {[["semua", "Semua kelas"], ["VII", "Kelas VII"], ["VIII", "Kelas VIII"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={jenjang === k} className={jenjang === k ? "on" : ""} onClick={() => setJenjang(k)}>{l}</button>)}
+          </div>
           <label className="gr-select"><span className="sr">Mapel</span>
             <select value={mapel} onChange={e => setMapel(e.target.value)}><option value="semua">Semua mapel</option>{mapels.map(m => <option key={m} value={m}>{m}</option>)}</select>
           </label>
-          <label className="gr-cari"><span className="sr">Cari</span><input type="search" value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari judul atau materi" /></label>
         </div>
+        <label className="gr-cari"><span className="sr">Cari</span><input type="search" value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari judul atau materi" /></label>
       </div>
 
       {gSiap.length > 0 && (
-        <section>
-          <Kepala judul="Siap diarsipkan" kanan={<span className="gr-mono">{siap.length} tugas selesai</span>} />
-          <div className="gr-card list">
-            {gSiap.map(g => (
-              <div key={g.k} className="gr-siap">
-                <div><b>{g.materi}</b><span className="gr-muted">{g.mapel} · {g.tugas.length} tugas selesai · {g.tugas.map(t => t.judul).slice(0, 2).join(", ")}{g.tugas.length > 2 ? ", …" : ""}</span></div>
-                <button type="button" className="gr-btn outline sm" onClick={() => setArsipkan(g.tugas)}>Arsipkan {g.tugas.length} tugas</button>
-              </div>
-            ))}
-          </div>
+        <section className="gr-siap2">
+          <div className="gr-siap2-head"><span className="gr-tb-ic amber"><Ikon d={IKON.arsip} s={18} /></span><div><b>Siap diarsipkan</b><small>{siap.length} tugas sudah selesai. Arsipkan per materi supaya bisa diterbitkan ulang tahun depan.</small></div></div>
+          {gSiap.map(g => (
+            <div key={g.k} className="gr-siap2-row">
+              <div><b>{g.materi}</b><small>{g.mapel} · {g.tugas.map(t => t.judul).slice(0, 2).join(", ")}{g.tugas.length > 2 ? ", …" : ""}</small></div>
+              <button type="button" className="gr-btn outline sm" onClick={() => setArsipkan(g.tugas)}>Arsipkan {g.tugas.length}</button>
+            </div>
+          ))}
         </section>
       )}
 
-      <section>
-        <Kepala judul="Tersimpan di arsip" />
-        {gArsip.length === 0 ? (
-          <div className="gr-card"><p className="gr-empty">{arsip.length === 0 && !cari && jenjang === "semua" && mapel === "semua" ? "Arsip masih kosong. Tugas yang sudah selesai bisa diarsipkan dari daftar di atas atau dari menu Tugas." : "Tidak ada arsip yang cocok dengan pilihan ini."}</p></div>
-        ) : (
-          <div className="gr-stack">
-            {gArsip.map(g => (
-              <div key={g.k} className="gr-card gr-arsip">
-                <div className="gr-arsip-head"><b>{g.materi}</b><span className="gr-mono">{g.mapel} · {g.tugas.length} tugas</span></div>
-                {g.tugas.map(t => {
-                  const open = buka === t.id;
-                  const sbx = (t.soal || []).filter(s => s.type === "sandbox").length;
-                  return (
-                    <div key={t.id} className="gr-arsip-row">
-                      <div className="gr-arsip-main">
-                        <div className="gr-arsip-txt">
-                          <b>{t.judul}</b>
-                          <span className="gr-muted">Kelas {t.jenjang} · {(t.soal || []).length} soal{sbx ? ` · ${sbx} sandbox` : ""}{t.periode ? ` · dari ${t.periode}` : ""}</span>
+      {gArsip.length === 0 ? (
+        <div className="gr-card"><p className="gr-empty">{arsip.length === 0 && !cari && jenjang === "semua" && mapel === "semua" ? "Arsip masih kosong. Tugas yang sudah selesai bisa diarsipkan dari kotak di atas atau dari menu Tugas." : "Tidak ada arsip yang cocok dengan pilihan ini."}</p></div>
+      ) : gArsip.map(g => (
+        <section key={g.k} className="gr-card gr-tabel" aria-label={`Arsip ${g.materi}`}>
+          <div className="gr-arsip2-head"><div><span className="gr-ey">{g.mapel.toUpperCase()} · {g.tugas.length} TUGAS</span><h2>{g.materi}</h2></div></div>
+          {g.tugas.map(t => {
+            const open = buka === t.id;
+            const sbx = (t.soal || []).filter(s => s.type === "sandbox").length;
+            const kunciMenu = `arsip-${t.id}`;
+            return (
+              <div key={t.id} className="gr-arsip2-baris">
+                <div className="gr-arsip2-main">
+                  <div className="gr-tb-tugas">
+                    <span className="gr-tb-ic"><MapelIcon mapel={t.mapel} size={18} /></span>
+                    <div><b>{t.judul}</b><small>Kelas {t.jenjang} · {(t.soal || []).length} soal{sbx ? ` · ${sbx} sandbox` : ""}{t.periode ? ` · dari ${t.periode}` : ""}</small></div>
+                  </div>
+                  <div className="gr-tb-aksi">
+                    <button type="button" className="gr-btn outline sm" aria-expanded={open} onClick={() => setBuka(open ? null : t.id)}>{open ? "Tutup soal" : "Lihat soal"}</button>
+                    <button type="button" className="gr-btn sm" onClick={() => setTerbit(t)}>Terbitkan ulang</button>
+                    <div className="gr-menu-wrap">
+                      <button type="button" className="gr-btn outline sm gr-btn-ikon" aria-label={`Menu lain untuk ${t.judul}`} aria-expanded={menu === kunciMenu} onClick={() => setMenu(menu === kunciMenu ? null : kunciMenu)}>⋯</button>
+                      {menu === kunciMenu && (
+                        <div className="gr-menu" role="menu" onMouseLeave={() => setMenu(null)}>
+                          <button type="button" role="menuitem" onClick={() => { setMenu(null); navigate("analisis-tugas", { tugasId: t.id }); }}>Lihat analisis</button>
+                          <button type="button" role="menuitem" onClick={() => { setMenu(null); setKembali(t); }}>Kembalikan ke Tugas</button>
+                          <button type="button" role="menuitem" className="danger" onClick={() => { setMenu(null); setHapus(t); }}>Hapus permanen</button>
                         </div>
-                        <div className="gr-tugas-act">
-                          <button type="button" className="gr-link" aria-expanded={open} onClick={() => setBuka(open ? null : t.id)}>{open ? "Tutup soal" : "Lihat soal"}</button>
-                          <button type="button" className="gr-link" onClick={() => navigate("analisis-tugas", { tugasId: t.id })}>Analisis</button>
-                          <button type="button" className="gr-link" onClick={() => setKembali(t)}>Kembalikan</button>
-                          <button type="button" className="gr-link danger" onClick={() => setHapus(t)}>Hapus</button>
-                          <button type="button" className="gr-btn sm" onClick={() => setTerbit(t)}>Terbitkan ulang</button>
-                        </div>
-                      </div>
-                      {open && (
-                        <ol className="gr-soal-list">
-                          {(t.soal || []).map((s, i) => <li key={s.id || i}><span className="tipe">{LABEL_TIPE[s.type] || s.type}</span> {s.pertanyaan || "(tanpa teks)"}</li>)}
-                        </ol>
                       )}
                     </div>
-                  );
-                })}
+                  </div>
+                </div>
+                {open && (
+                  <ol className="gr-soal-list">
+                    {(t.soal || []).map((s, i) => <li key={s.id || i}><span className="tipe">{LABEL_TIPE[s.type] || s.type}</span> {s.pertanyaan || "(tanpa teks)"}</li>)}
+                  </ol>
+                )}
               </div>
-            ))}
-          </div>
-        )}
-      </section>
+            );
+          })}
+        </section>
+      ))}
 
       {toast && <div className="gr-toast" role="status">{toast}</div>}
       {terbit && <TerbitUlangModal store={store} t={terbit} onClose={() => setTerbit(null)} onDone={jd => { setTerbit(null); kabar(jd ? "Tugas dijadwalkan. Lihat di Tugas → Terjadwal." : "Tugas diterbitkan dan sudah terlihat siswa."); }} />}
@@ -2276,6 +2288,7 @@ export function MisiGuruV2({ store }) {
       </div>
 
       <section className={`gr-mi-status ${aktif ? "on" : ""}`}>
+        {aktif && <Angkasa />}
         <div className="gr-mi-st-txt">
           <span className="gr-mi-st-lbl">{aktif ? "Sesi berjalan" : "Tidak ada sesi"}</span>
           <b>{aktif ? (tersimpan.judul || `PJJ Kelas ${jenjang}`) : `Mission Mode Kelas ${jenjang} mati`}</b>

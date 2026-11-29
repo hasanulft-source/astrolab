@@ -612,3 +612,89 @@ body .gr-band .gr-head > div:first-child > .gr-mono{order:0;font-family:var(--mo
 .gr-profil .gr-main,.gr-profil .gr-side{gap:18px}
 @media(max-width:900px){.gr-profil .gr-cols{grid-template-columns:minmax(0,1fr)}}
 .gr-an-head h2{flex:1 1 220px}
+
+/* ══ Arsip tugas ══ */
+.gr-tb-ic.amber{background:var(--st-belum-bg);color:var(--st-belum)}
+.gr-siap2{background:#fff7e6;border-radius:20px;padding:16px 20px;display:flex;flex-direction:column;gap:4px}
+.gr-siap2-head{display:flex;align-items:center;gap:12px;padding-bottom:8px}
+.gr-siap2-head > div{display:flex;flex-direction:column}
+.gr-siap2-head b{font-size:15px}
+.gr-siap2-head small,.gr-siap2-row small{font-size:12.5px;color:#7a4a12}
+.gr-siap2-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(146,64,14,.12)}
+.gr-siap2-row > div{flex:1;min-width:0;display:flex;flex-direction:column}
+.gr-siap2-row b{font-size:14px}
+.gr-arsip2-head{padding:14px 0 8px}
+.gr-arsip2-head h2{margin:2px 0 0;font-size:17px;font-weight:800;letter-spacing:-.02em}
+.gr-arsip2-baris{border-top:1px solid var(--line-soft)}
+.gr-arsip2-main{display:flex;align-items:center;gap:14px;padding:12px 0;flex-wrap:wrap}
+.gr-arsip2-main .gr-tb-tugas{flex:1;min-width:240px}
+.gr-arsip2-baris .gr-soal-list{margin:0 0 12px 52px}
+@media(max-width:640px){.gr-arsip2-baris .gr-soal-list{margin-left:0}.gr-arsip2-main .gr-tb-aksi{justify-content:flex-start}}
+
+/* ══ Laporan siswa ══ */
+.gr-rahasia{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:12px;background:var(--accent-tint);color:var(--accent);align-self:flex-start}
+.gr-stat4.tiga{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){.gr-stat4.tiga{grid-template-columns:repeat(3,minmax(0,1fr))}.gr-stat4.tiga > div{padding:12px 14px}.gr-stat4.tiga span{font-size:11.5px}}
+.gr-lap2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:800px){.gr-lap2{grid-template-columns:minmax(0,1fr);gap:10px}}
+.gr-lap2-kartu{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border-radius:20px;padding:16px 18px;box-shadow:0 1px 2px rgba(6,47,54,.05),0 10px 28px rgba(6,47,54,.05);display:flex;flex-direction:column;gap:10px;border-left:4px solid transparent;min-width:0}
+.gr-lap2-kartu.baru{border-left-color:var(--xp-b)}
+.gr-lap2-kartu:hover{box-shadow:0 1px 2px rgba(6,47,54,.05),0 14px 32px rgba(6,47,54,.1)}
+.gr-lap2-kartu:focus-visible{outline:2px solid var(--accent-mid);outline-offset:2px}
+.gr-lap2-top{display:flex;align-items:center;gap:12px}
+.gr-lap2-kat{flex:1;min-width:0;display:flex;flex-direction:column}
+.gr-lap2-kat b{font-size:14.5px}
+.gr-lap2-kat small{font-size:12px;color:var(--ink-2)}
+.gr-lap2-kartu p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gr-lap2-foot{display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid var(--line-soft)}
+.gr-lap2-foot .gr-an-av{width:30px;height:30px;border-radius:10px;font-size:11px}
+.gr-lap2-nm{flex:1;min-width:0;font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body .gr-lapor-lama{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:8px;background:var(--st-belum-bg);color:var(--st-belum);white-space:nowrap}
+
+/* ══ Status sesi (Misi PJJ & Mode Ujian guru): kartu putih saat mati, pita petrol beranimasi saat berjalan ══ */
+body .gr-mi-status{position:relative;overflow:hidden;border:0;border-radius:22px;padding:20px 22px;background:var(--surface);box-shadow:0 1px 2px rgba(6,47,54,.05),0 10px 28px rgba(6,47,54,.05)}
+body .gr-mi-status > *:not(.sw-angkasa){position:relative;z-index:1}
+body .gr-mi-status.on{background:var(--band);box-shadow:var(--shadow-lift)}
+body .gr-mi-status .sw-planet{width:80px;height:80px;right:200px;top:-8px;opacity:.9}
+body .gr-mi-status .sw-planet .cincin{top:33px}
+body .gr-mi-status.on .gr-mi-st-lbl,body .gr-mi-status.on .gr-mi-st-txt>span:last-child{color:var(--band-sub)}
+body .gr-mi-status.on .gr-mi-st-lbl::before{background:#4ade80}
+body .gr-mi-st-txt b{font-size:19px}
+body .gr-mi-status .gr-btn:not(.outline){background:var(--amber-btn);color:var(--amber-ink);border-bottom:4px solid var(--amber-edge);font-weight:800;height:46px;border-radius:14px}
+body .uj-status.on .gr-btn:not(.outline){background:var(--amber-btn);color:var(--amber-ink)}
+@media(max-width:700px){body .gr-mi-status .sw-planet{right:6px;top:4px;width:60px;height:60px}body .gr-mi-status .sw-planet .cincin{top:23px}}
+/* Misi PJJ */
+body .gr-mi-row{padding:12px 14px}
+body .gr-mi-no{width:30px;height:30px;border-radius:10px;background:var(--accent-tint);color:var(--accent);display:grid;place-items:center;text-align:center}
+body .gr-mi-wajib{border-radius:8px}
+body .gr-mi-wajib.on{background:var(--st-belum-bg);color:var(--st-belum)}
+body .gr-mi-permisi{padding:18px 22px}
+body .gr-mi-permisi>div>i{height:9px}
+body .gr-mi-permisi>div>i>i{background:linear-gradient(90deg,var(--xp-a),var(--xp-b))}
+body .gr-mi-titik i{width:11px;height:11px;border-radius:4px}
+body .gr-mi-siswa{padding:12px 18px}
+body .gr-mi-simpan{border-radius:16px}
+/* Badge (guru) */
+body .gr-bdg-grid{gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+body .gr-bdg{background:var(--surface);border:2px solid transparent;border-radius:18px;padding:14px 10px;box-shadow:0 1px 2px rgba(6,47,54,.05)}
+body .gr-bdg:hover{border-color:var(--accent-light)}
+body .gr-bdg.on{border-color:var(--accent);background:var(--accent-tint)}
+body .gr-bdg.off{background:var(--surface);opacity:.6}
+body .gr-bdg-tool{background:var(--bg);border-radius:14px;margin:12px 14px 4px;padding:10px 12px}
+body .gr-bdg-siswa{padding:12px 18px}
+body .gr-bdg-pilih{padding:12px 16px}
+body .gr-bdg-pilih.on{background:var(--accent);color:#fff}
+body .gr-bdg-pilih.on .gr-mono{color:#fff}
+body .gr-bdg-detail{padding:18px 22px}
+body .gr-bdg-grup > .gr-sub{font-size:13px;color:var(--ink-2)}
+/* Mode Ujian guru */
+body .uj-row{padding:14px 20px}
+body .uj-row .gr-tb-ic.on{background:var(--accent);color:#fff}
+body .uj-alarm{border:0;border-radius:16px;background:var(--amber-btn);color:var(--amber-ink);box-shadow:0 10px 30px -12px rgba(146,64,14,.5)}
+body .uj-feed{padding:16px 20px}
+body .uj-siswa{padding:12px 18px}
+body .uj-tabel-head{padding:16px 20px}
+body .uj-tabel th{background:var(--bg);text-transform:none;letter-spacing:0;font-size:12px}
+body .uj-tabel td{padding:11px 14px}
+body .uj-info{border-radius:14px}
+body .uj-info.amber{background:var(--st-belum-bg);color:var(--st-belum)}
