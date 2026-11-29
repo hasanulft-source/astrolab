@@ -2570,58 +2570,28 @@ function KerjakanTugas({ user, store, tugasId, navigate }) {
 
   return <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
     {showConfirm && <ConfirmSubmit />}
-    {/* Header */}
-    <div style={{ background: "var(--surface)", borderBottom: "1px solid var(--line)", padding: "12px 16px", display: "flex", alignItems: "center", gap: 12, position: "sticky", top: 0, zIndex: 50 }}>
-      <button className="topbar-back" onClick={() => navigate("tugas-detail", { tugasId })}><I n="chevL" s={18} /></button>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 13, fontWeight: 700 }}>{t.judul}</div>
-        <div style={{ fontSize: 11, color: "var(--ink-3)" }}>Soal {safeIdx + 1} dari {total} · {answered} dijawab</div>
-      </div>
-      {/* Auto-save indicator */}
-      {savedAt && (Date.now() - savedAt < 2500) ? (
-        <div style={{ fontSize: 10, color: "var(--good)", display: "flex", alignItems: "center", gap: 3, fontWeight: 600 }}>
-          <I n="check" s={10} /> Tersimpan
-        </div>
-      ) : (
-        <div style={{ fontSize: 10, color: "var(--ink-4)", display: "flex", alignItems: "center", gap: 3 }}>
-          <I n="check" s={10} /> Auto-save
-        </div>
-      )}
-      <div style={{ fontSize: 12, fontFamily: "var(--mono)", fontWeight: 600, color: "var(--accent)" }}>{pct}%</div>
-    </div>
-
+    {/* Header — redesign (mockup SiswaKerjakan): tutup, mapel, judul, tenggat; progres; nomor soal pindah ke bawah */}
+    <header className="kj-head">
+      <button type="button" className="kj-x" aria-label="Tutup, kembali ke detail tugas" onClick={() => navigate("tugas-detail", { tugasId })}><I n="x" s={18} /></button>
+      <div className="kj-judul"><span>{[t.mapel, t.materi].filter(Boolean).join(" · ").toUpperCase()}</span><b>{t.judul}</b></div>
+      {t.deadline && <span className={`kj-tenggat ${fmtDl(t.deadline).tone === "bad" ? "lewat" : ""}`}>{fmtDl(t.deadline).label}</span>}
+    </header>
     {init.berubah && (
-      <div role="status" style={{ padding: "9px 16px", background: "var(--warn-bg)", color: "var(--ink)", fontSize: 12.5, borderBottom: "1px solid var(--line-soft)" }}>
-        Soal tugas ini sempat diubah guru, jadi jawaban yang tersimpan di perangkatmu direset. Silakan kerjakan dari awal.
-      </div>
+      <div role="status" className="kj-info">Soal tugas ini sempat diubah guru, jadi jawaban yang tersimpan di perangkatmu direset. Silakan kerjakan dari awal.</div>
     )}
-    {/* Progress bar */}
-    <div style={{ height: 3, background: "var(--surface-alt)" }}>
-      <div style={{ height: "100%", background: "var(--accent)", width: `${pct}%`, transition: "width .3s" }} />
-    </div>
-
-    {/* Soal navigator dots */}
-    <div style={{ padding: "8px 16px", display: "flex", gap: 4, flexWrap: "wrap", borderBottom: "1px solid var(--line-soft)", background: "var(--surface)" }}>
-      {t.soal.map((_, i) => {
-        const isAnswered = !belumDijawab.includes(i);
-        const isCurrent = i === idx;
-        return (
-          <button key={i} onClick={() => goTo(i)} style={{
-            width: 24, height: 24, borderRadius: 6, fontSize: 10, fontWeight: 700, cursor: "pointer",
-            fontFamily: "var(--mono)", border: `1.5px solid ${isCurrent ? "var(--accent)" : isAnswered ? "var(--good)" : "var(--line)"}`,
-            background: isCurrent ? "var(--accent)" : isAnswered ? "var(--good-bg)" : "var(--surface-alt)",
-            color: isCurrent ? "#fff" : isAnswered ? "var(--good)" : "var(--ink-3)",
-          }}>{i + 1}</button>
-        );
-      })}
+    <div className="kj-prog">
+      <div className="kj-prog-row"><span>Soal {safeIdx + 1} dari {total}</span><span className="kj-simpan">{savedAt && (Date.now() - savedAt < 2500) ? <><I n="check" s={11} /> Tersimpan</> : `${answered} terjawab`}</span></div>
+      <div className="kj-bar"><i style={{ width: `${pct}%` }} /></div>
     </div>
 
     {/* Soal content */}
-    <div style={{ flex: 1, padding: "20px 16px 16px", maxWidth: 560, margin: "0 auto", width: "100%" }}>
-      <div style={{ fontSize: 11, color: "var(--ink-3)", fontFamily: "var(--mono)", marginBottom: 8 }}>SOAL {idx + 1} · {soal.poin || Math.floor(t.poinMax / total)} POIN</div>
-      <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.55, marginBottom: 20 }}>{soal.pertanyaan}</div>
+    <div className="kj-main">
+      <section className="kj-soal">
+      <div className="kj-ey">SOAL {idx + 1} · {soal.poin || Math.floor(t.poinMax / total)} POIN</div>
+      <div className="kj-tanya">{soal.pertanyaan}</div>
       {soal.tabel && <TabelSoal tabel={soal.tabel} />}
       {soal.gambar && <div style={{ marginBottom: 20, textAlign: "center" }}><img src={soal.gambar} alt="" style={{ maxWidth: "100%", maxHeight: 400, borderRadius: 8, border: "1px solid var(--line)" }} /></div>}
+      </section>
       {soal.type === "excel" && <ExcelSandboxPlayer soal={soal} answer={answer} selected={answers[safeIdx]} />}
       {soal.type === "sandbox" && <SandboxPlayer key={soal.id || safeIdx} soal={soal} value={answers[safeIdx]} onChange={answer} />}
       {soal.type === "essay" && <div>
@@ -2685,14 +2655,22 @@ function KerjakanTugas({ user, store, tugasId, navigate }) {
       </div>}
     </div>
 
-    {/* Footer nav */}
-    <div className="quiz-foot-sticky">
+    {/* Footer: nomor soal + navigasi */}
+    <div className="quiz-foot-sticky kj-foot">
+      <div className="kj-nomor" role="navigation" aria-label="Nomor soal">
+        {t.soal.map((_, i) => {
+          const isi = !belumDijawab.includes(i);
+          return <button key={i} type="button" aria-label={`Soal ${i + 1}${isi ? ", terjawab" : ""}`} aria-current={i === idx ? "step" : undefined} className={`${i === idx ? "kini" : ""} ${isi ? "isi" : ""}`} onClick={() => goTo(i)}>{i + 1}</button>;
+        })}
+      </div>
+      <div className="kj-foot-nav">
       {idx > 0 && <button className="btn btn-outline" onClick={() => goTo(idx - 1)}>← Sebelumnya</button>}
       <div style={{ flex: 1 }} />
       {idx < total - 1
         ? <button className="btn btn-primary" onClick={() => goTo(idx + 1)} disabled={!curOk}>Selanjutnya →</button>
         : <button className="btn btn-amber" onClick={() => setShowConfirm(true)}><I n="check" s={14} /> Kumpulkan ({answered}/{total})</button>
       }
+      </div>
     </div>
   </div>;
 }
@@ -5384,85 +5362,48 @@ function NilaiAkhirPage({ store }) {
 
   return (
     <div className="page">
-      <div className="dt">
-        <div><h1>Nilai Akhir</h1><p>Komposit 6 komponen · Sumatif 10% · Tugas Astrolab 20% · STS 20% · SAS 20% · Kuis 10% · Portofolio 20%</p><p style={{ marginTop: 4, fontSize: 11, color: "var(--accent-2)", fontWeight: 600 }}><I n="zap" s={11} /> Sumatif, STS, SAS: <b>+100% poin</b> (reward effort ujian) · Kuis, Portofolio: +10% poin</p></div>
-      </div>
-      <div className="topbar">
-        <div style={{ width: 36 }} />
-        <div className="topbar-title">Nilai Akhir</div>
-        <div style={{ width: 36 }} />
-      </div>
+      {(() => {
+        const published = store.isNilaiPublished(mapel, jenjang, periode);
+        const togglePublish = async () => {
+          try {
+            if (published) await store.unpublishNilai(mapel, jenjang, periode);
+            else await store.publishNilai(mapel, jenjang, periode);
+          } catch (e) { alert("Gagal: " + (e?.message || "error")); }
+        };
+        return (
+          <div className="na2-head">
+            <div className="gr-judul"><h1>Nilai Akhir</h1><p>Kelas {jenjang} · {periode} · KKTP 70</p></div>
+            <div className="na2-aksi">
+              <button type="button" className="btn btn-outline" onClick={() => setTempel(true)} title="Tempel nama + nilai dari Excel CBT atau file lain"><I n="upload" s={15} /> Tempel dari CBT</button>
+              <button type="button" className="btn btn-outline" onClick={handleExportRekap} disabled={exporting}><I n="download" s={15} /> {exporting ? "Menyiapkan…" : "Export"}</button>
+              <button type="button" className={`btn ${published ? "btn-outline" : "btn-primary"}`} onClick={togglePublish}><I n={published ? "check" : "flag"} s={15} /> {published ? "Diterbitkan · tarik" : "Terbitkan ke siswa"}</button>
+            </div>
+          </div>
+        );
+      })()}
 
-      {/* Filter mapel + kelas + periode */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap", alignItems: "center" }}>
-        <select className="inp" style={{ flex: "1 1 140px", maxWidth: 180 }} value={mapel} onChange={e => setMapel(e.target.value)}>
-          <option value="IPA">IPA</option>
-          <option value="Informatika">Informatika</option>
-        </select>
-        <select className="inp" style={{ flex: "1 1 100px", maxWidth: 140 }} value={jenjang} onChange={e => setJenjang(e.target.value)}>
+      <div className="na2-kontrol">
+        <div className="ui-tabs" role="tablist" aria-label="Mapel">
+          {["IPA", "Informatika"].map(m => <button key={m} type="button" role="tab" aria-selected={mapel === m} onClick={() => setMapel(m)}>{m}</button>)}
+        </div>
+        <select className="inp" aria-label="Kelas" value={jenjang} onChange={e => setJenjang(e.target.value)}>
           <option value="VII">Kelas VII</option>
           <option value="VIII">Kelas VIII</option>
         </select>
-        <select className="inp" style={{ flex: "1 1 220px", maxWidth: 280 }} value={periode} onChange={e => setPeriode(e.target.value)}>
+        <select className="inp" aria-label="Periode" value={periode} onChange={e => setPeriode(e.target.value)}>
           {periodeOptions.map(p => <option key={p} value={p}>{p}</option>)}
         </select>
-        {/* Publish gate toggle — siswa baru bisa lihat nilai setelah ini di-on-kan */}
-        {(() => {
-          const published = store.isNilaiPublished(mapel, jenjang, periode);
-          return (
-            <button
-              className={`btn btn-sm ${published ? "btn-primary" : "btn-outline"}`}
-              style={{ marginLeft: "auto", gap: 6 }}
-              onClick={async () => {
-                try {
-                  if (published) await store.unpublishNilai(mapel, jenjang, periode);
-                  else await store.publishNilai(mapel, jenjang, periode);
-                } catch (e) { alert("Gagal: " + (e?.message || "error")); }
-              }}
-            >
-              <I n={published ? "check" : "flag"} s={12} />
-              {published ? "Diterbitkan ✓" : "Terbitkan ke Siswa"}
-            </button>
-          );
-        })()}
-      </div>
-
-      {/* Toolbar tambah kolom */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
-        <button className="btn btn-outline btn-sm" onClick={() => setAddModal("sumatif")}>
-          <I n="plus" s={12} /> Tambah BAB (Sumatif)
-        </button>
-        <button className="btn btn-outline btn-sm" onClick={() => setAddModal("kuis")}>
-          <I n="plus" s={12} /> Tambah Kuis
-        </button>
-      </div>
-
-      {/* Toolbar template & import */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-        <button className="btn btn-soft btn-sm" onClick={handleDownloadTemplate} disabled={downloading}>
-          <I n="download" s={12} /> {downloading ? "Menyiapkan..." : "Download Template"}
-        </button>
-        <button className="btn btn-soft btn-sm" onClick={() => setTempel(true)} title="Tempel nama + nilai dari Excel CBT atau file lain">
-          <I n="list" s={12} /> Tempel Nilai
-        </button>
+        <span className="na2-sp" />
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => setAddModal("sumatif")}><I n="plus" s={12} /> BAB</button>
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => setAddModal("kuis")}><I n="plus" s={12} /> Kuis</button>
+        <button type="button" className="btn btn-soft btn-sm" onClick={handleDownloadTemplate} disabled={downloading}><I n="download" s={12} /> {downloading ? "Menyiapkan…" : "Template"}</button>
         <label className="btn btn-soft btn-sm" style={{ cursor: "pointer", margin: 0 }}>
           <I n="upload" s={12} /> Import Excel
           <input type="file" accept=".xlsx,.xls" style={{ display: "none" }} onChange={e => handleImportFile(e.target.files[0], () => { e.target.value = ""; })} />
         </label>
-        <button className="btn btn-primary btn-sm" onClick={handleExportRekap} disabled={exporting} style={{ marginLeft: "auto" }}>
-          <I n="chartBar" s={12} /> {exporting ? "Menyiapkan..." : "Export Rekap"}
-        </button>
       </div>
+      <p className="na2-bobot">Sumatif 10% · Tugas Astrolab 20% · STS 20% · SAS 20% · Kuis 10% · Portofolio 20% <span>· Sumatif, STS, SAS +100% poin · Kuis, Portofolio +10% poin</span></p>
 
-      <div style={{ marginBottom: 14 }}>
-        <RekapGuruPanel
-          periode={store.getActivePeriode()}
-          kelas={["VII", "VIII"].map(j => ({ ...store.statusRekap(j), label: `Kelas ${j}` }))}
-          onPratinjau={async j => { const { hasil } = store.hitungRekap(j); const daftar = Object.values(hasil).sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id")); if (!daftar.length) throw new Error(`belum ada siswa Kelas ${j} yang mengumpulkan tugas semester ini`); setPratinjauRekap({ daftar, pilih: null }); }}
-          onTerbitkan={async (j, ulang) => { const n = await store.terbitkanRekap(j, ulang); showToast(`Rekap ${n} siswa Kelas ${j} ${ulang ? "dihitung ulang" : "diterbitkan"}.`); }}
-          onTarik={async j => { await store.tarikRekap(j); showToast(`Rekap Kelas ${j} ditarik.`); }}
-        />
-      </div>
       {pratinjauRekap && !pratinjauRekap.pilih && (
         <div className="modal-overlay" onClick={() => setPratinjauRekap(null)}>
           <div className="modal" onClick={e => e.stopPropagation()} role="dialog" aria-labelledby="pr-j" style={{ maxWidth: 420 }}>
@@ -5484,9 +5425,9 @@ function NilaiAkhirPage({ store }) {
       {siswaList.length === 0 ? (
         <Card><div className="empty">Belum ada siswa di kelas {jenjang}.</div></Card>
       ) : (
-        <Card pad="none" style={{ overflow: "hidden" }}>
+        <Card pad="none" cls="na2-kartu" style={{ overflow: "hidden" }}>
           <div style={{ overflowX: "auto" }}>
-            <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 12 }}>
+            <table className="na2-tabel" style={{ borderCollapse: "collapse", width: "100%", fontSize: 13.5 }}>
               <thead>
                 <tr style={{ background: "var(--surface-alt)", borderBottom: "2px solid var(--line)" }}>
                   <th style={{ ...thStyle, position: "sticky", left: 0, background: "var(--surface-alt)", zIndex: 2, minWidth: 140, textAlign: "left" }}>Nama</th>
@@ -5515,7 +5456,7 @@ function NilaiAkhirPage({ store }) {
                   ))}
                   <th style={{ ...thStyle, minWidth: 80, background: "var(--accent-tint)" }}>Kuis<br/>Avg</th>
                   <th style={{ ...thStyle, minWidth: 80 }}>Portofolio</th>
-                  <th style={{ ...thStyle, minWidth: 90, background: "var(--accent-2)", color: "#fff" }}>Nilai<br/>Akhir</th>
+                  <th style={{ ...thStyle, minWidth: 90 }}>Nilai<br/>Akhir</th>
                 </tr>
               </thead>
               <tbody>
@@ -5542,9 +5483,9 @@ function NilaiAkhirPage({ store }) {
                       ))}
                       <td style={{ ...tdStyle, background: "var(--accent-tint)", fontWeight: 700, color: "var(--accent-2)" }}>{result.kuisAvg !== null ? Math.round(result.kuisAvg) : "—"}</td>
                       <td style={tdStyle}><EditableCell value={rec.portofolio} onSave={v => handleManualSave(s.id, "portofolio", v)} /></td>
-                      <td style={{ ...tdStyle, background: "var(--accent-2)", color: "#fff", fontWeight: 800, fontFamily: "var(--mono)" }}>
-                        {result.nilaiAkhir !== null ? result.nilaiAkhir : "—"}
-                        {!result.lengkap && <div style={{ fontSize: 8, fontWeight: 400, opacity: 0.85 }}>belum lengkap</div>}
+                      <td style={tdStyle} className="na2-akhir">
+                        {result.nilaiAkhir !== null ? <span className={`na2-chip ${result.nilaiAkhir < 70 ? "kurang" : "ok"}`}>{result.nilaiAkhir}</span> : "—"}
+                        {!result.lengkap && <small>belum lengkap</small>}
                       </td>
                     </tr>
                   );
@@ -5557,6 +5498,16 @@ function NilaiAkhirPage({ store }) {
 
       <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 10, lineHeight: 1.6 }}>
         💡 Klik sel untuk edit nilai. Nilai tersimpan otomatis saat kamu klik di luar sel (blur). Kolom "Tugas Astrolab" otomatis diambil dari rata-rata nilai tugas {mapel} siswa di Astrolab — tidak bisa diedit manual.
+      </div>
+
+      <div className="na2-rekap">
+        <RekapGuruPanel
+          periode={store.getActivePeriode()}
+          kelas={["VII", "VIII"].map(j => ({ ...store.statusRekap(j), label: `Kelas ${j}` }))}
+          onPratinjau={async j => { const { hasil } = store.hitungRekap(j); const daftar = Object.values(hasil).sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id")); if (!daftar.length) throw new Error(`belum ada siswa Kelas ${j} yang mengumpulkan tugas semester ini`); setPratinjauRekap({ daftar, pilih: null }); }}
+          onTerbitkan={async (j, ulang) => { const n = await store.terbitkanRekap(j, ulang); showToast(`Rekap ${n} siswa Kelas ${j} ${ulang ? "dihitung ulang" : "diterbitkan"}.`); }}
+          onTarik={async j => { await store.tarikRekap(j); showToast(`Rekap Kelas ${j} ditarik.`); }}
+        />
       </div>
 
       {addModal && <AddKolomModal tipe={addModal} onClose={() => setAddModal(null)} onSave={label => handleAddKolom(addModal, label)} />}

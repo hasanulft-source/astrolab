@@ -618,6 +618,7 @@ function ChatThread({ user, contact, store, onBack, navigate }) {
 export function ChatScreen({ user, store, params = {}, navigate }) {
   const [activeContact, setActiveContact] = useState(null);
   const [tab, setTab] = useState("VII");
+  const [cari, setCari] = useState("");
   const [showBcModal, setShowBcModal] = useState(false);
   const [editBc, setEditBc] = useState(null);
   const isGuru = user.role === "guru";
@@ -682,51 +683,35 @@ export function ChatScreen({ user, store, params = {}, navigate }) {
       : null;
 
     return (
-      <div className={`chat-item ${unread > 0 ? "unread" : ""}`} onClick={() => setActiveContact(c)}>
-        <div style={{ position: "relative", flexShrink: 0 }}>
-          <UserAvatar userId={c.id} name={c.nama} size="lg" store={store} showOnline={true} />
-          {unread > 0 && <div style={{ position: "absolute", top: -2, right: -2, width: 18, height: 18, borderRadius: "50%", background: "var(--accent)", color: "#fff", fontSize: 10, fontWeight: 700, display: "grid", placeItems: "center", fontFamily: "var(--mono)", border: "2px solid var(--surface)" }}>{unread > 9 ? "9+" : unread}</div>}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {/* Line 1: name + badge | timestamp */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-            <div style={{ fontSize: 14, fontWeight: unread > 0 ? 700 : 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.nama}</span>
-              {c.role === "guru" && <span style={{ fontSize: 10, background: "var(--accent-soft)", color: "var(--accent-2)", borderRadius: 99, padding: "1px 6px", fontWeight: 600, flexShrink: 0 }}>Guru</span>}
-              {c.role !== "guru" && <span style={{ flexShrink: 0 }}><LevelBadge poin={xpDari(store.getStats(c.id))} size="xs" showName={false} /></span>}
-            </div>
-            {last && <div style={{ fontSize: 11, color: "var(--ink-4)", flexShrink: 0 }}>{fmtTime(last.ts)}</div>}
-          </div>
-          {/* Line 2: message preview | online/last-seen */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginTop: 2 }}>
-            <div style={{ fontSize: 12, color: unread > 0 ? "var(--ink-2)" : "var(--ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: unread > 0 ? 600 : 400, flex: 1, minWidth: 0 }}>
+      <button type="button" className={`pc2-item${unread > 0 ? " unread" : ""}`} onClick={() => setActiveContact(c)}>
+        <span className="pc2-av"><UserAvatar userId={c.id} name={c.nama} size="lg" store={store} showOnline={true} /></span>
+        <span className="pc2-main">
+          <span className="pc2-l1">
+            <b>{c.nama}</b>
+            {c.role === "guru" && <em className="pc2-guru">Guru</em>}
+            {last && <time>{fmtTime(last.ts)}</time>}
+          </span>
+          <span className="pc2-l2">
+            <span className="pc2-prev">
               {previewText
-                ? (last.fromId === user.id
-                    ? <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}><ReadCheck read={!!last.read} /> Kamu: {previewText}</span>
-                    : previewText)
-                : (c.role === "guru" ? "IPA & Informatika" : `Kelas ${c.jenjang}`)
-              }
-            </div>
-            <div style={{ flexShrink: 0, fontSize: 10, lineHeight: 1 }}>
-              {online
-                ? <span style={{ color: "var(--good)", fontWeight: 600 }}>Online</span>
-                : ls ? <span style={{ color: "var(--ink-4)" }}>{ls}</span> : null
-              }
-            </div>
-          </div>
-        </div>
-        {unread === 0 && <I n="chevR" s={14} style={{ color: "var(--ink-4)", flexShrink: 0 }} />}
-      </div>
+                ? (last.fromId === user.id ? <><ReadCheck read={!!last.read} /> Kamu: {previewText}</> : previewText)
+                : (c.role === "guru" ? "IPA & Informatika" : online ? "Online" : ls || `Kelas ${c.jenjang}`)}
+            </span>
+            {unread > 0 && <span className="pc2-badge">{unread > 9 ? "9+" : unread}</span>}
+          </span>
+        </span>
+      </button>
     );
   };
 
-  // Guru: filter by tab kelas
-  const filtered = isGuru
+  // Guru: filter by tab kelas, lalu pencarian nama
+  const q = cari.trim().toLowerCase();
+  const filtered = (isGuru
     ? sortContacts(contacts.filter(c => c.jenjang === tab))
-    : sortContacts(contacts);
+    : sortContacts(contacts)).filter(c => !q || (c.nama || "").toLowerCase().includes(q));
 
   return (
-    <div className="chat-wrap">
+    <div className="chat-wrap pc2">
       {(showBcModal || editBc) && (
         <BroadcastModal
           existing={editBc}
@@ -734,22 +719,16 @@ export function ChatScreen({ user, store, params = {}, navigate }) {
           onClose={() => { setShowBcModal(false); setEditBc(null); }}
         />
       )}
-      {isGuru && (
-        <div className="topbar">
-          <div style={{ width: 36 }} />
-          <div className="topbar-title">Pesan</div>
-          <button className="btn btn-primary btn-sm" onClick={() => setShowBcModal(true)} style={{ fontSize: 11, padding: "5px 10px" }}><I n="send" s={12} /> Broadcast</button>
-        </div>
-      )}
-      <div className="page" style={{ paddingBottom: 0 }}>
-        <header className="ui-head" style={{ marginBottom: 12 }}>
-          <span className="ui-head-ey">{isGuru ? "Guru" : `Kelas ${user.jenjang}`}</span>
-          <h1>Pesan</h1>
-          <span className="ui-head-sub">{isGuru ? "Chat dengan semua siswa" : "Chat dengan guru dan teman sekelas"}</span>
+      <div className="page pc2-page">
+        <header className="ps2-judul pc2-judul">
+          <div><h1>Pesan</h1><p>{isGuru ? "Chat dengan semua siswa" : "Chat dengan guru dan teman sekelas"}</p></div>
+          {isGuru && <button type="button" className="btn btn-amber btn-sm" onClick={() => setShowBcModal(true)}><I n="send" s={13} /> Pengumuman</button>}
         </header>
-        {isGuru && <div className="dt" style={{ justifyContent: "flex-end", marginBottom: 12 }}><button className="btn btn-primary btn-sm" onClick={() => setShowBcModal(true)}><I n="send" s={13} /> Broadcast</button></div>}
+        <label className="pc2-cari">
+          <I n="search" s={17} />
+          <input type="search" value={cari} onChange={e => setCari(e.target.value)} placeholder={isGuru ? "Cari siswa" : "Cari teman atau guru"} aria-label="Cari kontak" />
+        </label>
 
-        {/* Broadcast box */}
         {broadcasts.length > 0 && (
           <BroadcastBox
             broadcasts={broadcasts}
@@ -760,19 +739,17 @@ export function ChatScreen({ user, store, params = {}, navigate }) {
         )}
 
         {isGuru && (
-          <div className="tabs" style={{ marginBottom: 0 }}>
-            <button className={`tab ${tab === "VII" ? "active" : ""}`} onClick={() => setTab("VII")}>Kelas VII</button>
-            <button className={`tab ${tab === "VIII" ? "active" : ""}`} onClick={() => setTab("VIII")}>Kelas VIII</button>
+          <div className="ui-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === "VII"} onClick={() => setTab("VII")}>Kelas VII</button>
+            <button type="button" role="tab" aria-selected={tab === "VIII"} onClick={() => setTab("VIII")}>Kelas VIII</button>
           </div>
         )}
-      </div>
-      <div className="chat-list" style={{ marginTop: 8 }}>
-        <Card pad="none" style={{ overflow: "hidden", margin: "0 16px", borderRadius: 16, border: "1px solid var(--line)", boxShadow: "none" }}>
+
+        <section className="pc2-list" aria-label="Daftar kontak">
           {filtered.length === 0
-            ? <div className="empty" style={{ padding: 32 }}>Belum ada siswa di kelas ini.</div>
-            : filtered.map(c => <ContactItem key={c.id} c={c} />)
-          }
-        </Card>
+            ? <div className="empty" style={{ padding: 32 }}>{q ? "Tidak ada kontak yang cocok." : "Belum ada siswa di kelas ini."}</div>
+            : filtered.map(c => <ContactItem key={c.id} c={c} />)}
+        </section>
       </div>
     </div>
   );

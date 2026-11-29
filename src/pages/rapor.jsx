@@ -62,56 +62,75 @@ const f1 = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
 const f2 = v => String(Math.round(v * 100) / 100).replace(".", ","); // maks. 2 angka di belakang koma
 const Arrow = () => <svg className="rp-arr" width="26" height="18" viewBox="0 0 28 20" aria-hidden="true"><path d="M2 10h22M17 3l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
+// Redesign "E · halus" (mockup SiswaRapor): cincin nilai, grafik STS → lanjutan, komponen bergaris, saran tindakan
 function MapelRapor({ r, onLihatTugas }) {
-  const dots = r.komponen.map(k => typeof k.val === "number");
   const d = r.sts != null && r.lanjutan != null ? Math.round((r.lanjutan - r.sts) * 100) / 100 : null;
   const stsBonus = (r.komponen.find(k => k.key === "uts") || {}).boost > 0;
+  const ada = r.terisi >= MIN_TERISI && r.nilai != null;
+  const nilai = ada ? r.nilai : null;
+  const tuntas = nilai != null && nilai >= KKTP;
+  const bawah = r.komponen.filter(k => typeof k.val === "number" && k.val < KKTP);
+  const tinggiBar = v => `${Math.max(12, Math.min(100, v))}%`;
   return (
     <>
-      <Card label={`Nilai semester ${r.mapel}`}>
-        {r.terisi >= MIN_TERISI ? (
-          <StatBlock value={f1(r.nilai)} dots={dots}>
-            <p><b>Nilai sementara</b>, dari {r.terisi} dari 6 komponen yang sudah dinilai. Akan berubah sampai semua komponen terisi.</p>
-          </StatBlock>
-        ) : (
-          <div>
-            <div className="ui-title" style={{ marginBottom: 6 }}>Belum ada nilai sementara</div>
-            <p className="ui-text">Baru {r.terisi} dari 6 komponen yang dinilai. Nilai sementara muncul setelah minimal {MIN_TERISI} komponen terisi.</p>
-            <Dots filled={dots} />
-          </div>
-        )}
-      </Card>
+      <section className="rp2-nilai">
+        <div className={`rp2-ring${nilai != null && !tuntas ? " low" : ""}`} style={{ "--pct": `${nilai != null ? Math.min(100, nilai) : 0}%` }}>
+          <span><b>{nilai != null ? f1(nilai) : "–"}</b><small>nilai akhir</small></span>
+        </div>
+        <div className="rp2-nilai-t">
+          {nilai != null && <span className={`rp2-chip ${tuntas ? "" : "low"}`}>{tuntas ? `di atas KKTP ${KKTP}` : `di bawah KKTP ${KKTP}`}</span>}
+          <p>{ada
+            ? <>Nilai sementara dari <b>{r.terisi} dari 6 komponen</b> yang sudah terisi. Angka ini masih bisa bergeser sampai semua komponen dinilai.</>
+            : <>Baru {r.terisi} dari 6 komponen yang dinilai. Nilai sementara muncul setelah minimal {MIN_TERISI} komponen terisi.</>}</p>
+        </div>
+      </section>
 
-      <Card label="Perkembangan" aside="STS → Asesmen Lanjutan">
+      <section className="rp2-kartu">
+        <div className="rp2-head"><h2>Perkembangan</h2><span>STS → Asesmen Lanjutan</span></div>
         {d == null ? (
           <p className="ui-text">{r.sts == null ? "Nilai STS belum dimasukkan." : `Asesmen Lanjutan ${r.mapel} belum dinilai. Perkembangan dari STS akan tampil di sini.`}</p>
-        ) : (
-          <>
-            <div className="rp-scores">
-              <div className="rp-sc pre"><span>STS{stsBonus ? " (tanpa bonus)" : ""}</span><b>{f2(r.sts)}</b></div>
-              <Arrow />
-              <div className="rp-sc post"><span>Asesmen Lanjutan</span><b>{f2(r.lanjutan)}</b></div>
+        ) : (<>
+          <div className="rp2-grafik">
+            <div><b>{f2(r.sts)}</b><i style={{ height: tinggiBar(r.sts) }} /><span>STS{stsBonus ? " (tanpa bonus)" : ""}</span></div>
+            <div className="rp2-delta"><span className={`rp2-chip amber ${d < 0 ? "turun" : ""}`}>{d > 0 ? "+" : ""}{f2(d)}</span><em aria-hidden="true">→</em></div>
+            <div className="lanjut"><b>{f2(r.lanjutan)}</b><i style={{ height: tinggiBar(r.lanjutan) }} /><span>Asesmen Lanjutan</span></div>
+          </div>
+          <p className="ui-text">{d > 0 ? <>Kamu naik <b>{f2(d)} poin</b> dari STS.</> : d < 0 ? <>Kali ini <b>{f2(Math.abs(d))} poin</b> di bawah STS. Ceritakan ke guru bagian mana yang terasa sulit.</> : <>Nilaimu sama dengan STS.</>} Asesmen Lanjutan tidak mengubah nilai STS maupun nilai rapormu.</p>
+        </>)}
+      </section>
+
+      <section className="rp2-kartu list">
+        <div className="rp2-head"><h2>Komponen nilai</h2><span>KKTP {KKTP}</span></div>
+        {r.komponen.map(k => {
+          const v = typeof k.val === "number" ? k.val : null;
+          const det = [k.det, k.boost > 0 ? `termasuk bonus +${k.boost}` : ""].filter(Boolean).join(" · ");
+          return (
+            <div key={k.key} className="rp2-komp">
+              <div className="rp2-komp-t"><b>{k.label}</b><small>bobot {k.bobot}%{det ? ` · ${det}` : ""}</small></div>
+              <div className="rp2-bar">{v != null && <i className={v < KKTP ? "low" : ""} style={{ width: `${Math.min(100, v)}%` }} />}<em style={{ left: `${KKTP}%` }} aria-hidden="true" /></div>
+              <strong className={v == null ? "kosong" : v < KKTP ? "low" : ""}>{v != null ? f1(v).replace(",0", "") : "–"}</strong>
             </div>
-            <DeltaBadge delta={d} />
-            <MoveTrack from={r.sts} to={r.lanjutan} labelFrom="STS" labelTo="Asesmen Lanjutan" />
-            <p className="ui-text">{d > 0 ? <>Kamu naik <b>{f2(d)} poin</b> dari STS.</> : d < 0 ? <>Kali ini <b>{f2(Math.abs(d))} poin</b> di bawah STS. Ceritakan ke guru bagian mana yang terasa sulit.</> : <>Nilaimu sama dengan STS.</>} Asesmen Lanjutan tidak mengubah nilai STS maupun nilai rapormu.</p>
-          </>
-        )}
-      </Card>
+          );
+        })}
+      </section>
 
-      <Card label="Komponen nilai" aside={<KktpLegend />}>
-        <ScoreRows>
-          {r.komponen.map(k => (
-            <ScoreRow key={k.key} label={k.label} weight={k.bobot} value={k.val}
-              detail={(k.det || k.boost > 0) ? `${k.det}${k.boost > 0 ? `${k.det ? " · " : ""}termasuk bonus +${k.boost}` : ""}` : null} />
+      {(r.terlewat > 0 || bawah.length > 0) && (
+        <section className="rp2-kartu">
+          <div className="rp2-head"><h2>Yang bisa kamu lakukan</h2></div>
+          {r.terlewat > 0 && (
+            <div className="rp2-saran">
+              <span className="rp2-saran-ic">!</span>
+              <p><b>{r.terlewat} tugas lewat tenggat</b> dihitung 0 sampai dikerjakan. Minta akses susulan ke guru.</p>
+              {onLihatTugas && <button type="button" className="rp2-btn" onClick={onLihatTugas}>Lihat tugas</button>}
+            </div>
+          )}
+          {bawah.map(k => (
+            <div key={k.key} className="rp2-saran">
+              <span className="rp2-saran-ic teal">↑</span>
+              <p><b>{k.label}</b> masih {f1(k.val).replace(",0", "")}, di bawah KKTP {KKTP}. {k.key === "tugasAstrolab" ? "Kerjakan tugas berikutnya tepat waktu." : "Latih materinya lagi di Mandiri."}</p>
+            </div>
           ))}
-        </ScoreRows>
-      </Card>
-
-      {r.terlewat > 0 && onLihatTugas && (
-        <Card label="Yang bisa kamu lakukan">
-          <ActionCallout title={`${r.terlewat} tugas lewat tenggat`} note="Dihitung 0 sampai dikerjakan. Minta akses susulan ke guru." actionLabel="Lihat tugas" onAction={onLihatTugas} />
-        </Card>
+        </section>
       )}
     </>
   );
@@ -123,9 +142,9 @@ export function RaporView({ nama, kelas, periode, mapels, rapor, published, onLi
   const r = rapor[active];
   return (
     <div className="rp">
-      <TopBar title="Rapor Perkembangan" onBack={onBack} />
       <Page>
-        <PageHeader eyebrow={periode} title="Rapor Perkembangan" subtitle={`${nama} · ${kelas}`} />
+        <button type="button" className="ps2-back" onClick={onBack}>‹ Profil</button>
+        <header className="ps2-judul"><h1>Rapor Perkembangan</h1><p>{periode} · {nama} · {kelas}</p></header>
         {mapels.length > 1 && <Tabs items={mapels} value={active} onChange={setTab} />}
         {!published[active] ? (
           <Card center ariaLabel={`Nilai ${active} belum diterbitkan`}>
@@ -137,7 +156,6 @@ export function RaporView({ nama, kelas, periode, mapels, rapor, published, onLi
   );
 }
 
-// ─── Kontainer: ambil data siswa yang login ───
 export function RaporSiswaV2({ user, store, navigate }) {
   const periode = store.getActivePeriode();
   const mapels = user.jenjang === "VII" ? ["IPA", "Informatika"] : ["IPA"];

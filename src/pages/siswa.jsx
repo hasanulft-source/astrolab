@@ -320,12 +320,13 @@ export function DaftarTugasSiswa({ user, store, navigate }) {
   const now = useNow(30000);
   const isVII = user.jenjang === "VII";
   const [buka] = useState(() => { const v = _bukaArsip; _bukaArsip = null; return v; });
-  const [mapel, setMapel] = useState(buka && (isVII || buka === "IPA") ? buka : "IPA");
+  const [mapel, setMapel] = useState("semua");
+  const [tab, setTab] = useState("aktif");
   const [showArsip, setShowArsip] = useState(!!buka);
   const akses = useMintaAkses(store, user);
   const [showAllDone, setShowAllDone] = useState(false);
 
-  const semuaRaw = store.getTugas().filter(t => t.jenjang === user.jenjang && t.mapel === mapel && untukSaya(t, user.id));
+  const semuaRaw = store.getTugas().filter(t => t.jenjang === user.jenjang && (mapel === "semua" || t.mapel === mapel) && untukSaya(t, user.id));
   const semua = semuaRaw.filter(t => t.status !== "scheduled");
   const akanDatang = semuaRaw.filter(t => t.status === "scheduled" && t.scheduledAt).sort((a, b) => ts(a.scheduledAt) - ts(b.scheduledAt));
   const done = t => store.hasSub(user.id, t.id);
@@ -344,79 +345,72 @@ export function DaftarTugasSiswa({ user, store, navigate }) {
   const DONE_LIMIT = 3;
   const item = t => <TugasItem key={t.id} t={t} user={user} store={store} now={now} navigate={navigate} />;
 
+  // Redesign (mockup Tugas): tab Aktif/Selesai, kartu tugas dengan mapel, status, tenggat, jumlah soal, +poin
+  const nAktif = belum.length + susulan.length + personal.filter(t => !done(t)).length + arsip.length;
+  const doneList = [...selesai, ...personal.filter(done)].sort(byNewest);
+  const kartu = (t, jenis) => {
+    const sub = jenis === "selesai" ? store.getSubBy(user.id, t.id) : null;
+    const tg = tenggat(t.deadline, now);
+    const sus = jenis === "susulan" ? store.getSusulan(t.id, user.id) : null;
+    const chip = jenis === "selesai" ? <span className={`tg2-chip ${sub?.nilai < KKTP ? "belum" : "ok"}`}>{typeof sub?.nilai === "number" ? `nilai ${sub.nilai}` : "dinilai guru"}</span>
+      : jenis === "lewat" ? <span className="tg2-chip lewat">lewat tenggat</span>
+      : jenis === "jadwal" ? <span className="tg2-chip abu">segera dibuka</span>
+      : jenis === "susulan" ? <span className="tg2-chip belum">susulan</span>
+      : jenis === "khusus" ? <span className="tg2-chip ok">latihan khusus</span>
+      : <span className="tg2-chip belum">belum</span>;
+    const waktu = jenis === "selesai" ? `Dikumpulkan ${fmtTgl(sub?.submittedAt || Date.now(), false)}`
+      : jenis === "jadwal" ? `Dibuka ${fmtTgl(t.scheduledAt, true)}`
+      : jenis === "susulan" && sus?.deadlineBaru ? `Susulan s.d. ${fmtTgl(sus.deadlineBaru, true)}`
+      : jenis === "lewat" ? "Dihitung 0" : tg.label;
+    const st2 = jenis === "lewat" ? statusAkses(store, t, user.id) : null;
+    return (
+      <div key={t.id} className={`tg2-kartu${jenis === "selesai" ? " done" : ""}`}>
+        <button type="button" className="tg2-top" disabled={jenis === "jadwal"} onClick={() => navigate("tugas-detail", { tugasId: t.id })}>
+          <span className={`tg2-ic${jenis === "lewat" ? " lewat" : ""}`}>{jenis === "selesai" ? <I n="check" s={19} /> : <MapelIcon mapel={t.mapel} size={19} />}</span>
+          <span className="tg2-t"><span className="tg2-ey">{[t.mapel, t.materi].filter(Boolean).join(" · ").toUpperCase()}</span><b>{t.judul}</b></span>
+          {chip}
+        </button>
+        <div className="tg2-meta">
+          <span className={jenis === "belum" && tg.tone === "amber" ? "dekat" : ""}>{waktu}</span>
+          <span>{nSoal(t)} soal</span>
+          <span className="poin">+{jenis === "selesai" ? sub?.poinDapat || 0 : poinTugas(t)} poin</span>
+          {jenis === "lewat" && (st2.kode === "menunggu"
+            ? <span>Menunggu guru</span>
+            : <button type="button" className="tg2-akses" disabled={akses.loading[t.id]} onClick={() => akses.kirim(t)}>{akses.loading[t.id] ? "Mengirim…" : "Minta akses"}</button>)}
+        </div>
+        {jenis === "lewat" && akses.error[t.id] && <p className="tg2-err" role="alert">{akses.error[t.id]}</p>}
+      </div>
+    );
+  };
+
   return (
     <div className="sw">
       <Page size="mid">
-        <PageHeader eyebrow={`Kelas ${user.jenjang}`} title={`Tugas ${mapel}`} subtitle={store.getActivePeriode()} />
-        {isVII && <Tabs items={["IPA", "Informatika"]} value={mapel} onChange={m => { setMapel(m); setShowAllDone(false); setShowArsip(false); }} />}
-
-        {semua.length === 0 && akanDatang.length === 0 ? (
-          <Card center>
-            <div className="ui-empty">
-              <span className="ui-item-ic" style={{ width: 48, height: 48, borderRadius: 14 }}><MapelIcon mapel={mapel} size={24} /></span>
-              <div className="ui-title">Belum ada tugas {mapel}</div>
-              <p className="ui-text">Tugas akan muncul di sini setelah guru membuat tugas untuk kelasmu.</p>
-            </div>
-          </Card>
-        ) : (
-          <>
-            {totalTugas > 0 && (
-              <Card label="Progres" aside={mapel}>
-                <div className="sw-prog">
-                  <div className="sw-prog-n"><b>{selesai.length}</b><span>/{totalTugas}</span></div>
-                  <div className="sw-prog-main">
-                    <p className="ui-text">{selesai.length === totalTugas ? "Semua tugas sudah kamu kerjakan." : `${totalTugas - selesai.length} tugas belum dikerjakan.`}{rata != null && <> Rata-rata nilaimu <b>{rata}</b>.</>}</p>
-                    <Meter value={selesai.length} max={totalTugas} label={`${selesai.length} dari ${totalTugas} tugas selesai`} />
-                  </div>
-                </div>
-              </Card>
-            )}
-
-            {(susulan.length > 0 || belum.length > 0) && (
-              <Card label="Belum dikerjakan" aside={`${susulan.length + belum.length} tugas`}>
-                <Items>{susulan.map(item)}{belum.map(item)}</Items>
-              </Card>
-            )}
-
-            {akanDatang.length > 0 && (
-              <Card label="Akan dibuka" aside={`${akanDatang.length} tugas`}>
-                <Items>{akanDatang.map(t => <JadwalItem key={t.id} t={t} now={now} />)}</Items>
-              </Card>
-            )}
-
-            {personal.length > 0 && (
-              <Card label="Latihan khusus" aside={`${personal.length} tugas`}>
-                <Items>{personal.map(item)}</Items>
-              </Card>
-            )}
-
-            {selesai.length > 0 && (
-              <Card label="Sudah dikerjakan" aside={`${selesai.length} tugas`}>
-                <Items>{(showAllDone ? selesai : selesai.slice(0, DONE_LIMIT)).map(item)}</Items>
-                {selesai.length > DONE_LIMIT && (
-                  <button type="button" className="ui-link" onClick={() => setShowAllDone(s => !s)}>
-                    <I n={showAllDone ? "chevU" : "chevD"} s={12} /> {showAllDone ? "Tampilkan lebih sedikit" : `Lihat semua (${selesai.length})`}
-                  </button>
-                )}
-              </Card>
-            )}
-
-            {arsip.length > 0 && (
-              <Card>
-                <button type="button" className="sw-fold" aria-expanded={showArsip} onClick={() => setShowArsip(s => !s)}>
-                  <span className="ui-label">Lewat tenggat</span>
-                  <span className="ui-aside">{arsip.length} tugas</span>
-                  <I n={showArsip ? "chevU" : "chevD"} s={14} />
-                </button>
-                {showArsip && (
-                  <>
-                    <Items>{arsip.map(t => <LewatItem key={t.id} t={t} user={user} store={store} navigate={navigate} akses={akses} />)}</Items>
-                  </>
-                )}
-              </Card>
-            )}
-          </>
+        <header className="ps2-judul"><h1>Tugas</h1><p>{totalTugas ? `${selesai.length} dari ${totalTugas} tugas selesai${rata != null ? ` · rata-rata ${rata}` : ""}. ` : ""}Kerjakan sebelum tenggat supaya Api Kristal tetap menyala.</p></header>
+        <div className="ui-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === "aktif"} onClick={() => setTab("aktif")}>Aktif · {nAktif}</button>
+          <button type="button" role="tab" aria-selected={tab === "selesai"} onClick={() => setTab("selesai")}>Selesai · {doneList.length}</button>
+        </div>
+        {isVII && (
+          <div className="tg2-filter" role="group" aria-label="Saring mapel">
+            {["semua", "IPA", "Informatika"].map(m => <button key={m} type="button" aria-pressed={mapel === m} className={mapel === m ? "on" : ""} onClick={() => setMapel(m)}>{m === "semua" ? "Semua mapel" : m}</button>)}
+          </div>
         )}
+
+        {tab === "aktif" ? (<>
+          {nAktif === 0 && akanDatang.length === 0 && <Card center><div className="ui-empty"><I n="check" s={28} /><div className="ui-title">Tidak ada tugas aktif</div><p className="ui-text">Semua tugas sudah kamu kerjakan. Cek tab Selesai untuk nilaimu.</p></div></Card>}
+          {susulan.map(t => kartu(t, "susulan"))}
+          {belum.map(t => kartu(t, "belum"))}
+          {personal.filter(t => !done(t) && !isLewat(t)).map(t => kartu(t, "khusus"))}
+          {akanDatang.length > 0 && <h2 className="tg2-h2">Akan dibuka</h2>}
+          {akanDatang.map(t => kartu(t, "jadwal"))}
+          {arsip.length > 0 && <h2 className="tg2-h2">Lewat tenggat · {arsip.length}</h2>}
+          {arsip.map(t => kartu(t, "lewat"))}
+        </>) : (<>
+          {doneList.length === 0 && <Card center><div className="ui-empty"><I n="book" s={28} /><div className="ui-title">Belum ada tugas selesai</div><p className="ui-text">Tugas yang sudah kamu kumpulkan muncul di sini beserta nilainya.</p></div></Card>}
+          {(showAllDone ? doneList : doneList.slice(0, 12)).map(t => kartu(t, "selesai"))}
+          {doneList.length > 12 && <button type="button" className="ui-link" onClick={() => setShowAllDone(v => !v)}>{showAllDone ? "Tampilkan lebih sedikit" : `Lihat semua (${doneList.length})`}</button>}
+        </>)}
       </Page>
     </div>
   );

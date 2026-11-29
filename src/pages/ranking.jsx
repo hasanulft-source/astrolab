@@ -8,6 +8,7 @@ import { LevelBadge } from "../components/gamification";
 import { getFirstName } from "../utils/helpers";
 import { Page, PageHeader, Card, Tabs, StatusChip, Button } from "../components/ui";
 import { Medal, GameIcon, Orbit } from "../components/seru";
+import { Angkasa } from "./siswa";
 import "../styles/siswa.css";
 
 const fmt = n => (n || 0).toLocaleString("id-ID");
@@ -52,16 +53,21 @@ export function hitungSorotan(lb, subsAll) {
   ].filter(Boolean);
 }
 
+// Baris ranking (mockup Ranking): nomor, avatar, nama, panah gerak, poin. Baris "kamu" krem bergaris amber.
+function Panah({ move }) {
+  if (move === null || move === undefined) return null;
+  const d = move > 0 ? "m6 15 6-6 6 6" : move < 0 ? "m6 9 6 6 6-6" : "M6 12h12";
+  const c = move > 0 ? "#0a7a52" : move < 0 ? "#b45309" : "#4f6668";
+  return <svg role="img" aria-label={move > 0 ? `naik ${move}` : move < 0 ? `turun ${-move}` : "tetap"} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+}
 function Baris({ s, me, move, store }) {
   return (
-    <div className={`rk-row${me ? " me" : ""}`}>
-      <span className="rk-rank"><Medal rank={s.rank} size="sm" /></span>
+    <div className={`rk2-row${me ? " me" : ""}`}>
+      <span className="rk2-no">{s.rank}</span>
       <UserAvatar userId={s.id} name={s.nama} size="sm" store={store} />
-      <span className="rk-name">
-        <span className="rk-name-top"><b>{s.nama}</b>{me && <em>kamu</em>}<LevelBadge poin={(s.xpBawaan || 0) + (s.poin || 0)} size="xs" showName={false} /><Gerak move={move} /></span>
-        {(s.streak || 0) >= 3 && <small className="rk-streak"><FlameAnimated size={13} streak={s.streak} /> {s.streak} tugas tepat waktu beruntun</small>}
-      </span>
-      <span className="rk-pts">{fmt(s.poin)}</span>
+      <span className="rk2-nm"><b>{s.nama}{me ? " (kamu)" : ""}</b>{(s.streak || 0) >= 3 && <small>{s.streak} tugas tepat waktu beruntun</small>}</span>
+      <Panah move={move} />
+      <span className="rk2-pts">{fmt(s.poin)}</span>
     </div>
   );
 }
@@ -82,82 +88,64 @@ export function RankingScreen({ user, store }) {
 
   const simpan = async () => { setSaving(true); try { await store.saveRankSnapshot(tab); } finally { setSaving(false); } };
 
+  const kelasLabel = isGuru ? `Kelas ${tab}` : (user.kelas || `Kelas ${user.jenjang}`);
+  const podium = lb.length >= 3 ? [lb[1], lb[0], lb[2]] : [];
+  const daftar = lb.slice(lb.length >= 3 ? 3 : 0, 10);
   return (
     <div className="sw">
-      <Page size="wide">
-        <PageHeader eyebrow={store.getActivePeriode ? store.getActivePeriode() : "Semester ini"} title="Ranking" subtitle="Poin yang terkumpul selama semester ini" />
-        <div className="rk-bar">
-          <Tabs items={[{ value: "VII", label: "Kelas VII" }, { value: "VIII", label: "Kelas VIII" }]} value={tab} onChange={setTab} />
-          {isGuru && <Button variant="outline" size="sm" disabled={saving} onClick={simpan}><I n="refresh" s={12} /> {saving ? "Menyimpan..." : "Simpan snapshot"}</Button>}
-        </div>
-        {hasSnapshot && snapshot._savedAt && <p className="rk-note">Tanda ▲▼ = perubahan posisi sejak {new Date(snapshot._savedAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</p>}
+      <Page size="mid">
+        <header className="ps2-judul"><h1>Ranking</h1><p>Poin yang terkumpul selama {store.getSeason && store.getSeason().nomor > 1 ? `Season ${store.getSeason().nomor}` : "semester ini"} · {kelasLabel}</p></header>
+        {isGuru && (
+          <div className="rk-bar">
+            <Tabs items={[{ value: "VII", label: "Kelas VII" }, { value: "VIII", label: "Kelas VIII" }]} value={tab} onChange={setTab} />
+            <Button variant="outline" size="sm" disabled={saving} onClick={simpan}><I n="refresh" s={12} /> {saving ? "Menyimpan..." : "Simpan snapshot"}</Button>
+          </div>
+        )}
 
         {lb.length === 0 ? (
           <Card center><div className="ui-empty"><I n="trophy" s={28} /><div className="ui-title">Belum ada ranking</div><p className="ui-text">Ranking muncul setelah siswa menyelesaikan tugas pertama.</p></div></Card>
-        ) : (
-          <div className="rk-grid">
-            <div className="rk-main">
-              {/* Posisi siswa sendiri: angka + jarak ke posisi di atasnya */}
-              {my && (
-                <section className="rk-me" aria-label="Posisimu">
-                  <Orbit />
-                  <div><span>Posisimu</span><b>{my.rank <= 3 && <Medal rank={my.rank} size="lg" />}#{my.rank}</b></div>
-                  <div><span>Poin</span><b>{fmt(my.poin)}</b></div>
-                  {above && <div className="rk-me-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(6, ((my.poin || 0) - (lb[myIdx + 1]?.poin ?? 0)) / Math.max(1, (above.poin || 0) - (lb[myIdx + 1]?.poin ?? 0)) * 100))}%` }} /></div>}
-                  <p>{above ? <>Kurang <b>{fmt(Math.max(1, (above.poin || 0) - (my.poin || 0) + 1))} poin</b> untuk menyalip {getFirstName(above.nama)} di #{above.rank}.</> : "Kamu di posisi teratas. Pertahankan!"}</p>
-                </section>
-              )}
+        ) : (<>
+          {podium.length === 3 && (
+            <section className="rk2-podium" aria-label="Tiga teratas">
+              <Angkasa />
+              <div className="rk2-podium-head"><strong>Tiga teratas</strong><span>{store.getSeason && store.getSeason().nomor > 1 ? `SEASON ${store.getSeason().nomor}` : "SEMESTER INI"}</span></div>
+              <div className="rk2-podium-grid">
+                {podium.map((s2, k) => {
+                  const place = [2, 1, 3][k];
+                  return (
+                    <div key={s2.id} className={`rk2-pod p${place}`}>
+                      <span className="rk2-pod-av"><UserAvatar userId={s2.id} name={s2.nama} size={place === 1 ? "lg" : "md"} store={store} /></span>
+                      <strong>{getFirstName(s2.nama)}{s2.id === meId ? " (kamu)" : ""}</strong>
+                      <span className="rk2-pod-pts">{fmt(s2.poin)}</span>
+                      <span className="rk2-pod-blok">{place}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
-              {lb.length >= 3 && (
-                <Card label="Tiga teratas">
-                  <div className="rk-podium">
-                    {[lb[1], lb[0], lb[2]].map((s, i) => {
-                      const place = [2, 1, 3][i];
-                      return (
-                        <div key={s.id} className={`rk-pod p${place}`}>
-                          <ConfettiRain intensity={place === 1 ? "high" : place === 2 ? "medium" : "low"} />
-                          {place === 1 ? <CelebrationAvatar userId={s.id} name={s.nama} size="lg" store={store} /> : <UserAvatar userId={s.id} name={s.nama} size="md" store={store} />}
-                          <b>{getFirstName(s.nama)}</b>
-                          <small>{fmt(s.poin)} poin <Gerak move={move(s.id)} /></small>
-                          <span className={`rk-pod-block${place === 1 ? " podium-1" : ""}`}>{place}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </Card>
-              )}
+          <section className="rk2-list" aria-label={`Ranking ${kelasLabel}`}>
+            {daftar.map(s2 => <Baris key={s2.id} s={s2} me={s2.id === meId} move={move(s2.id)} store={store} />)}
+            {my && my.rank > 10 && (<>
+              <div className="rk-gap">Di sekitarmu</div>
+              {lb.slice(Math.max(0, myIdx - 2), Math.min(lb.length, myIdx + 3)).map(s2 => <Baris key={s2.id} s={s2} me={s2.id === meId} move={move(s2.id)} store={store} />)}
+            </>)}
+          </section>
+          {my && <p className="rk2-catatan">{above ? <>Kurang <b>{fmt(Math.max(1, (above.poin || 0) - (my.poin || 0) + 1))} poin</b> untuk menyalip {getFirstName(above.nama)} di #{above.rank}.</> : "Kamu di posisi teratas. Pertahankan!"}</p>}
+          {hasSnapshot && snapshot._savedAt && <p className="rk-note">Panah = perubahan posisi sejak {new Date(snapshot._savedAt).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</p>}
 
-              <Card label={`Top 10 · Kelas ${tab}`} aside={`${lb.length} siswa`}>
-                <div className="rk-list">
-                  {lb.slice(0, 10).map(s => <Baris key={s.id} s={s} me={s.id === meId} move={move(s.id)} store={store} />)}
-                  {my && my.rank > 10 && (
-                    <>
-                      <div className="rk-gap">Di sekitarmu</div>
-                      {lb.slice(Math.max(0, myIdx - 2), Math.min(lb.length, myIdx + 3)).map(s => <Baris key={s.id} s={s} me={s.id === meId} move={move(s.id)} store={store} />)}
-                    </>
-                  )}
-                </div>
-              </Card>
-            </div>
-
-            <div className="rk-side">
-              <Card label="Sorotan kelas" aside="semester ini">
-                {sorotan.length === 0 ? <p className="ui-text">Sorotan muncul setelah siswa mengerjakan beberapa tugas.</p> : (
-                  <div className="rk-list">
-                    {sorotan.map(n => (
-                      <div key={n.key} className="rk-hl">
-                        <GameIcon tone={n.tone}><I n={n.icon} s={16} /></GameIcon>
-                        <span className={`rk-hl-main ${n.tone}`}><small>{n.label}</small><b>{getFirstName(n.siswa.nama || "")}{n.siswa.id === meId ? " (kamu)" : ""}</b><em>{n.sub}</em></span>
-                        <UserAvatar userId={n.siswa.id} name={n.siswa.nama} size="sm" store={store} />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </Card>
-              {!isGuru && <p className="rk-note left">Poin bertambah dari tugas yang dikerjakan. Tepat waktu menjaga streak.</p>}
-            </div>
-          </div>
-        )}
+          {sorotan.length > 0 && (
+            <section>
+              <h2 className="rk2-h2">Sorotan kelas</h2>
+              <div className="rk2-sorot">
+                {sorotan.map(n => (
+                  <div key={n.key}><span>{n.label}</span><strong>{getFirstName(n.siswa.nama || "")}{n.siswa.id === meId ? " (kamu)" : ""}</strong><em>{n.sub}</em></div>
+                ))}
+              </div>
+            </section>
+          )}
+        </>)}
       </Page>
     </div>
   );
