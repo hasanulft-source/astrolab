@@ -93,7 +93,6 @@ body .sw-tiles > div{border:0;border-radius:20px;box-shadow:0 1px 2px rgba(6,47,
 body .sw-tiles > div.streak{background:#fff1d6;color:#5a2d00}
 body .sw-tiles > div.streak > span,body .sw-tiles .streak .pf-api-next{color:#7a4a12}
 body .sw-tiles b .sr-streak > span{color:#5a2d00}
-body .rp-riwayat{border-radius:20px;background:var(--band)}
 body .pf-badge.locked{opacity:.45}
 
 /* ── Mandiri & persiapan ── */
@@ -1195,3 +1194,50 @@ body .qb-tambah .qtype-desc{font-size:11.5px;color:var(--ink-2)}
 .lq-judul span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* toast di HP pindah ke atas supaya tidak menutup tombol bawah & menu */
 @media(max-width:899px){body .notif-toasts{bottom:auto !important;top:calc(var(--hdr-h, 60px) + 10px);left:12px;right:12px !important;max-width:none !important;flex-direction:column !important}}
+
+/* ══ Rekap Semester: kartu Profil siswa (putih, sejajar kartu Profil lain) ══ */
+body .rp-riwayat{background:var(--surface);color:var(--ink);border-radius:20px;padding:14px 16px 6px;box-shadow:0 1px 2px rgba(6,47,54,.05);overflow:visible}
+body .rp-riwayat-head{display:flex;align-items:center;padding:0;margin-bottom:6px}
+body .rp-riwayat-head h2{margin:0;flex:1;font-size:16px;font-weight:800;letter-spacing:-.02em}
+body .rp-riwayat-head span{font-family:var(--mono);font-size:12px;color:var(--ink-2);opacity:1}
+body .rp-riwayat-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-radius:14px}
+body .rp-riwayat-row+.rp-riwayat-row{border-top:1px solid var(--line-soft)}
+body .rp-riwayat-row:hover{background:transparent}
+body .rp-riwayat-row:hover .rp-putar{filter:brightness(1.04)}
+body .rp-riwayat-row:focus-visible{outline:2px solid var(--accent-mid);outline-offset:2px}
+body .rp-riwayat-ikon{width:44px;height:44px;border-radius:13px;background:var(--band)}
+body .rp-riwayat-teks b{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800}
+body .rp-riwayat-teks small{font-size:12.5px;color:var(--ink-2);opacity:1}
+body .rp-riwayat-teks small i{font-style:normal;font-weight:700;color:var(--accent)}
+body .rp-baru{font-size:10px;padding:2px 7px;background:var(--amber-btn);color:var(--amber-ink)}
+body .rp-putar{display:inline-flex;align-items:center;gap:6px;height:36px;box-sizing:border-box;padding:0 14px;border-radius:12px;background:var(--amber-btn);color:var(--amber-ink);border-bottom:3px solid var(--amber-edge);font-size:13px;font-weight:800}
+
+/* ══ Rekap Semester: panel guru, kembali ke atas halaman Nilai Akhir ══ */
+.na2-rekap{margin:0 0 16px}
+.na2-rekap .rp-guru{padding:14px 20px 4px;overflow:hidden}
+.na2-rekap .rp-guru header{padding:0 0 10px}
+.na2-rekap .rp-guru header b{font-size:16px;font-weight:800;letter-spacing:-.02em}
+.na2-rekap .rp-guru-row{padding:12px 0;grid-template-columns:84px minmax(0,1fr) auto}
+.na2-rekap .rp-guru-row .kls{font-size:15px;font-weight:800}
+.na2-rekap .rp-gbtn{padding:0 14px;height:36px;display:inline-flex;align-items:center;box-sizing:border-box}
+.na2-rekap .rp-guru .catat{background:transparent;padding:10px 0 12px;border-top:1px solid rgba(255,255,255,.12);font-size:11.5px}
+.na2-rekap .rp-galat{padding:0 0 12px;color:#fecaca}
+@media(min-width:1000px){
+  .na2-rekap .rp-guru{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+  .na2-rekap .rp-guru > header,.na2-rekap .rp-guru > .catat,.na2-rekap .rp-guru > .rp-galat{grid-column:1/-1}
+  .na2-rekap .rp-guru-row+.rp-guru-row{border-top:0}
+  .na2-rekap .rp-guru-row{grid-template-columns:72px minmax(0,1fr);row-gap:8px}
+  .na2-rekap .rp-guru-row .aksi{grid-column:2;justify-content:flex-start}
+}
+@media(max-width:600px){.na2-rekap .rp-guru-row{grid-template-columns:1fr}}
+.na2-rekap .rp-guru-row{align-items:start}
+@media(min-width:1000px){.na2-rekap .rp-guru-row{grid-template-rows:auto 1fr}.na2-rekap .rp-guru-row .aksi{align-self:end}}
+@media(max-width:600px){
+  .na2-rekap .rp-guru{padding:14px 16px 2px;border-radius:20px}
+  .na2-rekap .rp-guru-row{grid-template-columns:1fr;grid-template-areas:"kls" "info" "aksi";gap:4px;padding:10px 0}
+  .na2-rekap .rp-guru-row .kls{grid-area:kls}
+  .na2-rekap .rp-guru-row .info{grid-area:info}
+  .na2-rekap .rp-guru-row .aksi{grid-area:aksi;margin-top:6px;justify-content:flex-start}
+  .na2-rekap .rp-gbtn{height:34px;padding:0 12px;font-size:12px}
+  .na2-rekap .rp-guru .catat{display:none}
+}

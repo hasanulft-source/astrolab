@@ -5402,6 +5402,16 @@ function NilaiAkhirPage({ store }) {
         );
       })()}
 
+      <div className="na2-rekap">
+        <RekapGuruPanel
+          periode={store.getActivePeriode()}
+          kelas={["VII", "VIII"].map(j => ({ ...store.statusRekap(j), label: `Kelas ${j}` }))}
+          onPratinjau={async j => { const { hasil } = store.hitungRekap(j); const daftar = Object.values(hasil).sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id")); if (!daftar.length) throw new Error(`belum ada siswa Kelas ${j} yang mengumpulkan tugas semester ini`); setPratinjauRekap({ daftar, pilih: null }); }}
+          onTerbitkan={async (j, ulang) => { const n = await store.terbitkanRekap(j, ulang); showToast(`Rekap ${n} siswa Kelas ${j} ${ulang ? "dihitung ulang" : "diterbitkan"}.`); }}
+          onTarik={async j => { await store.tarikRekap(j); showToast(`Rekap Kelas ${j} ditarik.`); }}
+        />
+      </div>
+
       <div className="na2-kontrol">
         <div className="ui-tabs" role="tablist" aria-label="Mapel">
           {["IPA", "Informatika"].map(m => <button key={m} type="button" role="tab" aria-selected={mapel === m} onClick={() => setMapel(m)}>{m}</button>)}
@@ -5520,15 +5530,6 @@ function NilaiAkhirPage({ store }) {
         💡 Klik sel untuk edit nilai. Nilai tersimpan otomatis saat kamu klik di luar sel (blur). Kolom "Tugas Astrolab" otomatis diambil dari rata-rata nilai tugas {mapel} siswa di Astrolab — tidak bisa diedit manual.
       </div>
 
-      <div className="na2-rekap">
-        <RekapGuruPanel
-          periode={store.getActivePeriode()}
-          kelas={["VII", "VIII"].map(j => ({ ...store.statusRekap(j), label: `Kelas ${j}` }))}
-          onPratinjau={async j => { const { hasil } = store.hitungRekap(j); const daftar = Object.values(hasil).sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id")); if (!daftar.length) throw new Error(`belum ada siswa Kelas ${j} yang mengumpulkan tugas semester ini`); setPratinjauRekap({ daftar, pilih: null }); }}
-          onTerbitkan={async (j, ulang) => { const n = await store.terbitkanRekap(j, ulang); showToast(`Rekap ${n} siswa Kelas ${j} ${ulang ? "dihitung ulang" : "diterbitkan"}.`); }}
-          onTarik={async j => { await store.tarikRekap(j); showToast(`Rekap Kelas ${j} ditarik.`); }}
-        />
-      </div>
 
       {addModal && <AddKolomModal tipe={addModal} onClose={() => setAddModal(null)} onSave={label => handleAddKolom(addModal, label)} />}
       {detailTarget && <DetailSiswaNilaiModal siswa={detailTarget} store={store} mapel={mapel} jenjang={jenjang} periode={periode} onClose={() => setDetailTarget(null)} onSaveManual={handleManualSave} onSaveKolom={handleCellSave} />}
