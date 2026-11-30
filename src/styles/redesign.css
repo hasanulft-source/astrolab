@@ -1187,3 +1187,11 @@ body .qb-tambah .qtype-icon{width:32px;height:32px;border-radius:10px;background
 body .qb-tambah .qtype-name{font-size:13.5px;font-weight:700;color:var(--ink)}
 body .qb-tambah .qtype-desc{font-size:11.5px;color:var(--ink-2)}
 @media(max-width:899px){.bt2-head .bt2-terbit{display:none}.bt2-head{align-items:center}}
+
+/* ══ Perbaikan hasil uji lokal ══ */
+.dt2-top{padding-right:30px}
+.mv2-main > *{flex-shrink:0}
+.mv2-thumbs{padding:8px 4px}
+.lq-judul span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* toast di HP pindah ke atas supaya tidak menutup tombol bawah & menu */
+@media(max-width:899px){body .notif-toasts{bottom:auto !important;top:calc(var(--hdr-h, 60px) + 10px);left:12px;right:12px !important;max-width:none !important;flex-direction:column !important}}

@@ -5215,7 +5215,7 @@ function BottomNav({ user, route, navigate, store }) {
   const nav = guru ? GNAV.filter(n => GNAV_HP.includes(n.id)) : SNAV;
   const unread = store.getUnreadCount(user.id);
   const nLapor = guru && store.getUnreadReportCount ? store.getUnreadReportCount() : 0;
-  const isActive = id => route === id || (route === "tugas-detail" && id === "tugas") || (route === "kerjakan" && id === "tugas") || (["buat-tugas", "edit-tugas", "analisis-tugas", "nilai-esai"].includes(route) && id === "tugas-guru") || (route === "manajemen-siswa" && id === "kelas");
+  const isActive = id => route === id || ((route === "tugas-detail" || route === "review-tugas") && id === "tugas") || (route === "kerjakan" && id === "tugas") || (["buat-tugas", "edit-tugas", "analisis-tugas", "nilai-esai"].includes(route) && id === "tugas-guru") || (route === "manajemen-siswa" && id === "kelas");
   const lainAktif = guru && GNAV_LAIN.some(x => x.id === route);
   const pergi = id => { setLain(false); navigate(id); };
   return <>
@@ -6212,6 +6212,8 @@ function useNotifications(user, store, route) {
       if (seenIds.has(eventKey)) return;
       seenIds.add(eventKey);
       const b = ALL_BADGES?.find(x => x.id === bid) || { name: bid };
+      // Saat baru mengumpulkan tugas, badge sudah tampil di popup hasil — jangan dobel dengan toast yang menutupi tombolnya
+      if (routeRef.current === "kerjakan") return;
       pushNotif({ type: "badge", title: "Badge baru!", message: `${b.name}` });
     });
     prevBadgesRef.current = new Set(myBadges);
@@ -6224,7 +6226,7 @@ function useNotifications(user, store, route) {
 function NotifToastContainer({ notifs, onDismiss }) {
   if (notifs.length === 0) return null;
   return (
-    <div style={{
+    <div className="notif-toasts" style={{
       position: "fixed", bottom: 20, right: 20, zIndex: 9999,
       display: "flex", flexDirection: "column-reverse", gap: 10,
       maxWidth: 360, pointerEvents: "none",

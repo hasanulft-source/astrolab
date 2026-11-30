@@ -2,6 +2,7 @@
 // Loaded with a dynamic import from pages/welcome.jsx, so three.js never enters the main bundle.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { createBotBox } from './botbox.js';
 
 export async function createWelcomeScene({ canvas, pane, ui, lowPower = false }) {
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -484,6 +485,36 @@ export async function createWelcomeScene({ canvas, pane, ui, lowPower = false })
     const m = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.62, 32), new THREE.MeshBasicMaterial({ color: COL.cap, transparent: true, opacity: 0.9 }));
     m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.075, p.z); scene.add(m); return m; });
   const hero = person({ hijab: 0xFFFFFF, skirt: true, skin: COL.skin[0], bag: COL.cap });
+
+  /* Box adalah siswa yang menjelajah kampus, Bot gurunya yang mendampingi. Siswa manusia (hero) tetap dihitung
+     untuk jalur & arah, tetapi tidak ditampilkan. Dialog per bab berupa gelembung teks, tanpa suara. */
+  hero.g.visible = false;
+  const BB = createBotBox(scene, { scale: 1.0 });
+  const DIALOG = [
+    ['Hari pertama di Astrolab! Aku Box, siswa paling semangat di sini.', 'Selamat datang, Box. Saya Bot, gurumu. Ikuti saya.'],
+    ['Tugas baru! Tenggatnya... besok?!', 'Tenggat selalu tertulis di kartu tugas. Tidak ada alasan lupa.'],
+    ['Aku pilih C! Benar kan? Benar kan?!', 'Benar. Nilaimu langsung keluar: 90.'],
+    ['Bandulnya goyang terus, cepat pol!', '"Cepat pol" bukan angka, Box. Ukur periodenya.'],
+    ['Naik level! Lihat jambulku makin besar!', 'Itu Api Kristal. Jaga dengan mengumpulkan tugas tepat waktu.'],
+    ['Ini... laporanku? Ada grafiknya juga?', 'Semua tugasmu tercatat. Saya tinggal mencetaknya.'],
+    ['Yuk masuk! Aku duluan!', 'Masukkan ID-mu. Kita mulai dari tugas hari ini.'],
+  ];
+  const EXPR = [['senang', 'biasa'], ['kaget', 'biasa'], ['senang', 'txt:90'], ['bingung', 'graf'], ['senang', 'senang'], ['kaget', 'graf'], ['senang', 'senang']];
+  const bubK = DIALOG.map((d, j) => BB.bubble('k' + j, d[0], 'box')), bubB = DIALOG.map((d, j) => BB.bubble('b' + j, d[1], 'bot'));
+
+  /* Suasana: burung terbang & konfeti saat kuis benar / naik level */
+  const birds = [0, 1, 2, 3].map(k => {
+    const g = new THREE.Group(); const wm = mat(k === 1 ? COL.deep : 0x5D7F86, { ds: true, flat: true });
+    const wingG = new THREE.BufferGeometry(); wingG.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.18, 0, 0, -0.18, 0.55, 0, 0], 3)); wingG.computeVertexNormals();
+    const wl = new THREE.Mesh(wingG, wm), wr = new THREE.Mesh(wingG, wm); wr.scale.x = -1; g.add(wl, wr); g.userData = { wl, wr, r: 9 + k * 3.5, h: 7 + k * 0.8, sp: 0.18 + k * 0.03, ph: k * 1.7 };
+    g.scale.setScalar(1.2); scene.add(g); return g;
+  });
+  const confetti = (() => { const n = lowPower ? 40 : 90, arr = [];
+    const cols = [0xea580c, 0xfbbf24, COL.cap, 0x7ff0e6, 0xff5a1f];
+    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.08), mat(cols[i % cols.length], { ds: true })); m.visible = false; scene.add(m);
+      arr.push({ m, vx: (Math.random() - 0.5) * 4, vy: 3 + Math.random() * 3, vz: (Math.random() - 0.5) * 4, rx: Math.random() * 6, ry: Math.random() * 6 }); }
+    return arr; })();
+  const dust = [0, 1, 2, 3, 4].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, roughness: 1 })); m.visible = false; scene.add(m); return m; });
   const halo = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 40), new THREE.MeshBasicMaterial({ color: COL.cap, transparent: true, opacity: 0.6 }));
   halo.rotation.x = -Math.PI / 2; scene.add(halo);
 
@@ -546,7 +577,7 @@ export async function createWelcomeScene({ canvas, pane, ui, lowPower = false })
   /* ---------------- state ---------------- */
   let raw = 0, heroDist = 0, prevU = 0, walkAmp = 0;
   // Film timeline: intro hold, then for each station a 3.6 s move and a hold long enough to read the panel.
-  const INTRO = 3.0, MOVE = 3.6, HOLD = 2.6, CH = MOVE + HOLD;
+  const INTRO = 4.2, MOVE = 3.6, HOLD = 4.4, CH = MOVE + HOLD; // hold lebih lama supaya dialog Bot & Box sempat terbaca
   const SEGS = [[INTRO, 0, 0]];
   for (let i = 0; i < STEPS - 1; i++) { SEGS.push([MOVE, i, i + 1]); SEGS.push([i === STEPS - 2 ? HOLD + 2.4 : HOLD, i + 1, i + 1]); }
   const TOTAL = SEGS.reduce((a, s) => a + s[0], 0);
@@ -599,7 +630,7 @@ export async function createWelcomeScene({ canvas, pane, ui, lowPower = false })
     // floating labels
     labels.forEach((s, j) => { if (!s) return;
       const a = clamp(1 - Math.abs(e - j) * 3.2), sc = a <= 0 ? 0 : 1 - Math.pow(1 - a, 3);
-      const sx = 4.6 * sc * (H / 16), sy = sx * 220 / 640;
+      const sx = 0 * sc * (H / 16), sy = sx * 220 / 640; // label pil dimatikan: dialog Bot & Box yang membawa info tiap bab
       s.scale.set(sx, sy, 1);
       const hp = path.getPointAt(stopU[j]); const up = j === 4 ? 3.9 : 0;
       s.position.set(hp.x, up + 2.75 + sy * 0.5 + (REDUCED ? 0 : Math.sin(time * 2 + j) * 0.06), hp.z); });
@@ -624,7 +655,55 @@ export async function createWelcomeScene({ canvas, pane, ui, lowPower = false })
       bus.position.set(-4, 0.02, 9.2); bus.rotation.y = Math.PI / 2;
       walkers.forEach(W => standAt(W.P, W.a[0], W.a[1], Math.PI / 4));
     }
+    updateCompanions(time, dt, u, e, H, p, lift, tg, du);
     updateDom(e);
+  }
+
+  /* ---------------- Bot & Box ---------------- */
+  const camR = new THREE.Vector3(), camF = new THREE.Vector3(), side = new THREE.Vector3(), bxPos = new THREE.Vector3(), btPos = new THREE.Vector3(), tmpP = new THREE.Vector3();
+  let compInit = false, confettiAt = -1, confettiJ = -1;
+  function updateCompanions(time, dt, u, e, H, p, lift, tg, du) {
+    const j = Math.round(e), hold = clamp(1 - walkAmp * 1.6), still = REDUCED;
+    // arah kamera di bidang XZ: kanan layar & menghadap kamera
+    camR.setFromMatrixColumn(camera.matrixWorld, 0); camR.y = 0; camR.normalize();
+    camF.copy(camera.position).sub(p); camF.y = 0; camF.normalize();
+    // Box = siswa: berada tepat di posisi siswa (termasuk naik podium). Bot = guru: melayang di samping Box.
+    side.set(tg.z, 0, -tg.x).normalize();
+    const targetBx = new THREE.Vector3(p.x, 0, p.z);
+    const pT = path.getPointAt(clamp(u - 0.012, 0, 0.99999));
+    const walkBt = new THREE.Vector3().copy(pT).addScaledVector(side, -1.1);
+    const standBt = new THREE.Vector3().copy(p).addScaledVector(camR, 1.9).addScaledVector(camF, -0.2);
+    const targetBt = walkBt.lerp(standBt, hold);
+    if (!compInit) { bxPos.copy(targetBx); btPos.copy(targetBt); compInit = true; }
+    bxPos.copy(targetBx); btPos.lerp(targetBt, clamp(dt * 5));
+    BB.box.holder.position.set(bxPos.x, lift, bxPos.z);
+    BB.bot.holder.position.set(btPos.x, lift * 0.5 + 0.2, btPos.z);
+    const faceCam = Math.atan2(camF.x, camF.z), moveAng = Math.atan2(tg.x * Math.sign(du || 1), tg.z * Math.sign(du || 1));
+    const ang = hold > 0.5 ? faceCam : moveAng;
+    const turn = (o, a, extra) => { let d = a + extra - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * clamp(dt * 7); };
+    turn(BB.box.holder, ang, hold > 0.5 ? 0.25 : 0); turn(BB.bot.holder, ang, hold > 0.5 ? -0.45 : 0);
+    const [exK, exB] = hold > 0.6 ? EXPR[j] : ['biasa', 'biasa'];
+    BB.poseBox(BB.box, time, still ? 0 : walkAmp, exK, still); BB.poseBot(BB.bot, time, still ? 0 : walkAmp, exB, still);
+    // gelembung: Box dulu, Bot menyusul
+    const tIn = j === 0 ? playhead : playhead - (chapStart(j) + MOVE * 0.9);
+    const PORT = layout === 'portrait';
+    const sc = (H / 16) * (PORT ? 1.35 : 1);
+    bubK.forEach((s, k) => { const on = k === j && hold > 0.6 ? clamp((tIn - 0.15) * 3) : 0; const w = 4.4 * sc * (1 - Math.pow(1 - on, 3));
+      s.scale.set(w, w / s.userData.aspect, 1); s.position.set(bxPos.x, 2.3 + lift + w / s.userData.aspect * 0.5, bxPos.z).addScaledVector(camR, PORT ? -w * 0.08 : -w * 0.22); s.visible = w > 0.01; });
+    bubB.forEach((s, k) => { const on = k === j && hold > 0.6 ? clamp((tIn - 1.1) * 3) : 0; const w = 4.4 * sc * (1 - Math.pow(1 - on, 3));
+      s.scale.set(w, w / s.userData.aspect, 1); s.position.set(btPos.x, 2.3 + lift + w / s.userData.aspect * 1.6, btPos.z).addScaledVector(camR, PORT ? w * 0.08 : w * 0.3); s.visible = w > 0.01; });
+    if (REDUCED) return;
+    // debu kecil di bawah kaki Box saat berjalan
+    dust.forEach((m, k) => { const ph = (time * 2.2 + k / dust.length) % 1; m.visible = walkAmp > 0.3; m.position.set(bxPos.x - Math.sin(BB.box.holder.rotation.y) * ph * 0.6, 0.08 + ph * 0.25, bxPos.z - Math.cos(BB.box.holder.rotation.y) * ph * 0.6); m.scale.setScalar(0.5 + ph); m.material.opacity = 0.45 * (1 - ph); });
+    // burung
+    birds.forEach(b => { const d = b.userData, a = time * d.sp + d.ph, cx = camera.position.x - camF.x * 160, cz = camera.position.z - camF.z * 160;
+      const tgt = tmpP.set(cx, 0, cz); b.position.set(p.x + Math.cos(a) * d.r, d.h + Math.sin(time * 0.7 + d.ph) * 0.6, p.z + Math.sin(a) * d.r); b.rotation.y = -a; const fl = Math.sin(time * 9 + d.ph) * 0.6; d.wl.rotation.z = fl; d.wr.rotation.z = -fl; });
+    // konfeti saat tiba di kuis (bab 3) dan level (bab 5)
+    if ((j === 2 || j === 4) && hold > 0.9 && confettiJ !== j) { confettiJ = j; confettiAt = time;
+      confetti.forEach(c => { c.m.visible = true; c.m.position.set(p.x, (j === 4 ? 3 : 1.6), p.z); c.vx = (Math.random() - 0.5) * 5; c.vy = 3 + Math.random() * 3.5; c.vz = (Math.random() - 0.5) * 5; }); }
+    if (j !== 2 && j !== 4) confettiJ = -1;
+    if (confettiAt >= 0) { const age = time - confettiAt; confetti.forEach(c => { if (age > 2.6) { c.m.visible = false; return; }
+      c.vy -= 9.8 * dt * 0.6; c.m.position.x += c.vx * dt; c.m.position.y = Math.max(0.05, c.m.position.y + c.vy * dt); c.m.position.z += c.vz * dt; c.m.rotation.x += c.rx * dt; c.m.rotation.y += c.ry * dt; }); if (age > 2.6) confettiAt = -1; }
   }
 
 
