@@ -6,6 +6,7 @@ import { I } from '../components/icons';
 import { shuffle } from '../utils/helpers';
 import { ConfettiRain } from '../components/visual';
 import { TabelSoal } from "../components/ui";
+import { Angkasa } from "./siswa";
 
 // Key STABIL untuk progress latihan: hash teks pertanyaan.
 // Soal dari tugas lama sering TIDAK punya `id` (codebase pakai origIdx sebagai fallback),
@@ -67,7 +68,7 @@ function parseYoutubeId(url) {
 }
 
 // Viewer materi tipe VIDEO — overlay full-screen dengan embed YouTube 16:9.
-function YoutubeMateriViewer({ materi, onBack, store, user }) {
+function YoutubeMateriViewer({ materi, onBack, store, user, lainnya = null, onBuka = null }) {
   const id = materi.youtubeId;
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -96,31 +97,27 @@ function YoutubeMateriViewer({ materi, onBack, store, user }) {
     }
     return () => { cancelled = true; try { player && player.destroy && player.destroy(); } catch {} };
   }, [id]);
-  const btn = { width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,.14)", color: "#fff", border: "none", cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0 };
+  const md = { ...useMateriDone({ store, user, materiId: materi.id, watchSeconds: materi.watchSeconds, autoDone: materi.autoDone }), store };
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "#000", display: "flex", flexDirection: "column" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "rgba(0,0,0,.65)" }}>
-        <button onClick={onBack} style={btn} title="Kembali"><I n="chevL" s={18} /></button>
-        <div style={{ color: "#fff", fontSize: 14, fontWeight: 700, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{materi.judul}</div>
-        <MateriDoneControl store={store} user={user} materiId={materi.id} dark watchSeconds={materi.watchSeconds} autoDone={materi.autoDone} />
-        <button onClick={onBack} style={btn} title="Tutup"><I n="x" s={16} /></button>
-      </div>
-      <div style={{ flex: 1, display: "grid", placeItems: "center", padding: 16 }}>
+    <div className="mv2 mv2-layar">
+      <MvHead ey={eyMateri(materi)} judul={materi.judul} onBack={onBack} />
+      <div className="mv2-main">
         {id ? (
-          <div style={{ width: "100%", maxWidth: 1100, aspectRatio: "16 / 9" }}>
+          <div className="mv2-video">
             <iframe
               id={`ytplayer-${id}`}
               src={`https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(origin)}`}
-              title={materi.judul} style={{ width: "100%", height: "100%", border: 0, borderRadius: 12 }}
+              title={materi.judul}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
             />
           </div>
-        ) : (
-          <div style={{ color: "rgba(255,255,255,.7)", fontSize: 14 }}>Link video tidak valid.</div>
-        )}
+        ) : <div className="mv2-kartu"><p>Link video tidak valid.</p></div>}
+        <MateriHitung md={md} video />
+        <MateriLainnya lainnya={lainnya} kini={materi} onBuka={onBuka} md={md} />
       </div>
+      {md.isSiswa && !materi.autoDone && !md.done && <footer className="mv2-foot"><MateriDoneBar md={md} label="Selesai nonton" /></footer>}
     </div>
   );
 }
@@ -171,6 +168,70 @@ function MateriDoneControl({ store, user, materiId, dark = false, watchSeconds, 
   </button>;
 }
 
+// Hook timer penyelesaian materi (logika sama dengan MateriDoneControl) + tampilan redesign (mockup SiswaMateri*)
+function useMateriDone({ store, user, materiId, watchSeconds, autoDone }) {
+  const dwell = Math.max(1, Math.round(Number(watchSeconds) > 0 ? Number(watchSeconds) : MATERI_DONE_DWELL));
+  const [left, setLeft] = useState(dwell);
+  const isSiswa = !!(store && user && user.role === "siswa");
+  const done = isSiswa ? store.isMateriDone(materiId) : false;
+  useEffect(() => { setLeft(dwell); }, [materiId, dwell]);
+  useEffect(() => {
+    if (!isSiswa || done) return;
+    const t = setInterval(() => setLeft(x => (x <= 1 ? 0 : x - 1)), 1000);
+    return () => clearInterval(t);
+  }, [materiId, done, isSiswa]);
+  useEffect(() => {
+    if (isSiswa && autoDone && !done && left <= 0) { try { store.markMateriDone(materiId); } catch {} }
+  }, [left, autoDone, done, isSiswa, materiId]);
+  return { isSiswa, done, left, dwell, ready: left <= 0, tandai: () => { if (left <= 0) store.markMateriDone(materiId); } };
+}
+function MateriHitung({ md, video }) {
+  if (!md.isSiswa) return null;
+  if (md.done) return <section className="mv2-kartu mv2-hitung selesai"><span className="mv2-ok"><I n="check" s={20} /></span><div><b>Materi ini sudah selesai</b><small>Tercatat di progres Misi dan terlihat oleh guru.</small></div></section>;
+  const pct = Math.round((md.dwell - md.left) / md.dwell * 100);
+  return (
+    <section className="mv2-kartu mv2-hitung">
+      <span className="mv2-ring" aria-hidden="true"><svg width="54" height="54" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#fef3c7" strokeWidth="11" /><circle cx="50" cy="50" r="42" fill="none" stroke="#f59e0b" strokeWidth="11" strokeLinecap="round" strokeDasharray={`${pct * 2.639} 264`} transform="rotate(-90 50 50)" /></svg><b>{md.dwell - md.left}s</b></span>
+      <div><b>{video ? "Tonton" : "Baca"} minimal {md.dwell} detik</b><small>{md.ready ? "Waktunya sudah cukup." : `Sisa ${md.left} detik.`} {md.ready ? "" : "Setelah itu tombol selesai aktif."}</small></div>
+    </section>
+  );
+}
+function MateriDoneBar({ md, label }) {
+  if (!md.isSiswa) return null;
+  if (md.done) return <div className="mv2-sudah"><I n="check" s={16} /> Sudah ditandai selesai</div>;
+  return <>
+    <button type="button" className="sw-btn-amber mv2-btn-a" disabled={!md.ready} onClick={md.tandai}><I n="check" s={18} /> {md.ready ? label : `${label} · ${md.left}s lagi`}</button>
+    <span className="mv2-note">Masuk ke progres Misi &amp; terlihat oleh guru</span>
+  </>;
+}
+function MateriLainnya({ lainnya, kini, onBuka, md }) {
+  if (!lainnya || lainnya.length < 2 || !onBuka) return null;
+  return (
+    <section className="mv2-kartu mv2-lain">
+      <h2>Lainnya di {kini.bab ? kini.bab.split(" — ")[0] : "bab ini"}</h2>
+      {lainnya.map(m => {
+        const k = m.tipe === "youtube" ? "vid" : m.tipe === "web" ? "web" : "pdf";
+        const sel = md.isSiswa && md.store?.isMateriDone?.(m.id);
+        return (
+          <button key={m.id} type="button" className="mv2-lain-row" disabled={m.id === kini.id} onClick={() => onBuka(m)}>
+            <span className={`mv2-lain-ic ${k}`}><I n={k === "vid" ? "play" : k === "web" ? "link2" : "fileText"} s={16} /></span>
+            <span className="mv2-lain-t"><b>{m.judul}</b><small>{m.id === kini.id ? "sedang dibuka" : k === "vid" ? "Video" : k === "web" ? "Tautan web" : `PDF${m.pageCount ? ` · ${m.pageCount} halaman` : ""}`}</small></span>
+            {sel && <span className="tg2-chip ok">selesai</span>}
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+const MvHead = ({ ey, judul, onBack, children }) => (
+  <header className="mv2-head">
+    <button type="button" className="lq-x" onClick={onBack} aria-label="Kembali"><I n="chevL" s={22} /></button>
+    <div className="lq-judul"><span>{ey}</span><b>{judul}</b></div>
+    {children}
+  </header>
+);
+const eyMateri = m => [m.mapel, m.bab].filter(Boolean).join(" · ").toUpperCase();
+
 // Modal guru: atur durasi "selesai nonton" + auto-selesai untuk video yang sudah diupload.
 function WatchSettingsModal({ materi, store, onClose }) {
   const [sec, setSec] = useState(Number(materi.watchSeconds) > 0 ? Number(materi.watchSeconds) : 30);
@@ -204,6 +265,7 @@ function WatchSettingsModal({ materi, store, onClose }) {
 
 // Viewer materi tipe WEB — overlay full-screen, iframe mengisi penuh (untuk animasi HTML interaktif).
 function WebMateriViewer({ materi, onBack, store, user }) {
+  // header gaya redesign (putih); iframe tetap layar penuh karena isinya animasi interaktif
   useEffect(() => {
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = ""; };
@@ -211,14 +273,11 @@ function WebMateriViewer({ materi, onBack, store, user }) {
   const url = materi.embedUrl;
   const btn = { width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,.14)", color: "#fff", border: "none", cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0 };
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "#000", display: "flex", flexDirection: "column" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: "rgba(0,0,0,.65)", flexShrink: 0 }}>
-        <button onClick={onBack} style={btn} title="Kembali"><I n="chevL" s={18} /></button>
-        <div style={{ color: "#fff", fontSize: 14, fontWeight: 700, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{materi.judul}</div>
-        <MateriDoneControl store={store} user={user} materiId={materi.id} dark watchSeconds={materi.watchSeconds} autoDone={materi.autoDone} />
-        <a href={url} target="_blank" rel="noopener noreferrer" style={{ ...btn, textDecoration: "none" }} title="Buka di tab baru"><I n="maximize" s={15} /></a>
-        <button onClick={onBack} style={btn} title="Tutup"><I n="x" s={16} /></button>
-      </div>
+    <div className="mv2 mv2-layar">
+      <MvHead ey={eyMateri(materi)} judul={materi.judul} onBack={onBack}>
+        <MateriDoneControl store={store} user={user} materiId={materi.id} watchSeconds={materi.watchSeconds} autoDone={materi.autoDone} />
+        <a href={url} target="_blank" rel="noopener noreferrer" className="mv2-ib" title="Buka di tab baru" aria-label="Buka di tab baru"><I n="maximize" s={17} /></a>
+      </MvHead>
       {url ? (
         <iframe src={url} title={materi.judul} style={{ flex: 1, width: "100%", border: 0, background: "#fff" }}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share"
@@ -297,9 +356,10 @@ async function loadJsPdf() {
   });
 }
 
-function MateriViewer({ materi, store, onBack, user }) {
+function MateriViewer({ materi, store, onBack, user, lainnya = null, onBuka = null }) {
   // ALL hooks MUST be before any early return (React Rules of Hooks)
   const [pages, setPages] = useState(null);
+  const md = useMateriDone({ store, user, materiId: materi.id, watchSeconds: materi.watchSeconds, autoDone: materi.autoDone }); // timer jalan sejak materi dibuka
   const [idx, setIdx] = useState(0);
   const [loading, setLoading] = useState(true);
   const [fs, setFs] = useState(false); // fullscreen mode
@@ -477,32 +537,38 @@ function MateriViewer({ materi, store, onBack, user }) {
     </div>
   </div> : null;
 
-  return <div>
+  const akhir = idx === total - 1;
+  return <div className="mv2 mv2-layar">
     {fsOverlay}
-    <div className="topbar">
-      <button className="topbar-back" onClick={onBack}><I n="chevL" s={18} /></button>
-      <div className="topbar-title" style={{ fontSize: 13 }}>{materi.judul}</div>
-      <button onClick={handleDownload} disabled={!!dlProgress} style={{ background: "none", border: "none", color: "var(--accent-2)", cursor: dlProgress ? "default" : "pointer", padding: 4, opacity: dlProgress ? .5 : 1 }} title="Download PDF"><I n="download" s={16} /></button>
-      <button onClick={() => setFs(true)} style={{ background: "none", border: "none", color: "var(--ink-2)", cursor: "pointer", padding: 4 }}><I n="maximize" s={16} /></button>
-      <MateriDoneControl store={store} user={user} materiId={materi.id} watchSeconds={materi.watchSeconds} autoDone={materi.autoDone} />
-      <div style={{ width: 30, textAlign: "right", fontSize: 12, color: "var(--ink-3)", fontFamily: "var(--mono)" }}>{idx + 1}/{total}</div>
+    <MvHead ey={eyMateri(materi)} judul={materi.judul} onBack={onBack}>
+      <button type="button" className="mv2-ib" onClick={handleDownload} disabled={!!dlProgress} title="Unduh PDF" aria-label="Unduh PDF"><I n="download" s={18} /></button>
+      <button type="button" className="mv2-ib" onClick={() => setFs(true)} title="Layar penuh" aria-label="Layar penuh"><I n="maximize" s={18} /></button>
+    </MvHead>
+    <div className="mv2-seg" aria-hidden="true">{pages.map((_, i) => <i key={i} className={i <= idx ? "on" : ""} />)}</div>
+    {dlProgress && <div className="mv2-dl"><div className="spinner" style={{ width: 14, height: 14 }} /> {dlProgress}</div>}
+    <div className="mv2-main">
+      <div className="mv2-halaman" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onClick={() => setFs(true)}>
+        <img src={pages[idx]} alt={`Halaman ${idx + 1}`} />
+        <span className="mv2-chip">{idx + 1} / {total}</span>
+        {idx > 0 && <button type="button" className="mv2-panah kiri" aria-label="Halaman sebelumnya" onClick={e => { e.stopPropagation(); prev(); }}><I n="chevL" s={18} /></button>}
+        {!akhir && <button type="button" className="mv2-panah kanan" aria-label="Halaman berikutnya" onClick={e => { e.stopPropagation(); next(); }}><I n="chevR" s={18} /></button>}
+      </div>
+      {total > 1 && (
+        <div className="mv2-thumbs" role="tablist" aria-label="Pilih halaman">
+          {pages.map((pg, i) => <button key={i} type="button" role="tab" aria-selected={i === idx} className={`${i === idx ? "kini" : ""}${i < idx ? " lewat" : ""}`} onClick={() => setIdx(i)}><img src={pg} alt="" /><span>{i + 1}</span>{i < idx && <i><I n="check" s={9} /></i>}</button>)}
+        </div>
+      )}
+      <p className="mv2-tip">Geser untuk ganti halaman · ketuk halaman untuk zoom</p>
+      <MateriLainnya lainnya={lainnya} kini={materi} onBuka={onBuka} md={{ isSiswa: !!(user && user.role === "siswa"), store }} />
     </div>
-    {dlProgress && <div style={{ padding: "6px 16px", fontSize: 12, color: "var(--accent-2)", background: "var(--accent-tint)", display: "flex", alignItems: "center", gap: 8 }}><div className="spinner" style={{ width: 14, height: 14 }} /> {dlProgress}</div>}
-    <div style={{ position: "relative", background: "var(--surface-alt)", minHeight: 300, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
-      onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onClick={() => setFs(true)}>
-      <img src={pages[idx]} alt={`Halaman ${idx + 1}`} style={{ maxWidth: "100%", maxHeight: "75vh", objectFit: "contain", display: "block" }} />
-      {/* Fullscreen hint overlay */}
-      <div style={{ position: "absolute", bottom: 10, right: 10, background: "rgba(0,0,0,.5)", color: "#fff", borderRadius: 6, padding: "4px 8px", fontSize: 11, display: "flex", alignItems: "center", gap: 4, backdropFilter: "blur(4px)" }}><I n="maximize" s={12} /> Fullscreen</div>
-      {/* Arrow overlays */}
-      {idx > 0 && <button onClick={(e) => { e.stopPropagation(); prev(); }} style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", background: "rgba(0,0,0,.4)", color: "#fff", border: "none", borderRadius: "50%", width: 36, height: 36, cursor: "pointer", display: "grid", placeItems: "center", backdropFilter: "blur(4px)" }}><I n="chevL" s={18} /></button>}
-      {idx < total - 1 && <button onClick={(e) => { e.stopPropagation(); next(); }} style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "rgba(0,0,0,.4)", color: "#fff", border: "none", borderRadius: "50%", width: 36, height: 36, cursor: "pointer", display: "grid", placeItems: "center", backdropFilter: "blur(4px)" }}><I n="chevR" s={18} /></button>}
-    </div>
-    {/* Page nav */}
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "14px 16px" }}>
-      <button className="btn btn-outline btn-sm" onClick={prev} disabled={idx === 0}><I n="chevL" s={14} /> Sebelumnya</button>
-      <span style={{ fontSize: 12, fontFamily: "var(--mono)", color: "var(--ink-3)", minWidth: 50, textAlign: "center" }}>{idx + 1} / {total}</span>
-      <button className="btn btn-primary btn-sm" onClick={next} disabled={idx === total - 1}>Selanjutnya <I n="chevR" s={14} /></button>
-    </div>
+    <footer className="mv2-foot">
+      {akhir && user && user.role === "siswa"
+        ? (materi.autoDone && !md.done ? <div className="mv2-sudah abu"><I n="clock" s={16} /> Otomatis selesai dalam {md.left}s</div> : <MateriDoneBar md={md} label="Tandai selesai dibaca" />)
+        : <div className="mv2-nav">
+            <button type="button" className="lq-btn-o" onClick={prev} disabled={idx === 0}>‹ Sebelumnya</button>
+            <button type="button" className="mv2-next" onClick={next} disabled={akhir}>{akhir ? "Halaman terakhir" : "Halaman berikutnya ›"}</button>
+          </div>}
+    </footer>
   </div>;
 }
 
@@ -532,6 +598,8 @@ export function LatihanQuiz({ bab, mapel, soalPool, store, onBack, pilihan = nul
   const [selected, setSelected] = useState(null);
   const [answered, setAnswered] = useState(false);
   const [results, setResults] = useState([]); // array of booleans
+  const [picks, setPicks] = useState([]); // jawaban yang dipilih per soal (untuk "Yang perlu diulang")
+  const [buka, setBuka] = useState(null); // soal salah yang dibuka pembahasannya di layar hasil
   const [done, setDone] = useState(false);
 
   // Begitu ronde selesai, tandai soal-soal ronde ini sebagai "sudah dilatih" (sekali saja).
@@ -550,6 +618,7 @@ export function LatihanQuiz({ bab, mapel, soalPool, store, onBack, pilihan = nul
     setSelected(optIdx);
     setAnswered(true);
     setResults(r => [...r, optIdx === soalList[idx].jawaban]);
+    setPicks(p => [...p, optIdx]);
   }
 
   function handleNext() {
@@ -567,90 +636,98 @@ export function LatihanQuiz({ bab, mapel, soalPool, store, onBack, pilihan = nul
     setSelected(null);
     setAnswered(false);
     setResults([]);
+    setPicks([]);
+    setBuka(null);
     setDone(false);
   }
 
-  // ── Result screen ── (redesign Fase 2: kelas ui-* dari styles/ui.css, tanpa emoji; salah = amber)
+  const H = i => String.fromCharCode(65 + i);
+  const kepala = (ey, judulTeks, kanan, onX, ikon = "chevL") => (
+    <header className="lq-head">
+      <button type="button" className={`lq-x${ikon === "x" ? " kotak" : ""}`} onClick={onX} aria-label={ikon === "x" ? "Keluar latihan" : "Kembali"}><I n={ikon} s={ikon === "x" ? 18 : 22} /></button>
+      <div className="lq-judul"><span>{ey}</span><b>{judulTeks}</b></div>
+      {kanan}
+    </header>
+  );
+
+  // ── Hasil latihan (mockup SiswaLatihanHasil) ──
   if (done) {
     const correct = results.filter(Boolean).length;
     const pct = Math.round((correct / total) * 100);
-    return <div className="sw">
-      <div className="topbar">
-        <button className="topbar-back" onClick={onBack}><I n="chevL" s={18} /></button>
-        <div className="topbar-title" style={{ fontSize: 13 }}>Hasil Latihan</div>
-        <div style={{ width: 36 }} />
-      </div>
-      <div className="ui-page">
-        <section className="ui-card">
-          <div className="ui-label-row"><span className="ui-label">Hasil latihan</span><span className="ui-aside">{judul || bab}</span></div>
-          <div className="lm-score">{pct >= 80 && <ConfettiRain intensity={pct === 100 ? "high" : "medium"} />}<b>{correct}<span>/{total}</span></b><p className="ui-text">jawaban benar ({pct}%). Latihan tidak masuk nilai, jadi coba lagi sampai paham.</p></div>
-          <div className="ui-meter"><i style={{ width: `${pct}%` }} /></div>
-          <div className="lm-dots">{results.map((ok, i) => <span key={i} className={ok ? "ok" : "no"} aria-label={`Soal ${i + 1} ${ok ? "benar" : "salah"}`}>{i + 1}</span>)}</div>
-          <div className="lm-act">
-            <button type="button" className="ui-btn outline" onClick={onBack}><I n="chevL" s={14} /> Kembali</button>
-            <button type="button" className="ui-btn" onClick={handleRetry}><I n="rotate" s={14} /> Coba lagi</button>
-          </div>
+    const salah = soalList.map((q, i) => ({ q, i })).filter(x => results[x.i] === false);
+    const pesan = correct === total ? "Sempurna! Semua jawaban benar." : correct >= total * 0.7 ? `Lumayan! ${total - correct} soal lagi untuk sempurna.` : "Belum apa-apa, ini latihan. Pelajari pembahasannya lalu coba lagi.";
+    return <div className="sw lq">
+      {kepala("HASIL LATIHAN", judul || bab, null, onBack)}
+      <div className="lq-main">
+        <section className="lq-skor">
+          <Angkasa />
+          {pct >= 80 && <ConfettiRain intensity={pct === 100 ? "high" : "medium"} />}
+          <span className="lq-ey">JAWABAN BENAR</span>
+          <div className="lq-angka">{correct}<span>/{total}</span></div>
+          <p>{pesan} Latihan tidak masuk nilai, jadi coba lagi sepuasnya.</p>
+          <div className="lq-dots">{results.map((ok, i) => <span key={i} className={ok ? "ok" : "no"} aria-label={`Soal ${i + 1} ${ok ? "benar" : "salah"}`}>{i + 1}</span>)}</div>
         </section>
+        {salah.length > 0 && (
+          <section className="lq-kartu">
+            <div className="lq-row"><h2>Yang perlu diulang · {salah.length}</h2><span>tap untuk pembahasan</span></div>
+            {salah.map(({ q, i }) => (
+              <div key={i} className="lq-salah">
+                <button type="button" aria-expanded={buka === i} onClick={() => setBuka(buka === i ? null : i)}>
+                  <span className="lq-no">{i + 1}</span>
+                  <span className="lq-salah-t"><b>{q.pertanyaan}</b><small>Jawabanmu <s>{picks[i] != null ? `${H(picks[i])}. ${(q.opsi || [])[picks[i]] ?? ""}` : "–"}</s> · kunci <em>{H(q.jawaban)}. {(q.opsi || [])[q.jawaban]}</em></small></span>
+                </button>
+                {buka === i && (q.pembahasan && q.pembahasan.trim() ? <div className="lq-note"><b>Pembahasan</b>{q.pembahasan}</div> : <div className="lq-note"><b>Pembahasan</b>Belum ada pembahasan untuk soal ini.</div>)}
+              </div>
+            ))}
+          </section>
+        )}
       </div>
+      <footer className="quiz-foot-sticky lq-foot">
+        <button type="button" className="lq-btn-o" onClick={onBack}>Selesai</button>
+        <button type="button" className="sw-btn-amber lq-btn-a" onClick={handleRetry}><I n="rotate" s={18} /> Coba lagi</button>
+      </footer>
     </div>;
   }
 
-  // ── Quiz question screen ──
+  // ── Layar soal (mockup SiswaLatihan) ──
   const soal = soalList[idx];
   const isCorrect = answered && selected === soal.jawaban;
-  const isWrong = answered && selected !== soal.jawaban;
 
-  return <div>
-    <div className="topbar">
-      <button className="topbar-back" onClick={onBack}><I n="chevL" s={18} /></button>
-      <div className="topbar-title" style={{ fontSize: 13 }}>{judul || bab}</div>
-      <div style={{ fontSize: 12, color: "var(--ink-3)", fontFamily: "var(--mono)", width: 50, textAlign: "right" }}>{idx + 1}/{total}</div>
+  return <div className="sw lq">
+    {kepala("LATIHAN · TIDAK MASUK NILAI", judul || bab, <span className="lq-hit">{idx + 1}/{total}</span>, onBack, "x")}
+    <div className="lq-prog" aria-hidden="true">
+      {soalList.map((_, i) => <i key={i} className={i < idx || (i === idx && answered) ? (results[i] ? "ok" : "no") : i === idx ? "kini" : ""} />)}
     </div>
-    {/* Progress dots */}
-    <div style={{ display: "flex", gap: 3, padding: "8px 16px" }}>
-      {soalList.map((_, i) => (
-        <div key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i < idx ? (results[i] ? "var(--accent-mid)" : "var(--warn-bar)") : i === idx ? "var(--accent)" : "var(--line)", transition: "background .2s" }} />
-      ))}
-    </div>
-    <div style={{ padding: "12px 16px 24px" }}>
-      {/* Question */}
-      {soal.tabel && <TabelSoal tabel={soal.tabel} />}
-      {soal.gambar && <button type="button" onClick={() => setZoom(soal.gambar)} style={{ all: "unset", display: "block", cursor: "zoom-in", marginBottom: 12 }} aria-label="Perbesar gambar">
-        <img src={soal.gambar} alt="" style={{ maxWidth: "100%", borderRadius: 8, border: "1px solid var(--line)", display: "block" }} />
-        <span style={{ fontSize: 11.5, color: "var(--ink-3)", display: "inline-flex", alignItems: "center", gap: 4, marginTop: 4 }}><I n="maximize" s={12} /> Ketuk gambar untuk memperbesar</span>
-      </button>}
+    <div className="lq-main">
+      <section className="lq-kartu">
+        <span className="lq-ey2">SOAL {idx + 1}</span>
+        {soal.tabel && <TabelSoal tabel={soal.tabel} />}
+        {soal.gambar && <button type="button" className="lq-gbr" onClick={() => setZoom(soal.gambar)} aria-label="Perbesar gambar">
+          <img src={soal.gambar} alt="" />
+          <span><I n="maximize" s={12} /> Ketuk gambar untuk memperbesar</span>
+        </button>}
+        <p className="lq-tanya">{soal.pertanyaan}</p>
+      </section>
       {zoom && <div className="ps-zoom" role="dialog" aria-label="Gambar diperbesar"><button type="button" className="ui-btn sm" onClick={() => setZoom(null)}><I n="x" s={14} /> Tutup</button><p>Geser ke kanan/kiri untuk membaca skala</p><img src={zoom} alt="" /></div>}
-      <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.55, marginBottom: 16, color: "var(--ink)" }}>{soal.pertanyaan}</div>
-      {/* Options */}
       {(soal.opsi || []).map((o, i) => {
-        let cls = "quiz-opt";
-        if (answered) {
-          if (i === soal.jawaban) cls += " correct";
-          else if (i === selected && i !== soal.jawaban) cls += " wrong";
-        } else if (selected === i) {
-          cls += " selected";
-        }
-        return <button key={i} className={cls} onClick={() => handleSelect(i)} style={{ cursor: answered ? "default" : "pointer" }}>
-          <div className="quiz-letter">{String.fromCharCode(65 + i)}</div>
-          <span style={{ flex: 1 }}>{o}</span>
-          {answered && i === soal.jawaban && <I n="check" s={16} style={{ color: "var(--good)", flexShrink: 0 }} />}
-          {answered && i === selected && i !== soal.jawaban && <I n="x" s={16} style={{ color: "var(--warn)", flexShrink: 0 }} />}
+        const key = answered && i === soal.jawaban, no = answered && i === selected && i !== soal.jawaban;
+        return <button key={i} type="button" className={`lq-opt${key ? " key" : no ? " no" : answered ? " redup" : ""}`} onClick={() => handleSelect(i)} disabled={answered}>
+          <span className="l">{H(i)}</span>
+          <span className="t">{o}</span>
+          {key && <span className="tag ok"><I n="check" s={14} /> Benar</span>}
+          {no && <span className="tag no"><I n="x" s={14} /> Jawabanmu</span>}
         </button>;
       })}
-      {/* Feedback */}
-      {answered && <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: isCorrect ? "var(--accent-tint)" : "var(--warn-bg)" }}>
-        <div style={{ fontSize: 13.5, fontWeight: 700, color: isCorrect ? "var(--accent)" : "var(--warn)", marginBottom: soal.pembahasan ? 6 : 0 }}>
-          {isCorrect ? "Benar" : `Belum tepat. Jawabannya ${String.fromCharCode(65 + soal.jawaban)}.`}
-        </div>
-        {soal.pembahasan && soal.pembahasan.trim() && <div style={{ fontSize: 13, lineHeight: 1.5, color: "var(--ink-1)", whiteSpace: "pre-wrap" }}>{soal.pembahasan}</div>}
-      </div>}
-      {/* Next button */}
-      {answered && <div style={{ marginTop: 16, display: "flex", justifyContent: "flex-end" }}>
-        <button className="btn btn-primary" onClick={handleNext}>
-          {idx < total - 1 ? <>Selanjutnya <I n="chevR" s={14} /></> : <>Lihat Hasil <I n="chevR" s={14} /></>}
-        </button>
+      {answered && <div className={`lq-note${isCorrect ? " ok" : ""}`} role="status">
+        <b>{isCorrect ? "Benar!" : `Belum tepat, jawabannya ${H(soal.jawaban)}`}</b>
+        {soal.pembahasan && soal.pembahasan.trim() && <span>{soal.pembahasan}</span>}
       </div>}
     </div>
+    <footer className="quiz-foot-sticky lq-foot">
+      <button type="button" className="sw-btn-amber lq-btn-a full" disabled={!answered} onClick={handleNext}>
+        {!answered ? "Pilih jawaban dulu" : idx < total - 1 ? <>Soal berikutnya <I n="chevR" s={16} /></> : <>Lihat hasil <I n="chevR" s={16} /></>}
+      </button>
+    </footer>
   </div>;
 }
 
@@ -668,9 +745,10 @@ export function LatihanMandiri({ user, store, navigate, PersiapanSlot = null }) 
   // Early returns for sub-views (after all hooks)
   if (quizBab) return <LatihanQuiz bab={quizBab.bab} mapel={quizBab.mapel} soalPool={quizBab.soal} store={store} onBack={() => setQuizBab(null)} />;
   if (viewMateri) {
-    if (viewMateri.tipe === "youtube") return <YoutubeMateriViewer materi={viewMateri} store={store} user={user} onBack={() => setViewMateri(null)} />;
-    if (viewMateri.tipe === "web") return <WebMateriViewer materi={viewMateri} store={store} user={user} onBack={() => setViewMateri(null)} />;
-    return <MateriViewer materi={viewMateri} store={store} user={user} onBack={() => setViewMateri(null)} />;
+    const lainnya = materiList.filter(m => m.mapel === viewMateri.mapel && m.bab === viewMateri.bab);
+    if (viewMateri.tipe === "youtube") return <YoutubeMateriViewer key={viewMateri.id} materi={viewMateri} store={store} user={user} onBack={() => setViewMateri(null)} lainnya={lainnya} onBuka={setViewMateri} />;
+    if (viewMateri.tipe === "web") return <WebMateriViewer key={viewMateri.id} materi={viewMateri} store={store} user={user} onBack={() => setViewMateri(null)} />;
+    return <MateriViewer key={viewMateri.id} materi={viewMateri} store={store} user={user} onBack={() => setViewMateri(null)} lainnya={lainnya} onBuka={setViewMateri} />;
   }
 
   // Group materi by mapel → bab (for Materi tab)

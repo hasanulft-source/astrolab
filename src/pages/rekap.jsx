@@ -312,14 +312,17 @@ function pasang(akar, data, cb) {
   // input
   const onDown = e => { if (e.target.closest("button")) return; tekan = performance.now(); tahan = true; const k = K[idx]; if (k.gelar && !terbuka) { mengisi = true; isi.querySelector("[data-peti]")?.classList.add("mengisi"); } };
   const lepas = () => { tahan = false; if (mengisi) { mengisi = false; isi.querySelector("[data-peti]")?.classList.remove("mengisi"); } };
+  // Tombol dijalankan di event "click", bukan pointerup: kalau overlay ditutup saat pointerup,
+  // click susulan dari browser (terutama iOS) jatuh ke elemen di belakangnya, misalnya tombol Keluar di header.
+  const onClick = e => {
+    const tombol = e.target.closest("button"); if (!tombol) return;
+    e.preventDefault(); e.stopPropagation();
+    if (tombol.hasAttribute("data-tutup")) cb.tutup();
+    else if (tombol.hasAttribute("data-selesai")) cb.selesai();
+    else if (tombol.hasAttribute("data-simpan")) { tombol.disabled = true; tombol.textContent = "Menyiapkan…"; simpanKartu(data).then(m => { tombol.textContent = m; tombol.disabled = false; }).catch(() => { tombol.textContent = "Gagal, coba lagi"; tombol.disabled = false; }); }
+  };
   const onUp = e => {
-    const tombol = e.target.closest("button");
-    if (tombol) {
-      if (tombol.hasAttribute("data-tutup")) cb.tutup();
-      else if (tombol.hasAttribute("data-selesai")) cb.selesai();
-      else if (tombol.hasAttribute("data-simpan")) { tombol.disabled = true; tombol.textContent = "Menyiapkan…"; simpanKartu(data).then(m => { tombol.textContent = m; tombol.disabled = false; }).catch(() => { tombol.textContent = "Gagal, coba lagi"; tombol.disabled = false; }); }
-      return;
-    }
+    if (e.target.closest("button")) return;
     const k = K[idx], lama = performance.now() - tekan; lepas();
     if (k.gelar && !terbuka) return; if (lama > 350) return;
     if (k.pemain && e.target.closest("[data-pemain]")) return;
@@ -334,7 +337,7 @@ function pasang(akar, data, cb) {
     if (e.target.closest?.("button") && (e.key === "Enter" || e.key === " ")) return;
     if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); ke(idx + 1); } else if (e.key === "ArrowLeft") ke(idx - 1);
   };
-  akar.addEventListener("pointerdown", onDown); akar.addEventListener("pointerup", onUp);
+  akar.addEventListener("pointerdown", onDown); akar.addEventListener("pointerup", onUp); akar.addEventListener("click", onClick);
   akar.addEventListener("pointerleave", lepas); akar.addEventListener("pointercancel", lepas);
   window.addEventListener("keydown", onKey);
   ke(0); requestAnimationFrame(frame);
@@ -387,13 +390,12 @@ export function RiwayatRekap({ daftar, onBuka }) {
   if (!daftar?.length) return null;
   return (
     <section className="rp-riwayat" aria-label="Riwayat rekap semester">
-      <div className="rp-riwayat-head"><b>Rekap Semester</b><span>{daftar.length} season</span></div>
+      <div className="rp-riwayat-head"><h2>Rekap Semester</h2><span>{daftar.length} season</span></div>
       {daftar.map(r => (
         <button key={r.kunci} type="button" className="rp-riwayat-row" onClick={() => onBuka(r.kunci)}>
           <span className="rp-riwayat-ikon" dangerouslySetInnerHTML={{ __html: logo(20) }} />
-          <span className="rp-riwayat-teks"><b>{r.periode}</b><small>{r.gelar ? `Gelar: ${r.gelar}` : "Rekap perjalananmu"}</small></span>
-          {!r.dilihatAt && <span className="rp-baru">Baru</span>}
-          <span className="rp-putar">Putar</span>
+          <span className="rp-riwayat-teks"><b>{r.periode}{!r.dilihatAt && <span className="rp-baru">Baru</span>}</b><small>{r.gelar ? <>Gelar <i>{r.gelar}</i></> : "Rekap perjalananmu"}</small></span>
+          <span className="rp-putar"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4a.6.6 0 0 0 .9.5l7-4.2a.6.6 0 0 0 0-1L3.9 1.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>Putar</span>
         </button>
       ))}
     </section>
