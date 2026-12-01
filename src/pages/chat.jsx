@@ -507,6 +507,21 @@ function ChatThread({ user, contact, store, onBack, navigate }) {
             );
           }
 
+          // Pengingat Persiapan SAS dari guru: teks biasa + tombol langsung ke paketnya (untuk siswa)
+          if (m.type === "persiapan-ingat") {
+            return (
+              <Fragment key={m.key || i}>{pemisah}<div style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start", width: "100%" }}>
+                {showName && <div className="msg-name" style={{ marginLeft: 4 }}>{sender?.namaDisplay || getFirstName(sender?.nama || "")}</div>}
+                <div className="ct2-ingat">
+                  <span className="ey">Persiapan SAS{m.meta?.mapel ? ` ${m.meta.mapel}` : ""}</span>
+                  <p>{m.text}</p>
+                  {user.role !== "guru" && navigate && <button type="button" onClick={() => navigate("persiapan", { paketId: m.meta?.paketId, mapel: m.meta?.mapel })}>Buka Persiapan SAS</button>}
+                  <div className="msg-time">{fmtTime(m.ts)}</div>
+                </div>
+              </div></Fragment>
+            );
+          }
+
           // Kartu kehadiran Mission Mode
           if (m.type === "mission-attendance") {
             return (
@@ -684,6 +699,7 @@ export function ChatScreen({ user, store, params = {}, navigate }) {
       ? (last.type === "akses-request" ? "Permintaan akses tugas"
         : last.type === "akses-response" ? (last.meta?.status === "approved" ? "Akses diizinkan" : "Akses ditolak")
         : last.type === "mission-attendance" ? "Konfirmasi kehadiran"
+        : last.type === "persiapan-ingat" ? "Pengingat Persiapan SAS"
         : last.type === "image" ? "Foto"
         : last.text)
       : null;

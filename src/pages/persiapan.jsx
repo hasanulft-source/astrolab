@@ -30,6 +30,23 @@ export function paketUntuk(store, jenjang, mapel = null) {
   }).filter(Boolean);
 }
 
+// Guru: semua paket yang tanggalnya diisi, tanpa batas waktu tampil (untuk panel progres di Profil guru).
+export function paketSemua(store) {
+  const cfg = store?.getPersiapan ? store.getPersiapan() : {};
+  const hasil = [];
+  for (const [m, js] of [["IPA", ["VII", "VIII"]], ["Informatika", ["VII"]]]) {
+    const c = cfg[m] || {};
+    if (!c.tanggal) continue;
+    for (const j of js) {
+      const st = PAKET_PERSIAPAN.find(x => x.mapel === m && x.jenjang === j && Math.abs(Date.parse(x.tgl) - Date.parse(c.tanggal)) <= 30 * HARI);
+      const sim = c.simulasi && c.simulasi[j] ? Object.values(c.simulasi[j]).filter(q => q && q.pertanyaan) : [];
+      if (!st && !sim.length) continue;
+      hasil.push({ id: st ? st.id : `sas-${c.tanggal}-${m}-${j}`.toLowerCase(), mapel: m, jenjang: j, tgl: c.tanggal, tanggal: fmtTgl(c.tanggal), sub: st ? st.sub : [], simulasi: sim });
+    }
+  }
+  return hasil;
+}
+
 function hMinus(p) {
   const hariIni = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); // tanggal WIB
   const d = Math.round((Date.parse(p.tgl) - Date.parse(hariIni)) / HARI);
