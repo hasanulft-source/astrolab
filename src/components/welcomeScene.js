@@ -454,8 +454,7 @@ export async function createWelcomeScene({ canvas, pane, ui, lowPower = false })
   monitor(58.3, 0.78, 29.7, Math.PI, null, 1.0, 0.6);
   box(0.9, 0.05, 0.4, COL.dark, 57.3, 0.78, 30.1, { rad: 0.02 });
   chair(58, 28.6, 0);
-  const teacher = person({ shirt: 0x5D9C9F, pants: COL.dark, skin: COL.skin[1], sleeve: 0x5D9C9F });
-  sitAt(teacher, 58, 28.75, 0); teacher.armL.rotation.x = teacher.armR.rotation.x = -1.1;
+  // Guru manusia dihapus: di film ini Bot yang menjadi guru, kursinya dibiarkan kosong.
   screen(3.6, 2.03, T.rekap, 60.2, 1.7, 21.22);
   box(0.5, 2.0, 4.2, COL.wood, 49.45, 0, 28, { rad: 0.04 });
   for (let i = 0; i < 12; i++) box(0.36, 0.5, 0.16, [COL.cap, COL.deep, COL.soft, COL.white][i % 4], 49.85, 0.15 + Math.floor(i / 6) * 0.95, 26.3 + (i % 6) * 0.36 + Math.floor(i / 6) * 0.1, { rad: 0.02 });
