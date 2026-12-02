@@ -1323,3 +1323,39 @@ body .rp-putar{display:inline-flex;align-items:center;gap:6px;height:36px;box-si
 .ct2-ingat p{margin:4px 0 8px;font-size:13.5px;line-height:1.5;color:var(--ink)}
 .ct2-ingat button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:40px;border-radius:12px;background:var(--amber-btn);color:var(--amber-ink);font-weight:800;border-bottom:3px solid var(--amber-edge);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
 .pp-terkirim.lewat{color:var(--ink-2) !important;font-weight:600}
+
+/* ══ Ajakan pasang PWA (mockup SiswaPasang*) ══ */
+.ps3-kartu{background:var(--surface);border-radius:20px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 2px rgba(6,47,54,.05);margin-bottom:12px}
+.ps3-ic{width:46px;height:46px;border-radius:14px;background:#0a525c;display:grid;place-items:center;flex:none}
+.ps3-ic.besar{width:58px;height:58px;border-radius:17px}
+.ps3-teks{flex:1;min-width:0}
+.ps3-teks strong{display:block;font-size:15px}
+.ps3-teks span{font-size:12.5px;color:var(--ink-2)}
+.ps3-btn{all:unset;box-sizing:border-box;cursor:pointer;height:40px;padding:0 16px;border-radius:12px;background:var(--amber-btn);color:var(--amber-ink);font-weight:800;border-bottom:3px solid var(--amber-edge);display:inline-flex;align-items:center}
+.ps3-x{all:unset;box-sizing:border-box;cursor:pointer;width:32px;height:32px;border-radius:10px;background:#f3f7f8;color:var(--ink-2);display:grid;place-items:center;flex:none}
+.ps3-btn:focus-visible,.ps3-x:focus-visible,.ps3-besar:focus-visible,.ps3-nanti:focus-visible{outline:2px solid var(--accent-mid);outline-offset:2px}
+.ps3-dim{position:fixed;inset:0;z-index:300;background:rgba(6,47,54,.45);display:flex;align-items:flex-end;justify-content:center}
+.ps3-lembar{position:relative;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;box-sizing:border-box;background:#fff;border-radius:26px 26px 0 0;padding:10px 20px calc(28px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;animation:ps3-naik .22s ease-out}
+@keyframes ps3-naik{from{transform:translateY(24px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.ps3-lembar{animation:none}}
+.ps3-grab{width:42px;height:5px;border-radius:9px;background:#dbe7e9;align-self:center}
+.ps3-app{display:flex;align-items:center;gap:14px}
+.ps3-app strong{display:block;font-size:18px;letter-spacing:-.02em}
+.ps3-app span{font-size:12.5px;color:var(--ink-2)}
+.ps3-app span.mono{font-family:var(--mono);font-size:12px}
+.ps3-untung{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.ps3-untung li{display:flex;gap:10px;align-items:center;font-size:14px}
+.ps3-untung i{width:30px;height:30px;border-radius:10px;background:#e3f1f3;color:#0a525c;display:grid;place-items:center;flex:none}
+.ps3-besar{all:unset;box-sizing:border-box;cursor:pointer;height:52px;border-radius:15px;background:var(--amber-btn);color:var(--amber-ink);font-weight:800;font-size:16px;border-bottom:4px solid var(--amber-edge);display:flex;align-items:center;justify-content:center}
+.ps3-besar.petrol{background:#0a525c;color:#fff;border-bottom-color:#062f36}
+.ps3-catat{font-size:12.5px;color:var(--ink-2);background:#f6f9fa;border-radius:12px;padding:10px 12px;line-height:1.5}
+.ps3-catat.utama{font-size:14px;color:var(--ink);background:#e3f1f3}
+.ps3-nanti{all:unset;cursor:pointer;height:44px;color:var(--ink-2);font-weight:700;text-align:center}
+.ps3-step{display:flex;gap:12px;align-items:flex-start}
+.ps3-step > b{width:30px;height:30px;border-radius:10px;background:#0a525c;color:#fff;display:grid;place-items:center;flex:none;font-size:14px}
+.ps3-step > div{flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.ps3-step strong{font-size:15px}
+.ps3-step span{font-size:13px;color:var(--ink-2)}
+.ps3-step .ps3-kunci{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:9px;background:#f3f7f8;font-weight:700;font-size:13px;margin-top:6px;color:var(--ink)}
+.ps3-step .ps3-kunci svg{color:#0a7aff}
+.ps3-panah{align-self:center;color:#fbbf24;margin-top:-6px}

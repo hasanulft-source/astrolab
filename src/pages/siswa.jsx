@@ -11,6 +11,7 @@ import { LevelBadge, LevelCard, BadgeChip, BadgeIcon, TierIcon, getLevel, getLev
 import { KKTP, Page, TopBar, PageHeader, Card, Tabs, StatusChip, ActionCallout, ScoreBar, Button, Items, Item, Facts, Meter, TabelSoal } from "../components/ui";
 import { Medal, LevelStrip, StreakValue, Orbit } from "../components/seru";
 import { SandboxReview } from "../components/sandbox";
+import { KartuPasang } from "../components/pasang";
 import "../styles/siswa.css";
 
 // ─── Aturan bersama (murni) ───
@@ -174,6 +175,7 @@ export function BerandaSiswa({ user, store, navigate, MissionModal }) {
 
   return (
     <div className="sw sw-beranda">
+      <KartuPasang />
       {/* Pita petrol + angkasa (animasi mati dengan prefers-reduced-motion) */}
       <section className="sw-band" aria-label="Status kamu">
         <Angkasa />
