@@ -62,10 +62,11 @@ function urlBase64ToUint8Array(base64String) {
 async function callPush(action, payload) {
   try {
     const serverUrl = import.meta.env?.VITE_SERVER_URL || "https://astrolab-push-server.vercel.app";
-    const secret = import.meta.env?.VITE_SERVER_SECRET || "";
+    // Identitas pengirim = Firebase ID token pengguna yang login (bukan secret di dalam bundle)
+    const token = auth.currentUser ? await auth.currentUser.getIdToken() : "";
     const res = await fetch(`${serverUrl}/api/push`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(secret ? { Authorization: `Bearer ${secret}` } : {}) },
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ action, payload }),
     });
     return await res.json();
@@ -1518,7 +1519,7 @@ function useStore() {
     const accRef = ref(db, "accounts");
     const u8 = onValue(accRef, snap => {
       const data = snap.val();
-      // Strip password/sensitive fields — accounts sekarang readable oleh semua auth user
+      // Jaga-jaga: buang field password kalau masih ada di data lama (server tidak lagi menyimpannya)
       const list = data ? Object.entries(data).map(([id, v]) => {
         const { password, ...safe } = v;
         return { ...safe, id };
@@ -1548,14 +1549,16 @@ function useStore() {
 
   // Generate ID otomatis: akronim 3 huruf + counter global 9XX
   const SERVER_URL = import.meta.env?.VITE_SERVER_URL || "https://astrolab-push-server.vercel.app";
-  const SERVER_SECRET = import.meta.env?.VITE_SERVER_SECRET || "";
 
+  // Server memverifikasi Firebase ID token guru; tidak ada secret yang ikut ter-bundle ke browser.
   async function callServer(action, payload) {
+    if (!auth.currentUser) throw new Error("Sesi login habis. Masuk ulang dulu.");
+    const token = await auth.currentUser.getIdToken();
     const res = await fetch(`${SERVER_URL}/api/create-user`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${SERVER_SECRET}`,
+        "Authorization": `Bearer ${token}`,
       },
       body: JSON.stringify({ action, payload }),
     });
@@ -1977,6 +1980,10 @@ function useStore() {
     const terbaik = Math.max(benar, lama && lama.total === total ? lama.terbaik || 0 : 0);
     await set(ref(db, `latihanProgress/${currentUser.id}/${latihanBabKey(mapel, bab)}__skor`), { benar, total, terbaik, t: Date.now() });
   };
+  // Guru: progres latihan semua siswa sekaligus (rules hanya mengizinkan baca per siswa, jadi dibaca satu per satu).
+  const getProgresLatihanSemua = async (ids) => Object.fromEntries(await Promise.all(ids.map(async id => {
+    try { return [id, (await get(ref(db, `latihanProgress/${id}`))).val() || {}]; } catch { return [id, {}]; }
+  })));
   const resetLatihanProgress = async (mapel, bab) => {
     if (!currentUser?.id) return;
     await remove(ref(db, `latihanProgress/${currentUser.id}/${latihanBabKey(mapel, bab)}`));
@@ -2121,7 +2128,7 @@ function useStore() {
   // ─── MODE UJIAN (utils/ujian-store.js) ───
   const ujianStore = useUjianStore({ db, ref, onValue, update, push, serverTimestamp }, currentUser, { callPush, guruId: () => fbGuru?.id || "fata" });
 
-  return { ...ujianStore, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
+  return { ...ujianStore, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
 }
 
 // ─── LOGIN ───

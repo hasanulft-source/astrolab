@@ -11,6 +11,7 @@ import { deadlineEnd, Angkasa } from "./siswa";
 import { uid, fmtLastSeen, withTimeout, getPeriodeAktif, getPeriodeOptions } from "../utils/helpers";
 import { Confirm, Avatar, MapelIcon } from "../components/visual";
 import { getLevel, TierIcon, BadgeIcon, AUTO_BADGES, MANUAL_BADGES } from "../components/gamification";
+import { ProgresPersiapanGuru } from "./persiapan-guru";
 import "../styles/guru.css";
 
 export const KKTP = 70;
@@ -2017,6 +2018,8 @@ export function ProfilGuruV2({ user, store, navigate, ResetModal }) {
           <h1>Profil & semester</h1>
         </div>
       </div>
+
+      {store.getPersiapan && <ProgresPersiapanGuru store={store} user={user} />}
 
       <div className="gr-cols">
         <div className="gr-main">
