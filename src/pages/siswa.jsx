@@ -8,7 +8,7 @@ import { fmtDl, getFirstName } from "../utils/helpers";
 import { I } from "../components/icons";
 import { MapelIcon, UserAvatar, ConfettiRain } from "../components/visual";
 import { LevelBadge, LevelCard, BadgeChip, BadgeIcon, TierIcon, getLevel, getLevelProgress, LEVELS, ALL_BADGES } from "../components/gamification";
-import { KKTP, Page, Layar, TopBar, PageHeader, Card, Tabs, StatusChip, ActionCallout, ScoreBar, Button, Items, Item, Facts, Meter, TabelSoal } from "../components/ui";
+import { KKTP, Page, TopBar, PageHeader, Card, Tabs, StatusChip, ActionCallout, ScoreBar, Button, Items, Item, Facts, Meter, TabelSoal } from "../components/ui";
 import { Medal, LevelStrip, StreakValue, Orbit } from "../components/seru";
 import { SandboxReview } from "../components/sandbox";
 import { KartuPasang } from "../components/pasang";
@@ -173,113 +173,125 @@ export function BerandaSiswa({ user, store, navigate, MissionModal }) {
   const terdekat = perlu[0];
   const nBadge = (store.getBadges ? store.getBadges(user.id) : []).length;
 
-  const gerak = store.getRankMovement ? store.getRankMovement(user.jenjang, user.id) : null;
-  const hariIni = new Date(now).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short" });
-  const [kartuKe, setKartuKe] = useState(0);
-  const geser = useRef(null);
-  const onGeser = () => { const el = geser.current; if (!el || !el.firstChild) return; setKartuKe(Math.round(el.scrollLeft / (el.firstChild.offsetWidth + 10))); };
-  const kerjakan = () => (terdekat ? navigate("tugas-detail", { tugasId: terdekat.id }) : navigate("tugas"));
-
-  const hero = (<>
-    <span className="v3-moon" aria-hidden="true" />
-    <div className="v3-greet"><small>{hariIni}</small><h1>{greeting === "Pagi" ? "Selamat pagi" : `Selamat ${greeting.toLowerCase()}`}, {nama}<i>.</i></h1></div>
-    <p className="v3-line">
-      {perlu.length > 0
-        ? <>{perlu.length} tugas menunggu.{terdekat && terdekat.deadline ? <> Tenggat terdekat {tenggat(store.getSusulan(terdekat.id, user.id)?.deadlineBaru || terdekat.deadline, now).label}.</> : null}</>
-        : "Tidak ada tugas yang menunggu."}
-    </p>
-    <span className="v3-lbl">{season > 1 ? `Poin Season ${season}` : "Poin season ini"} · {user.kelas || `Kelas ${user.jenjang}`}</span>
-    <div className="v3-row">
-      <span className="v3-big">{poin.toLocaleString("id-ID")}</span>
-      {myRank && <button type="button" className="v3-chip g" onClick={() => navigate("leaderboard")}>#{myRank.rank} dari {lb.length}</button>}
-    </div>
-    {gerak > 0 && <span className="v3-naik"><I n="trending" s={13} /><b>naik {gerak} peringkat</b> sejak pekan lalu</span>}
-    <div className="v3-cta">
-      <button type="button" className="v3-b pa" onClick={kerjakan}><I n="play" s={14} />{terdekat ? "Kerjakan tugas" : "Lihat tugas"}</button>
-      <button type="button" className="v3-b g" onClick={() => navigate("latihan-mandiri")}><I n="layers" s={16} />Latihan</button>
-      <button type="button" className="v3-b rd g" aria-label="Ranking kelas" onClick={() => navigate("leaderboard")}><I n="trophy" s={18} /></button>
-    </div>
-    <div className="v3-swipe" ref={geser} onScroll={onGeser}>
-      <div className="v3-kg g sh">
-        <span className="v3-k"><span>LV {lv.id} · {lv.name.toUpperCase()}</span><span className="mono">{prog.next ? `${prog.needed.toLocaleString("id-ID")} EXP lagi` : "Level tertinggi"}</span></span>
-        <span className="v3-v">{xp.toLocaleString("id-ID")} EXP</span>
-        <div className="v3-prog" role="progressbar" aria-label="Progres EXP" aria-valuenow={prog.next ? prog.pct : 100} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${prog.next ? prog.pct : 100}%` }} /></div>
-        <span className="v3-n">{prog.next ? `Level berikutnya: ${prog.next.name}` : "Kamu di level tertinggi"}</span>
-      </div>
-      <button type="button" className="v3-kg g sh" onClick={() => navigate("profil")}>
-        <span className="v3-k"><span>API KRISTAL</span><I n="chevR" s={14} /></span>
-        <span className="v3-v v3-api"><ApiKristal s={22} />{stats.streak || 0}</span>
-        <span className="v3-n">tugas tepat waktu beruntun. Kumpulkan sebelum tenggat agar tetap menyala.</span>
-      </button>
-      <button type="button" className="v3-kg g sh" onClick={() => navigate("profil")}>
-        <span className="v3-k"><span>KOLEKSI BADGE</span><I n="chevR" s={14} /></span>
-        <span className="v3-v">{nBadge}/{ALL_BADGES.length}</span>
-        <div className="v3-prog"><i style={{ width: `${Math.round(nBadge / Math.max(1, ALL_BADGES.length) * 100)}%` }} /></div>
-        <span className="v3-n">{nBadge > 0 ? `${nBadge} badge terkumpul` : "Belum ada badge"}</span>
-      </button>
-    </div>
-    <div className="v3-dots" aria-hidden="true">{[0, 1, 2].map(i => <i key={i} className={kartuKe === i ? "on" : ""} />)}</div>
-  </>);
-
   return (
-    <Layar cls="sw sw-beranda" size="wide" hero={hero}>
+    <div className="sw sw-beranda">
       <KartuPasang />
-      <div className="v3-home">
-        <section className="v3-sec" aria-labelledby="sw-tugas-j">
-          <div className="v3-sec-h"><h2 id="sw-tugas-j">Tugas aktif</h2><button type="button" className="ui-link" onClick={() => navigate("tugas")}>Lihat semua <I n="chevR" s={12} /></button></div>
-          {perlu.length > 0 ? (
-            <Items>{perlu.slice(0, LIMIT).map(t => <TugasItem key={t.id} t={t} user={user} store={store} now={now} navigate={navigate} showMapel />)}</Items>
-          ) : (
-            <p className="ui-text">{allTugas.length === 0 ? "Belum ada tugas aktif dari guru." : tugasLewat.length ? "Tidak ada tugas yang masih terbuka." : "Semua tugas sudah kamu kerjakan. Cek posisimu di ranking kelas."}</p>
-          )}
-          {perlu.length > LIMIT && <button type="button" className="ui-link" onClick={() => navigate("tugas")}>{perlu.length - LIMIT} tugas lainnya <I n="chevR" s={12} /></button>}
-        </section>
-
-        <div className="v3-side">
-          {store.isMissionActive(user.jenjang) && (
-            <button type="button" className="sw-mission" onClick={() => setShowMission(true)}>
-              <span className="sw-mission-ic"><I n="rocket" s={20} /></span>
-              <span><b>Mission Mode aktif</b><small>Ketuk untuk membuka misi hari ini</small></span>
-              <I n="chevR" s={16} />
-            </button>
-          )}
-
-          {tugasLewat.length > 0 && (
-            <button type="button" className="v3-susul" onClick={() => { _bukaArsip = tugasLewat.some(t => t.mapel === "IPA") ? "IPA" : tugasLewat[0].mapel; navigate("tugas"); }}>
-              <span className="v3-susul-ic"><I n="clock" s={17} /></span>
-              <span><strong>{tugasLewat.length} tugas lewat tenggat</strong><small>Dihitung 0 · ketuk untuk minta akses susulan</small></span>
-              <I n="chevR" s={16} />
-            </button>
-          )}
-
-          {akanDatang.length > 0 && (
-            <Card label="Akan dibuka" aside={`${akanDatang.length} tugas`}>
-              <Items>{akanDatang.slice(0, 2).map(t => <JadwalItem key={t.id} t={t} now={now} />)}</Items>
-            </Card>
-          )}
-
-          <Card label={`Top 3 kelas ${user.jenjang}`} aside={<button type="button" className="ui-link" onClick={() => navigate("leaderboard")}>Ranking <I n="chevR" s={12} /></button>}>
-            {lb.length === 0 ? <p className="ui-text">Belum ada ranking. Kerjakan tugas untuk mulai mengumpulkan poin.</p> : (
-              <div className="sw-top">
-                {lb.slice(0, 3).map(s => (
-                  <div key={s.id} className={`sw-top-row${s.id === user.id ? " me" : ""}`}>
-                    <Medal rank={s.rank} />
-                    <UserAvatar userId={s.id} name={s.nama} size="sm" store={store} />
-                    <span className="sw-top-name"><b>{s.nama}{s.id === user.id && <em> · kamu</em>}</b><LevelBadge poin={(s.xpBawaan || 0) + (s.poin || 0)} size="xs" showName={false} /></span>
-                    <span className="sw-top-pts">{(s.poin || 0).toLocaleString("id-ID")}</span>
-                  </div>
-                ))}
+      {/* Pita petrol + angkasa (animasi mati dengan prefers-reduced-motion) */}
+      <section className="sw-band" aria-label="Status kamu">
+        <Angkasa />
+        <div className="sw-band-in">
+          <span className="sw-band-date">{tanggal}</span>
+          <h1>{greeting}, {nama}!</h1>
+          <p className="sw-band-sum">
+            {perlu.length > 0
+              ? <><b>{perlu.length} tugas menunggu.</b> {terdekat && terdekat.deadline ? <>Tenggat terdekat {tenggat(store.getSusulan(terdekat.id, user.id)?.deadlineBaru || terdekat.deadline, now).label}.</> : null}</>
+              : <b>Tidak ada tugas yang menunggu.</b>}
+          </p>
+          <div className="sw-lv">
+            <div className="sw-lv-top">
+              <span className="sw-lv-ic"><TierIcon tierId={lv.tierId} size={34} color={lv.color} /></span>
+              <div className="sw-lv-main">
+                <div className="sw-lv-row"><b>{lv.name}</b><span>LV {lv.id} / {LEVELS.length}</span></div>
+                <div className="sw-xp" role="progressbar" aria-label="Progres EXP" aria-valuenow={prog.next ? prog.pct : 100} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${prog.next ? prog.pct : 100}%` }} /></div>
               </div>
-            )}
-          </Card>
+            </div>
+            <div className="sw-lv-foot">
+              <span>{xp.toLocaleString("id-ID")}{prog.next ? ` / ${prog.next.min.toLocaleString("id-ID")}` : ""} EXP</span>
+              <span>{prog.next ? `${prog.needed.toLocaleString("id-ID")} lagi ke ${prog.next.name}` : "Level tertinggi"}</span>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
+
+      <Page size="wide">
+        <div className="sw-home">
+          <div className="sw-b">
+            <section className="sw-kartu sw-tugas" aria-labelledby="sw-tugas-j">
+              <div className="sw-kartu-head"><h2 id="sw-tugas-j">Tugas</h2><button type="button" className="ui-link" onClick={() => navigate("tugas")}>Semua <I n="chevR" s={12} /></button></div>
+              {perlu.length > 0 ? (
+                <Items>{perlu.slice(0, LIMIT).map(t => <TugasItem key={t.id} t={t} user={user} store={store} now={now} navigate={navigate} showMapel />)}</Items>
+              ) : (
+                <p className="ui-text">{allTugas.length === 0 ? "Belum ada tugas aktif dari guru." : tugasLewat.length ? "Tidak ada tugas yang masih terbuka." : "Semua tugas sudah kamu kerjakan. Cek posisimu di ranking kelas."}</p>
+              )}
+              {perlu.length > LIMIT && <button type="button" className="ui-link" onClick={() => navigate("tugas")}>{perlu.length - LIMIT} tugas lainnya <I n="chevR" s={12} /></button>}
+            </section>
+
+            {store.isMissionActive(user.jenjang) && (
+              <button type="button" className="sw-mission" onClick={() => setShowMission(true)}>
+                <span className="sw-mission-ic"><I n="rocket" s={20} /></span>
+                <span><b>Mission Mode aktif</b><small>Ketuk untuk membuka misi hari ini</small></span>
+                <I n="chevR" s={16} />
+              </button>
+            )}
+
+            {tugasLewat.length > 0 && (
+              <button type="button" className="sw-overdue" onClick={() => { _bukaArsip = tugasLewat.some(t => t.mapel === "IPA") ? "IPA" : tugasLewat[0].mapel; navigate("tugas"); }}>
+                <b>{tugasLewat.length}</b>
+                <span><strong>tugas lewat tenggat</strong><small>Dihitung 0 · ketuk untuk minta akses susulan</small></span>
+                <I n="chevR" s={16} />
+              </button>
+            )}
+
+            {akanDatang.length > 0 && (
+              <Card label="Akan dibuka" aside={`${akanDatang.length} tugas`}>
+                <Items>{akanDatang.slice(0, 2).map(t => <JadwalItem key={t.id} t={t} now={now} />)}</Items>
+              </Card>
+            )}
+          </div>
+
+          <div className="sw-a">
+            <div className="sw-duo">
+              <button type="button" className="sw-tile api" onClick={() => navigate("profil")}>
+                <ApiKristal />
+                <b>{stats.streak || 0}</b>
+                <span>tugas tepat waktu beruntun</span>
+              </button>
+              <button type="button" className="sw-tile rank" onClick={() => navigate("leaderboard")}>
+                <I n="trophy" s={30} />
+                <b>{myRank ? <>#{myRank.rank}<small> / {lb.length}</small></> : "–"}</b>
+                <span>ranking kelas · {poin.toLocaleString("id-ID")} poin{season > 1 ? ` · S${season}` : ""}</span>
+              </button>
+            </div>
+
+            <section className="sw-kartu sw-mandiri">
+              <div>
+                <span className="sw-eyebrow">LATIHAN MANDIRI</span>
+                <strong>Latih soal per bab</strong>
+                <span className="sw-muted">Termasuk persiapan ujian + pembahasan</span>
+              </div>
+              <button type="button" className="sw-btn-amber" onClick={() => navigate("latihan-mandiri")}>Mulai</button>
+            </section>
+
+            <button type="button" className="sw-kartu sw-badge" onClick={() => navigate("profil")}>
+              <svg aria-hidden="true" width="40" height="44" viewBox="0 0 40 44"><path d="M20 2 37 8v14c0 10-7 17-17 20C10 39 3 32 3 22V8z" fill="var(--xp-a)" /><path d="M20 9 31 13v9c0 6-4 11-11 13-7-2-11-7-11-13v-9z" fill="#fff" opacity="0.35" /><path d="m14 22 4 4 8-9" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <span className="sw-badge-t"><span className="sw-muted">Koleksi badge</span><strong>{nBadge > 0 ? `${nBadge} badge terkumpul` : "Belum ada badge"}</strong></span>
+              <span className="sw-badge-n">{nBadge}/{ALL_BADGES.length}</span>
+            </button>
+          </div>
+
+          <div className="sw-c">
+            <Card label={`Top 3 kelas ${user.jenjang}`} aside={<button type="button" className="ui-link" onClick={() => navigate("leaderboard")}>Ranking <I n="chevR" s={12} /></button>}>
+              {lb.length === 0 ? <p className="ui-text">Belum ada ranking. Kerjakan tugas untuk mulai mengumpulkan poin.</p> : (
+                <div className="sw-top">
+                  {lb.slice(0, 3).map(s => (
+                    <div key={s.id} className={`sw-top-row${s.id === user.id ? " me" : ""}`}>
+                      <Medal rank={s.rank} />
+                      <UserAvatar userId={s.id} name={s.nama} size="sm" store={store} />
+                      <span className="sw-top-name"><b>{s.nama}{s.id === user.id && <em> · kamu</em>}</b><LevelBadge poin={(s.xpBawaan || 0) + (s.poin || 0)} size="xs" showName={false} /></span>
+                      <span className="sw-top-pts">{(s.poin || 0).toLocaleString("id-ID")}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+        </div>
+      </Page>
 
       {showMission && MissionModal && <MissionModal user={user} store={store} navigate={navigate} onClose={() => setShowMission(false)} />}
-    </Layar>
+    </div>
   );
 }
-BerandaSiswa.v3 = true;
 
 // Dekor pita: bintang berkedip, planet amber bercincin melayang, satelit mengorbit. Hanya hiasan.
 export function Angkasa() {
@@ -342,24 +354,19 @@ export function DaftarTugasSiswa({ user, store, navigate }) {
     const sub = jenis === "selesai" ? store.getSubBy(user.id, t.id) : null;
     const tg = tenggat(t.deadline, now);
     const sus = jenis === "susulan" ? store.getSusulan(t.id, user.id) : null;
-    // Urgensi (mockup v2): sisa < 2 hari = mendesak (bingkai + chip amber), ≤ 3 hari = dekat, sisanya netral
-    const sisaMs = t.deadline ? deadlineEnd(t.deadline) - now : Infinity;
-    const urg = jenis !== "belum" ? 0 : sisaMs < 2 * 86400000 ? 2 : sisaMs <= 4 * 86400000 ? 1 : 0; // "1 hari lagi" = mendesak, "≤ 3 hari lagi" = dekat
     const chip = jenis === "selesai" ? <span className={`tg2-chip ${sub?.nilai < KKTP ? "belum" : "ok"}`}>{typeof sub?.nilai === "number" ? `nilai ${sub.nilai}` : "dinilai guru"}</span>
       : jenis === "lewat" ? <span className="tg2-chip lewat">lewat tenggat</span>
       : jenis === "jadwal" ? <span className="tg2-chip abu">segera dibuka</span>
       : jenis === "susulan" ? <span className="tg2-chip belum">susulan</span>
       : jenis === "khusus" ? <span className="tg2-chip ok">latihan khusus</span>
-      : !t.deadline ? <span className="tg2-chip abu">belum</span>
-      : urg === 2 ? <span className="tg2-chip urgen"><I n="clock" s={12} /> {tg.label}</span>
-      : <span className={`tg2-chip ${urg === 1 ? "belum" : "abu"}`}>{tg.label}</span>;
+      : <span className="tg2-chip belum">belum</span>;
     const waktu = jenis === "selesai" ? `Dikumpulkan ${fmtTgl(sub?.submittedAt || Date.now(), false)}`
       : jenis === "jadwal" ? `Dibuka ${fmtTgl(t.scheduledAt, true)}`
       : jenis === "susulan" && sus?.deadlineBaru ? `Susulan s.d. ${fmtTgl(sus.deadlineBaru, true)}`
       : jenis === "lewat" ? "Dihitung 0" : tg.label;
     const st2 = jenis === "lewat" ? statusAkses(store, t, user.id) : null;
     return (
-      <div key={t.id} className={`tg2-kartu${jenis === "selesai" ? " done" : ""}${urg === 2 ? " urgen" : ""}`}>
+      <div key={t.id} className={`tg2-kartu${jenis === "selesai" ? " done" : ""}`}>
         <button type="button" className="tg2-top" disabled={jenis === "jadwal"} onClick={() => navigate("tugas-detail", { tugasId: t.id })}>
           <span className={`tg2-ic${jenis === "lewat" ? " lewat" : ""}`}>{jenis === "selesai" ? <I n="check" s={19} /> : <MapelIcon mapel={t.mapel} size={19} />}</span>
           <span className="tg2-t"><span className="tg2-ey">{[t.mapel, t.materi].filter(Boolean).join(" · ").toUpperCase()}</span><b>{t.judul}</b></span>
@@ -378,28 +385,14 @@ export function DaftarTugasSiswa({ user, store, navigate }) {
     );
   };
 
-  // Strip tenggat 7 hari ke depan (mockup v3): tinggi batang = jumlah tugas belum dikerjakan yang tenggatnya hari itu
-  const hari0 = new Date(now); hari0.setHours(0, 0, 0, 0);
-  const strip = Array.from({ length: 7 }, (_, k) => {
-    const d = new Date(hari0.getTime() + k * 86400000);
-    const n = belum.filter(t => t.deadline && (() => { const e = deadlineEnd(t.deadline); return e >= d.getTime() && e < d.getTime() + 86400000; })()).length;
-    return { k, n, label: k === 0 ? "Hari ini" : d.toLocaleDateString("id-ID", { weekday: "short" }).replace(".", "") };
-  });
-  const maxN = Math.max(1, ...strip.map(x => x.n));
-  const hero = (<>
-    <header className="v3-judul"><h1>Tugas</h1><p>{totalTugas ? `${selesai.length} dari ${totalTugas} tugas selesai${rata != null ? ` · rata-rata ${rata}` : ""}` : "Kerjakan sebelum tenggat supaya Api Kristal tetap menyala."}</p></header>
-    <div className="v3-gseg g" role="tablist">
-      <button type="button" role="tab" aria-selected={tab === "aktif"} className={tab === "aktif" ? "on" : ""} onClick={() => setTab("aktif")}>Aktif · {nAktif}</button>
-      <button type="button" role="tab" aria-selected={tab === "selesai"} className={tab === "selesai" ? "on" : ""} onClick={() => setTab("selesai")}>Selesai · {doneList.length}</button>
-    </div>
-    <span className="v3-lbl">Tenggat 7 hari ke depan</span>
-    <div className="v3-strip" role="img" aria-label={strip.map(x => `${x.label}: ${x.n} tugas`).join(", ")}>
-      {strip.map(x => <div key={x.k} className={x.n ? (x.k <= 1 ? "urg" : "ada") : ""}><i style={{ height: x.n ? 14 + Math.round(x.n / maxN * 34) : 4 }} /><span>{x.label}</span></div>)}
-    </div>
-  </>);
-
   return (
-    <Layar cls="sw" hero={hero}>
+    <div className="sw">
+      <Page size="mid">
+        <header className="ps2-judul"><h1>Tugas</h1><p>{totalTugas ? `${selesai.length} dari ${totalTugas} tugas selesai${rata != null ? ` · rata-rata ${rata}` : ""}. ` : ""}Kerjakan sebelum tenggat supaya Api Kristal tetap menyala.</p></header>
+        <div className="ui-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === "aktif"} onClick={() => setTab("aktif")}>Aktif · {nAktif}</button>
+          <button type="button" role="tab" aria-selected={tab === "selesai"} onClick={() => setTab("selesai")}>Selesai · {doneList.length}</button>
+        </div>
         {isVII && (
           <div className="tg2-filter" role="group" aria-label="Saring mapel">
             {["semua", "IPA", "Informatika"].map(m => <button key={m} type="button" aria-pressed={mapel === m} className={mapel === m ? "on" : ""} onClick={() => setMapel(m)}>{m === "semua" ? "Semua mapel" : m}</button>)}
@@ -420,10 +413,10 @@ export function DaftarTugasSiswa({ user, store, navigate }) {
           {(showAllDone ? doneList : doneList.slice(0, 12)).map(t => kartu(t, "selesai"))}
           {doneList.length > 12 && <button type="button" className="ui-link" onClick={() => setShowAllDone(v => !v)}>{showAllDone ? "Tampilkan lebih sedikit" : `Lihat semua (${doneList.length})`}</button>}
         </>)}
-    </Layar>
+      </Page>
+    </div>
   );
 }
-DaftarTugasSiswa.v3 = true;
 
 // ═══════════════════════════ DETAIL TUGAS ═══════════════════════════
 export function DetailTugasSiswa({ user, store, tugasId, navigate }) {

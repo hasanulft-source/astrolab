@@ -274,7 +274,6 @@ const Kepala = ({ judul, kanan }) => (
 );
 
 // ─── Dashboard Guru ───
-DashboardGuruV2.v3 = true;
 export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayModal }) {
   const [jenjang, setJenjang] = useState("VII");
   const [laporan, setLaporan] = useState(false);
@@ -288,10 +287,7 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
   // Siswa disembunyikan kalau semua pemicunya sudah pernah ditandai selesai; pemicu baru memunculkannya lagi
   const sudahTL = p => { const r = tl[p.siswa.id]; return !!r && p.triggers.every(tr => (r.tipe || []).includes(tr.type)); };
   const semuaP = hitungPerhatian ? hitungPerhatian(store, jenjang) : [];
-  // Prioritas (mockup v2): tren nilai turun paling berat, lalu absen berturut / lama tidak login, lalu streak
-  const BOBOT = { tren_turun: 3, absen_berturut: 2, login_lama: 2, streak_drop: 1 };
-  const skorP = p => p.triggers.reduce((n, tr) => n + (BOBOT[tr.type] || 1), 0);
-  const perhatian = semuaP.filter(p => !sudahTL(p)).sort((a, b) => skorP(b) - skorP(a));
+  const perhatian = semuaP.filter(p => !sudahTL(p));
   const selesaiTL = semuaP.filter(sudahTL);
   const tandai = async (p, selesai) => {
     setSibukTL(p.siswa.id);
@@ -356,11 +352,11 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
       </div>
       </section>
 
-      <div className="gr-cols v3-sheet">
+      <div className="gr-cols">
         <div className="gr-main">
           <section>
             <Kepala judul="Perlu ditindaklanjuti" kanan={<span className="gr-mono">{d.todo.length ? `${d.todo.length} hal` : ""}</span>} />
-            <div className={`gr-card list${d.todo.length ? " penting" : ""}`}>
+            <div className="gr-card list">
               {d.todo.length === 0 && <p className="gr-empty">Tidak ada yang perlu ditindaklanjuti. Semua esai sudah dinilai dan tidak ada permintaan akses.</p>}
               {d.todo.map(item => (
                 <div key={item.key} className="gr-todo">
@@ -377,22 +373,25 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
             {d.berjalan.length === 0 ? (
               <div className="gr-card"><p className="gr-empty">Tidak ada tugas yang sedang berjalan untuk Kelas {jenjang}.</p></div>
             ) : (
-              <div className="gr-card gr-tabel-wrap">
-                <table className="gr-tabel">
-                  <thead><tr><th>Tugas</th><th>Tenggat</th><th>Terkumpul</th><th>Rata-rata</th><th><span className="sr">Aksi</span></th></tr></thead>
-                  <tbody>
-                    {d.berjalan.slice(0, 6).map(x => (
-                      <tr key={x.t.id}>
-                        <td><div className="gr-tb-tugas"><span className="gr-tb-ic"><MapelIcon mapel={x.t.mapel} size={16} /></span><div><b>{x.t.judul}</b>{x.catatan && <small className={x.catatanTone}>{x.catatan}</small>}</div></div></td>
-                        <td><span className={`gr-chip ${x.segera ? "amber" : "teal"}`}>{x.tenggat}</span></td>
-                        <td><div className="gr-tb-kumpul"><Bar v={x.kumpulPct} tone="solid" /><span>{x.kumpul}/{x.penerima}</span></div></td>
-                        <td><b className={`gr-tb-rata${x.rata != null && x.rata < KKTP ? " amber" : ""}`}>{x.rata ?? "–"}</b></td>
-                        <td><button type="button" className="gr-link" onClick={() => navigate("analisis-tugas", { tugasId: x.t.id })}>Analisis <Ikon d={IKON.kanan} s={14} w={2.4} /></button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {d.berjalan.length > 6 && <button type="button" className="gr-more" onClick={() => navigate("tugas-guru")}>{d.berjalan.length - 6} tugas berjalan lainnya</button>}
+              <div className="gr-stack">
+                {d.berjalan.slice(0, 4).map(x => (
+                  <div key={x.t.id} className="gr-card gr-tugas">
+                    <div className="gr-tugas-top">
+                      <b>{x.t.judul}</b>
+                      <span className={`gr-chip ${x.segera ? "amber" : "teal"}`}>{x.tenggat}</span>
+                    </div>
+                    <span className="gr-mono">{x.meta}</span>
+                    <div className="gr-meters">
+                      <div><div className="gr-meter-lbl"><span>Mengumpulkan</span><b>{x.kumpul}/{x.penerima}</b></div><Bar v={x.kumpulPct} tone="solid" /></div>
+                      <div><div className="gr-meter-lbl"><span>Rata-rata</span><b className={x.rata != null && x.rata < KKTP ? "amber" : ""}>{x.rata ?? "Belum ada"}</b></div><Bar v={x.rata || 0} kktp tone={x.rata != null && x.rata < KKTP ? "amber" : "teal"} /></div>
+                    </div>
+                    <div className="gr-tugas-foot">
+                      <span className={x.catatanTone}>{x.catatan}</span>
+                      <button type="button" className="gr-link" onClick={() => navigate("analisis-tugas", { tugasId: x.t.id })}>Lihat analisis <Ikon d={IKON.kanan} s={14} w={2.4} /></button>
+                    </div>
+                  </div>
+                ))}
+                {d.berjalan.length > 4 && <button type="button" className="gr-link" onClick={() => navigate("tugas-guru")}>{d.berjalan.length - 4} tugas berjalan lainnya</button>}
               </div>
             )}
           </section>
@@ -400,7 +399,7 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
 
         <div className="gr-side">
           <section>
-            <Kepala judul="Siswa perlu perhatian" kanan={<span className="gr-mono">{perhatian.length ? `${perhatian.length} siswa · paling mendesak di atas` : ""}</span>} />
+            <Kepala judul="Siswa perlu perhatian" kanan={<span className="gr-mono">{perhatian.length ? `${perhatian.length} siswa` : ""}</span>} />
             <div className="gr-card list">
               {perhatian.length === 0 && <p className="gr-empty">Tidak ada siswa yang menunjukkan tanda perlu perhatian.</p>}
               {perhatian.slice(0, semuaPerhatian ? perhatian.length : 4).map((p, i) => {
@@ -408,7 +407,7 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
                 return (
                   <div key={p.siswa.id} className="gr-siswa grid">
                     <div className="gr-ava" style={{ background: WARNA_AVATAR[i % WARNA_AVATAR.length] }}>{inisial(p.siswa.nama)}</div>
-                    <b className="gr-siswa-nama"><span className={`gr-prio ${skorP(p) >= 3 ? "tinggi" : "sedang"}`}>{skorP(p) >= 3 ? "Tinggi" : "Sedang"}</span>{nama}</b>
+                    <b className="gr-siswa-nama">{nama}</b>
                     <ul className="gr-alasan">
                       {p.triggers.map(tr => { const [teks, angka] = pecahAlasan(tr.label); return <li key={tr.type}><span>{teks}</span>{angka && <code>{angka}</code>}</li>; })}
                     </ul>

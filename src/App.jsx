@@ -28,8 +28,7 @@ import { SandboxPlayer, SandboxEditor, validasiSandbox, nilaiSandbox, jumlahButi
 import { useUjianStore } from './utils/ujian-store';
 import { UjianGuru, UjianSiswa, BannerUjianSiswa } from './pages/ujian';
 import { PersiapanKartu, PersiapanSAS } from './pages/persiapan';
-import "./styles/redesign.css"; // lapisan redesign "E · halus"
-import "./styles/glass.css"; // lapisan liquid glass (Des 2026) — dimuat paling akhir
+import "./styles/redesign.css"; // lapisan redesign "E · halus" — dimuat paling akhir
 import { TabelSoal } from './components/ui';
 
 // ─── FIREBASE CONFIG ───
@@ -2302,7 +2301,6 @@ function sidikSoal(soal) {
   return (soal || []).map((s, i) => s?.id || `#${i}:${s?.type || "?"}:${String(s?.pertanyaan || s?.soal || "").slice(0, 40)}`).join("|");
 }
 
-KerjakanTugas.v3 = true;
 function KerjakanTugas({ user, store, tugasId, navigate }) {
   const t = store.getTugas().find(x => x.id === tugasId);
   const SAVE_KEY = `astrolab.quiz.${user.id}.${tugasId}`;
@@ -2673,10 +2671,10 @@ function KerjakanTugas({ user, store, tugasId, navigate }) {
         })}
       </div>
       <div className="kj-foot-nav">
-      {idx > 0 && <button className="btn btn-outline" onClick={() => goTo(idx - 1)}><I n="chevL" s={16} /> Sebelumnya</button>}
+      {idx > 0 && <button className="btn btn-outline" onClick={() => goTo(idx - 1)}>← Sebelumnya</button>}
       <div style={{ flex: 1 }} />
       {idx < total - 1
-        ? <button className="btn btn-primary" onClick={() => goTo(idx + 1)} disabled={!curOk}>Selanjutnya <I n="chevR" s={16} /></button>
+        ? <button className="btn btn-primary" onClick={() => goTo(idx + 1)} disabled={!curOk}>Selanjutnya →</button>
         : <button className="btn btn-amber" onClick={() => setShowConfirm(true)}><I n="check" s={14} /> Kumpulkan ({answered}/{total})</button>
       }
       </div>
@@ -5273,7 +5271,6 @@ function BottomNav({ user, route, navigate, store }) {
 // Grid inline editing untuk komposit nilai akhir siswa: Sumatif per BAB (dinamis),
 // Tugas Astrolab (auto-pull read-only, filtered strict by mapel), STS, SAS,
 // Kuis Harian (dinamis), Portofolio. Nilai Akhir dihitung otomatis (weighted average).
-NilaiAkhirPage.v3 = true;
 function NilaiAkhirPage({ store }) {
   const [mapel, setMapel] = useState("IPA");
   const [jenjang, setJenjang] = useState("VII");
@@ -5391,7 +5388,7 @@ function NilaiAkhirPage({ store }) {
   }
 
   return (
-    <div className="page na2-page">
+    <div className="page">
       {(() => {
         const published = store.isNilaiPublished(mapel, jenjang, periode);
         const togglePublish = async () => {
@@ -5422,7 +5419,6 @@ function NilaiAkhirPage({ store }) {
         />
       </div>
 
-      <div className="v3-sheet">
       <div className="na2-kontrol">
         <div className="ui-tabs" role="tablist" aria-label="Mapel">
           {["IPA", "Informatika"].map(m => <button key={m} type="button" role="tab" aria-selected={mapel === m} onClick={() => setMapel(m)}>{m}</button>)}
@@ -5547,7 +5543,6 @@ function NilaiAkhirPage({ store }) {
       {importPreview && <ImportPreviewModal preview={importPreview} siswaList={siswaList} onClose={() => setImportPreview(null)} onConfirm={handleConfirmImport} />}
       {deleteTarget && <Confirm title="Hapus kolom?" desc={`Kolom "${deleteTarget.label}" akan dihapus dari SEMUA siswa. Nilai yang sudah diisi di kolom ini akan hilang permanen.`} onOk={handleDeleteKolom} onCancel={() => setDeleteTarget(null)} />}
       {toast && <div style={{ position: "fixed", bottom: 80, left: "50%", transform: "translateX(-50%)", background: "var(--ink)", color: "#fff", padding: "10px 20px", borderRadius: 99, fontSize: 13, fontWeight: 600, zIndex: 500, boxShadow: "var(--shadow)" }}>{toast}</div>}
-      </div>
     </div>
   );
 }
@@ -6445,24 +6440,23 @@ function AppInner() {
   }
   return <>
     {!user ? <Welcome><LoginScreen onLogin={handleLogin} /></Welcome> :
-      <div className={`shell${route === "kerjakan" ? " fokus" : ""}`}>
-        <div className="au" aria-hidden="true"><i /><i /><i /><b /></div>
+      <div className="shell">
         <header className="hdr">
           <div className="hdr-brand">
-            <div className="hdr-mark"><LogoBold size={28} onDark /></div>
-            <div className="hdr-name"><b>Astrolab</b></div>
+            <div className="hdr-mark"><LogoBold size={30} /></div>
+            <div className="hdr-name"><b>Astrolab</b><small>OUR CLASSROOM</small></div>
           </div>
-          <div className="hdr-kanan">
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span className="hdr-role">{user.role === "guru" ? "Guru" : `Kelas ${user.jenjang}`}</span>
-            <button type="button" className="hdr-av" aria-label="Buka profil" onClick={() => navigate(user.role === "guru" ? "profil-guru" : "profil")}>
+            <button onClick={() => navigate(user.role === "guru" ? "profil-guru" : "profil")} style={{ background: "none", border: "none", cursor: "pointer", borderRadius: "50%", padding: 0, display: "flex" }}>
               <Avatar name={user.nama} size="sm" photo={store.getPhoto(user.uid || user.id)} />
             </button>
-            <button type="button" className="hdr-out" aria-label="Keluar" title="Keluar" onClick={handleLogout}><I n="logout" s={17} /></button>
+            <button type="button" className="hdr-out" onClick={handleLogout}>Keluar</button>
           </div>
         </header>
         <div className="body">
           <Sidebar user={user} route={route} navigate={navigate} onLogout={handleLogout} store={store} />
-          <main className={`main${screen && screen.type && screen.type.v3 ? " v3main" : ""}`}>{user.role !== "guru" && <BannerUjianSiswa store={store} route={route} navigate={navigate} />}{screen}</main>
+          <main className="main">{user.role !== "guru" && <BannerUjianSiswa store={store} route={route} navigate={navigate} />}{screen}</main>
         </div>
         <footer className="footer">Our Classroom · <b>© 2026 M. Hasanul Fatta</b> — All rights reserved</footer>
         {!hideNav && <BottomNav user={user} route={route} navigate={navigate} store={store} />}
