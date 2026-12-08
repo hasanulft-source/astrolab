@@ -5286,9 +5286,38 @@ function NilaiAkhirPage({ store }) {
   const [tempel, setTempel] = useState(false); // modal tempel nilai (mis. SAS dari CBT)
   const [pratinjauRekap, setPratinjauRekap] = useState(null); // { daftar:[snapshot], pilih: snapshot|null }
   const [toast, setToast] = useState("");
+  // Filter tabel menurut nilai akhir (batas KKTP 70). id: "semua" | "bawah" | "atas" | "kosong".
+  // ids = daftar siswa yang DITAHAN saat filter dipilih, supaya baris tidak hilang atau bergeser
+  // waktu guru sedang mengisi nilai (salah ketik ke baris siswa lain itu fatal untuk rapor).
+  const [saring, setSaring] = useState({ id: "semua", ids: null });
 
   const siswaList = store.getAllSiswa(jenjang);
   const siswaIds = siswaList.map(s => s.id);
+
+  // Nilai akhir dihitung sekali per siswa, lalu dipakai untuk hitungan filter dan baris tabel.
+  // Batas sama dengan warna chip di kolom Nilai Akhir: < 70 di bawah KKTP, >= 70 tuntas.
+  const barisNilai = siswaList.map(s => ({ s, result: store.computeNilaiAkhir(s.id, mapel, jenjang, periode) }));
+  const golongan = na => na === null ? "kosong" : na < 70 ? "bawah" : "atas";
+  const jumlahSaring = { semua: barisNilai.length, bawah: 0, atas: 0, kosong: 0 };
+  barisNilai.forEach(b => { jumlahSaring[golongan(b.result.nilaiAkhir)]++; });
+  const idsGolongan = id => new Set(barisNilai.filter(b => golongan(b.result.nilaiAkhir) === id).map(b => b.s.id));
+  const pilihSaring = id => setSaring({ id, ids: id === "semua" ? null : idsGolongan(id) });
+  const saringAktif = saring.id;
+  // Ganti mapel/kelas/periode: daftar ditahan ulang untuk konteks baru.
+  useEffect(() => { setSaring(p => p.id === "semua" ? p : { id: p.id, ids: null }); }, [mapel, jenjang, periode]);
+  useEffect(() => { if (saring.id !== "semua" && !saring.ids) setSaring({ id: saring.id, ids: idsGolongan(saring.id) }); });
+  const idsTampil = saring.id === "semua" ? null : (saring.ids || idsGolongan(saring.id));
+  const barisTampil = idsTampil ? barisNilai.filter(b => idsTampil.has(b.s.id)) : barisNilai;
+  // Daftar yang ditahan bisa basi setelah nilai diubah: ada yang sudah pindah golongan, atau ada yang baru masuk.
+  const sudahPindah = idsTampil ? barisTampil.filter(b => golongan(b.result.nilaiAkhir) !== saring.id).length : 0;
+  const daftarBasi = !!idsTampil && (sudahPindah > 0 || jumlahSaring[saring.id] !== barisTampil.length - sudahPindah);
+  const OPSI_SARING = [
+    { id: "semua", l: "Semua" },
+    { id: "bawah", l: "Di bawah 70" },
+    { id: "atas", l: "70 ke atas" },
+    ...(jumlahSaring.kosong > 0 || saring.id === "kosong" ? [{ id: "kosong", l: "Belum ada nilai" }] : []),
+  ];
+  const kosongSaring = { bawah: "Tidak ada siswa dengan nilai akhir di bawah 70.", atas: "Belum ada siswa dengan nilai akhir 70 ke atas.", kosong: "Semua siswa sudah punya nilai akhir." };
 
   const babKolom = store.getKolomDinamisList(siswaIds, mapel, jenjang, periode, "sumatif");
   const kuisKolom = store.getKolomDinamisList(siswaIds, mapel, jenjang, periode, "kuis");
@@ -5442,6 +5471,21 @@ function NilaiAkhirPage({ store }) {
       </div>
       <p className="na2-bobot">Sumatif 10% · Tugas Astrolab 20% · STS 20% · SAS 20% · Kuis 10% · Portofolio 20% <span>· Sumatif, STS, SAS +100% poin · Kuis, Portofolio +10% poin</span></p>
 
+      {siswaList.length > 0 && (
+        <div className="na2-saring" role="group" aria-label="Saring siswa menurut nilai akhir">
+          {OPSI_SARING.map(o => (
+            <button key={o.id} type="button" className={`na2-saring-b ${o.id}`} aria-pressed={saringAktif === o.id} onClick={() => pilihSaring(o.id)}>
+              {o.id !== "semua" && <i aria-hidden="true" />}
+              <span>{o.l}</span>
+              <b>{jumlahSaring[o.id]}</b>
+            </button>
+          ))}
+        </div>
+      )}
+      {daftarBasi && (
+        <p className="na2-saring-info">Daftar ditahan selama kamu mengisi nilai. <button type="button" onClick={() => pilihSaring(saring.id)}>Perbarui daftar</button></p>
+      )}
+
       {pratinjauRekap && !pratinjauRekap.pilih && (
         <div className="modal-overlay" onClick={() => setPratinjauRekap(null)}>
           <div className="modal" onClick={e => e.stopPropagation()} role="dialog" aria-labelledby="pr-j" style={{ maxWidth: 420 }}>
@@ -5462,6 +5506,8 @@ function NilaiAkhirPage({ store }) {
       {tempel && <TempelNilaiModal store={store} mapel={mapel} jenjang={jenjang} periode={periode} siswaList={siswaList} kolomSumatif={babKolom} kolomKuis={kuisKolom} onClose={() => setTempel(false)} onSelesai={m => { setTempel(false); showToast(m); }} />}
       {siswaList.length === 0 ? (
         <Card><div className="empty">Belum ada siswa di kelas {jenjang}.</div></Card>
+      ) : barisTampil.length === 0 ? (
+        <Card cls="na2-kartu"><div className="na2-kosong">{kosongSaring[saringAktif]}<button type="button" className="btn btn-soft btn-sm" onClick={() => pilihSaring("semua")}>Tampilkan semua</button></div></Card>
       ) : (
         <Card pad="none" cls="na2-kartu" style={{ overflow: "hidden" }}>
           <div style={{ overflowX: "auto" }}>
@@ -5498,8 +5544,7 @@ function NilaiAkhirPage({ store }) {
                 </tr>
               </thead>
               <tbody>
-                {siswaList.map(s => {
-                  const result = store.computeNilaiAkhir(s.id, mapel, jenjang, periode);
+                {barisTampil.map(({ s, result }) => {
                   const rec = result.rec;
                   return (
                     <tr key={s.id} style={{ borderBottom: "1px solid var(--line-soft)" }}>

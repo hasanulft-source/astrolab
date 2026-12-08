@@ -103,3 +103,28 @@
 .rk4-label b{font-size:13.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rk4-label span{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .rk4-label.me b{color:#b45309}
+
+/* ===== Nilai Akhir: filter menurut KKTP 70 ===== */
+.na2-saring{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-6px -8px 2px;padding:6px 8px 12px}
+.na2-saring::-webkit-scrollbar{display:none}
+.na2-saring-b{appearance:none;-webkit-appearance:none;border:0;margin:0;font:inherit;flex:none;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 7px 0 14px;border-radius:999px;background:var(--surface);color:var(--ink-2);font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(6,47,54,.06),inset 0 0 0 1px rgba(6,47,54,.07);-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s}
+.na2-saring-b i{width:8px;height:8px;border-radius:50%;flex:none}
+.na2-saring-b.bawah i{background:#d97706}
+.na2-saring-b.atas i{background:var(--accent-mid)}
+.na2-saring-b.kosong i{background:#b8c4c6}
+.na2-saring-b b{min-width:26px;height:26px;padding:0 8px;box-sizing:border-box;border-radius:999px;display:inline-grid;place-items:center;font-family:var(--mono);font-size:12.5px;font-weight:700;background:var(--surface-alt);color:var(--ink)}
+.na2-saring-b.bawah b{background:var(--st-belum-bg);color:var(--st-belum)}
+.na2-saring-b.atas b{background:var(--st-dinilai-bg);color:var(--st-dinilai)}
+.na2-saring-b[aria-pressed="true"]{background:var(--accent);color:#fff;box-shadow:0 3px 8px rgba(10,82,92,.2)}
+.na2-saring-b[aria-pressed="true"] b{background:rgba(255,255,255,.18);color:#fff}
+.na2-saring-b[aria-pressed="true"] i{box-shadow:0 0 0 2px #fff}
+.na2-saring-b:focus-visible{outline:2px solid var(--accent-mid);outline-offset:2px}
+.na2-saring-info{margin:-4px 0 12px;font-size:12.5px;color:var(--ink-2)}
+.na2-saring-info button{appearance:none;-webkit-appearance:none;border:0;margin:0;padding:0;background:none;font:inherit;font-weight:700;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.na2-kosong{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 16px;text-align:center;color:var(--ink-2);font-size:14px}
+@media(max-width:520px){
+  .na2-saring{gap:6px}
+  .na2-saring-b{height:38px;padding:0 5px 0 12px;gap:6px;font-size:13px}
+  .na2-saring-b i{display:none}
+  .na2-saring-b b{min-width:24px;height:24px;padding:0 6px;font-size:12px}
+}
