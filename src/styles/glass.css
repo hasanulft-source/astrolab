@@ -10,7 +10,7 @@
   --v3-teal:#09637E; --v3-amber:#F59E0B;
   --v3-glass:linear-gradient(160deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.08) 45%,rgba(255,255,255,.14) 100%);
   --v3-glass-sh:inset 0 1.5px 0 rgba(255,255,255,.85),inset 0 -1px 1px rgba(255,255,255,.22),inset 0 0 22px rgba(255,255,255,.08),0 12px 30px rgba(0,20,28,.28);
-  --v3-blur:blur(16px) saturate(190%) brightness(1.06);
+  --v3-blur:blur(18px) saturate(140%) brightness(1.04);
   --v3-amber-bg:radial-gradient(120% 140% at 30% 10%,#FFE2A3,#F59E0B 50%,#D5860F);
   --v3-amber-sh:inset 0 2px 0 rgba(255,255,255,.75),inset 0 -2px 4px rgba(150,95,10,.25),0 10px 24px -6px rgba(245,158,11,.5);
   --v3-light:linear-gradient(180deg,rgba(255,255,255,.98),rgba(236,244,246,.82));
@@ -19,7 +19,7 @@
   --v3-tint-sh:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -1px 2px rgba(255,255,255,.4),inset 0 0 0 .5px rgba(9,99,126,.22);
   --g-card-line:#e3ecee;
   --g-card-shadow:0 1px 2px rgba(3,28,36,.04),0 10px 26px -18px rgba(3,28,36,.3);
-  --band:transparent;
+  --band:linear-gradient(155deg,#0A4A5A 0%,#09637E 55%,#0E7C93 100%);
 }
 
 /* ───────── latar: aurora bergerak ───────── */
@@ -28,12 +28,13 @@ html,body{background:var(--v3-bg) !important}
 .au{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--v3-bg)}
 .au i{position:absolute;border-radius:50%;filter:blur(56px);opacity:.85;will-change:transform}
 .au i:nth-child(1){width:420px;height:420px;left:-120px;top:-110px;background:#1BA6BD;animation:v3au1 16s ease-in-out infinite alternate}
-.au i:nth-child(2){width:300px;height:300px;right:-100px;top:120px;background:#F59E0B;opacity:.45;animation:v3au2 12s ease-in-out infinite alternate}
+.au i:nth-child(2){width:300px;height:300px;right:-100px;top:120px;background:#F59E0B;opacity:.26;animation:v3au2 12s ease-in-out infinite alternate}
 .au i:nth-child(3){width:360px;height:360px;left:30px;top:360px;background:#0B6F88;animation:v3au3 19s ease-in-out infinite alternate}
+.au::after{content:"";position:absolute;left:0;right:0;top:0;height:140px;background:linear-gradient(180deg,#05303D 0%,rgba(5,48,61,.6) 45%,rgba(5,48,61,0) 100%)}
 .au b{position:absolute;inset:0;opacity:.06;background-image:radial-gradient(rgba(255,255,255,.9) .6px,transparent .7px);background-size:3px 3px}
 @media(min-width:900px){
   .au i:nth-child(1){width:680px;height:680px;left:-140px;top:-280px;opacity:.6}
-  .au i:nth-child(2){width:460px;height:460px;right:22%;top:140px;opacity:.32}
+  .au i:nth-child(2){width:460px;height:460px;right:22%;top:140px;opacity:.22}
   .au i:nth-child(3){width:560px;height:560px;left:38%;top:200px}
 }
 @keyframes v3au1{to{transform:translate(80px,70px) scale(1.15)}}
@@ -90,13 +91,16 @@ html,body{background:var(--v3-bg) !important}
 .main{color:var(--v3-ink)}
 .main:not(.v3main){background:var(--v3-sheet);border-radius:30px 30px 0 0;margin-top:14px;box-shadow:0 -18px 40px rgba(0,20,28,.22);min-height:calc(100vh - 90px)}
 @media(min-width:768px){.main:not(.v3main){margin:14px 16px 0 14px}}
-.main.v3main{background:transparent}
+.main.v3main{background:transparent;display:flex;flex-direction:column}
+.main.v3main > .v3,.main.v3main > .sw:has(> .v3){flex:1;display:flex;flex-direction:column}
+.main.v3main .v3{flex:1;display:flex;flex-direction:column}
+.main.v3main .v3 > .v3-sheet{flex:1}
 /* Halaman v3: hero di atas aurora, lembar mulai di bawahnya */
 .v3-hero{color:#fff;position:relative}
 .v3-hero .ui-page{padding-top:14px;padding-bottom:4px;gap:10px}
 .v3-sheet{position:relative;background:var(--v3-sheet);border-radius:30px 30px 0 0;margin-top:18px;box-shadow:0 -18px 40px rgba(0,20,28,.25);min-height:55vh;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
-.v3 > .v3-sheet > .ui-page{padding-top:6px}
-.v3-grab{display:block;width:38px;height:5px;border-radius:99px;background:#DDE6E9;margin:0 auto;position:relative;top:10px}
+.v3 > .v3-sheet > .ui-page{padding-top:10px}
+.v3-grab{display:block;width:38px;height:5px;border-radius:99px;background:#DDE6E9;margin:10px auto 2px}
 .main.v3main{padding-bottom:0 !important}
 @media(min-width:768px){.v3-sheet{margin-left:14px;margin-right:16px;padding-bottom:40px}.v3-grab{display:none}}
 /* guru: lembar di dalam .page → bentang selebar area */
@@ -123,17 +127,17 @@ html,body{background:var(--v3-bg) !important}
 .v3-hero .ui-page{position:relative}
 
 /* ───────── tombol v3 (komponen baru) ───────── */
-.v3-b{all:unset;box-sizing:border-box;cursor:pointer;height:46px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;font-family:var(--font);font-size:14px;font-weight:700;white-space:nowrap;transition:transform .35s cubic-bezier(.3,1.7,.45,1)}
+.v3-b{-webkit-appearance:none;appearance:none;border:0;margin:0;box-sizing:border-box;cursor:pointer;color:inherit;background:none;text-decoration:none;height:46px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;font-family:var(--font);font-size:14px;font-weight:700;white-space:nowrap;transition:transform .35s cubic-bezier(.3,1.7,.45,1)}
 .v3-b:active{transform:scale(.94)}
 .v3-b.rd{width:46px;padding:0;margin-left:auto}
 .v3-b:focus-visible,.v3-chip:focus-visible,.v3-kg:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .pa,.v3-b.pa{color:#3A2A05;font-weight:800;background:var(--v3-amber-bg);box-shadow:var(--v3-amber-sh)}
-.g{position:relative;isolation:isolate;overflow:hidden;color:#fff;border:0;background:var(--v3-glass);box-shadow:var(--v3-glass-sh)}
+.g,.v3-kg.g,.v3-chip.g,.v3-b.g{position:relative;isolation:isolate;overflow:hidden;color:#fff;border:0;background:var(--v3-glass);box-shadow:var(--v3-glass-sh)}
 .g > *{position:relative;z-index:3}
 .g.sh::after{content:"";position:absolute;top:-40%;bottom:-40%;width:38%;left:-60%;z-index:1;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.24),transparent);transform:skewX(-18deg);animation:v3sheen 7s ease-in-out infinite}
 @keyframes v3sheen{0%,64%{left:-60%}100%{left:130%}}
 .v3-cta{display:flex;gap:10px;align-items:center;margin-top:6px}
-.v3-chip{all:unset;cursor:pointer;height:30px;padding:0 12px;border-radius:99px;display:inline-flex;align-items:center;font-size:12.5px;font-weight:800;font-family:var(--font)}
+.v3-chip{-webkit-appearance:none;appearance:none;border:0;margin:0;cursor:pointer;height:30px;padding:0 12px;border-radius:99px;display:inline-flex;align-items:center;font-size:12.5px;font-weight:800;font-family:var(--font)}
 /* segmen kaca */
 .v3-gseg{position:relative;isolation:isolate;height:46px;border-radius:99px;padding:4px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--v3-glass);box-shadow:var(--v3-glass-sh)}
 .v3-gseg button{all:unset;cursor:pointer;position:relative;z-index:3;border-radius:99px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.8);font-weight:700;font-size:14px;font-family:var(--font);transition:background .3s,color .3s}
@@ -142,8 +146,10 @@ html,body{background:var(--v3-bg) !important}
 /* kartu kaca geser */
 .v3-swipe{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:8px -16px 0;padding:4px 16px 8px}
 .v3-swipe::-webkit-scrollbar{display:none}
-.v3-kg{all:unset;box-sizing:border-box;flex:0 0 calc(100% - 44px);max-width:360px;scroll-snap-align:center;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:9px;color:#fff;cursor:pointer;font-family:var(--font)}
+.v3-kg{-webkit-appearance:none;appearance:none;border:0;margin:0;text-align:left;box-sizing:border-box;flex:0 0 calc(100% - 44px);max-width:360px;scroll-snap-align:center;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:9px;color:#fff;cursor:pointer;font-family:var(--font)}
 div.v3-kg{cursor:default}
+.v3-swipe > .v3-kg{align-items:stretch;justify-content:flex-start;text-align:left}
+.v3-swipe > .v3-kg > *{width:auto;align-self:stretch}
 .v3-k{font-size:12px;color:var(--v3-mist);display:flex;justify-content:space-between;align-items:center;gap:8px;letter-spacing:.02em}
 .v3-k .mono{font-family:var(--mono);color:#fff}
 .v3-v{font-family:var(--mono);font-size:24px;letter-spacing:-.03em}
@@ -179,7 +185,7 @@ div.v3-kg{cursor:default}
 /* 5 · kaca teal tipis: aksi kecil berulang */
 .btn-soft,.btn-ghost,.gr-btn.ghost,.tg2-akses{background:var(--v3-tint) !important;color:var(--v3-teal) !important;border:0 !important;box-shadow:var(--v3-tint-sh) !important}
 .btn-danger,.gr-btn.gr-pf-merah{background:linear-gradient(180deg,rgba(196,81,63,.16),rgba(196,81,63,.07)) !important;color:#B4412F !important;border:0 !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 0 0 .5px rgba(196,81,63,.28) !important}
-:is(.btn,.gr-btn,.ui-btn,.v3-b):disabled{opacity:.5}
+:is(.btn,.gr-btn,.ui-btn,.v3-b,.md2-btn,.ps2-btn,.ms2-btn):disabled{opacity:1 !important;background:#EDF2F3 !important;color:#9AAEB4 !important;box-shadow:none !important;cursor:not-allowed}
 :is(.btn,.gr-btn,.ui-btn,.sw-btn-amber){transition:transform .3s cubic-bezier(.3,1.7,.45,1),filter .2s}
 :is(.btn,.gr-btn,.ui-btn,.sw-btn-amber):active:not(:disabled){transform:scale(.96)}
 :is(.btn,.gr-btn,.ui-btn):hover:not(:disabled){filter:brightness(1.04)}
@@ -223,6 +229,13 @@ div.v3-kg{cursor:default}
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -1px 2px rgba(255,255,255,.4),inset 0 0 0 .5px rgba(9,99,126,.18),0 2px 8px rgba(3,28,36,.08) !important}
 .bn-dot{background:var(--v3-amber) !important;color:#3A2A05 !important}
 
+/* Bulan menggantikan planet amber di pita lama (Detail tugas, Latihan, dll.) */
+.sw-planet .bola{inset:18px !important;background:radial-gradient(circle at 35% 30%,#fff,#e6f1f3 55%,#b9d3d8) !important;box-shadow:0 0 30px rgba(255,255,255,.35),inset -6px -6px 12px rgba(10,60,70,.25) !important}
+.sw-planet .bola::before,.sw-planet .bola::after{content:"";position:absolute;border-radius:50%;background:rgba(120,160,168,.35)}
+.sw-planet .bola::before{width:22%;height:22%;left:26%;top:32%}
+.sw-planet .bola::after{width:14%;height:14%;left:56%;top:56%}
+.sw-planet .cincin{display:none !important}
+
 /* ═════════ per layar ═════════ */
 
 /* Beranda */
@@ -265,7 +278,9 @@ div.v3-kg{cursor:default}
 .rk2-pod.p1 .rk2-medali{background:radial-gradient(circle at 35% 30%,#FDE68A,#F59E0B);color:#3A2A05}
 .rk2-pod.p2 .rk2-medali{background:radial-gradient(circle at 35% 30%,#E2E8F0,#94A3B8)}
 .rk2-pod.p3 .rk2-medali{background:radial-gradient(circle at 35% 30%,#FDBA74,#B45309)}
-.rk2-row.me{background:#FCF1DD !important;border-radius:18px}
+.v3-sheet .rk2-list{gap:2px}
+.v3-sheet .rk2-row{background:transparent;padding:10px 6px;border:0 !important;box-shadow:none !important}
+.rk2-row.me{background:#FCF1DD !important;border-radius:18px;padding:10px 10px !important;margin:0 -4px}
 .v3-hero .rk-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
 /* Profil: identitas & statistik di atas aurora */
