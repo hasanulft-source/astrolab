@@ -28,7 +28,8 @@ import { SandboxPlayer, SandboxEditor, validasiSandbox, nilaiSandbox, jumlahButi
 import { useUjianStore } from './utils/ujian-store';
 import { UjianGuru, UjianSiswa, BannerUjianSiswa } from './pages/ujian';
 import { PersiapanKartu, PersiapanSAS } from './pages/persiapan';
-import "./styles/redesign.css"; // lapisan redesign "E · halus" — dimuat paling akhir
+import "./styles/redesign.css"; // lapisan redesign "E · halus"
+import "./styles/v4.css"; // v4 tenang (Des 2026): navbar kaca ala tab bar iOS, Beranda & Ranking dipoles — dimuat paling akhir
 import { TabelSoal } from './components/ui';
 
 // ─── FIREBASE CONFIG ───

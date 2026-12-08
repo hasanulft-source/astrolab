@@ -1,0 +1,93 @@
+/* ══ v4 tenang (Des 2026) ══
+   Prinsip: isi solid seperti production; kaca HANYA di navbar bawah (ala tab bar iOS / WhatsApp).
+   Satu aksen amber per layar; tidak ada kilau, bevel, atau latar bergerak. Dimuat setelah redesign.css. */
+
+/* ───────── Navbar: pil kaca terang mengambang, tab aktif = pil teal tipis ───────── */
+.bnav{
+  left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  height:64px;padding:4px;border-radius:99px;align-items:center;
+  background:rgba(255,255,255,.62);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:inset 0 0 0 .5px rgba(15,42,46,.10),inset 0 1px 0 rgba(255,255,255,.9),0 10px 30px -10px rgba(6,47,54,.32);
+}
+.bn{height:56px;border-radius:99px;gap:2px;color:#2f4549;transition:background .25s,color .25s,transform .15s}
+.bn:active{transform:scale(.94)}
+.bn.active{background:rgba(10,82,92,.11);color:var(--accent);font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.bn.active svg{stroke-width:2.2}
+.bn-dot{box-shadow:0 0 0 2px rgba(255,255,255,.95)}
+.bn:focus-visible{outline:2px solid var(--accent-mid);outline-offset:-2px}
+/* tanpa dukungan blur, atau pengguna minta transparansi dikurangi → solid */
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.bnav{background:rgba(255,255,255,.97)}}
+@media(prefers-reduced-transparency:reduce){.bnav{background:rgba(255,255,255,.97);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* tombol lembut (dipakai "Buka", "Buka Latihan Mandiri") */
+.ui-btn.soft{background:var(--accent-tint,#e3f1f3);color:var(--accent)}
+.ui-btn.soft:hover{background:#d5eaee}
+
+/* ───────── Beranda ───────── */
+.v4-band{padding-bottom:64px}
+.v4-band h1{font-size:30px}
+.v4-moon{position:absolute;right:20px;top:18px;width:40px;height:40px;border-radius:50%;z-index:0;
+  background:radial-gradient(circle at 35% 30%,#fff,#e6f1f3 55%,#b9d3d8);box-shadow:0 0 22px rgba(255,255,255,.25)}
+.v4-moon::before,.v4-moon::after{content:"";position:absolute;border-radius:50%;background:rgba(120,160,168,.35)}
+.v4-moon::before{width:8px;height:8px;left:10px;top:13px}.v4-moon::after{width:5px;height:5px;left:23px;top:23px}
+@media(min-width:900px){.v4-moon{right:calc(50% - 470px)}}
+.v4-lv{margin-top:14px;display:flex;align-items:center;gap:10px;max-width:460px;font-size:12.5px;color:var(--band-sub)}
+.v4-lv b{color:#fff;font-size:13.5px;white-space:nowrap}
+.v4-lv > span{white-space:nowrap}
+.v4-xp{flex:1;min-width:60px;height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.v4-xp i{display:block;height:100%;border-radius:99px;background:var(--xp-a,#fbbf24)}
+
+.v4-beres{-webkit-appearance:none;appearance:none;border:0;margin:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;
+  background:var(--surface);border-radius:var(--r-card,20px);padding:16px;box-shadow:0 1px 2px rgba(6,47,54,.05),0 10px 26px -20px rgba(6,47,54,.35)}
+.v4-beres-ic{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;background:#dcfce7;color:#15803d}
+.v4-beres b{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em}
+.v4-beres small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.v4-beres:focus-visible{outline:2px solid var(--accent-mid);outline-offset:3px}
+
+.v4-duo{display:grid !important;grid-template-columns:1fr 1fr;padding:0 !important;overflow:hidden}
+.v4-duo > button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 16px;min-width:0}
+.v4-duo > button + button{border-left:1px solid var(--line-soft,#eef3f4)}
+.v4-duo > button:focus-visible{outline:2px solid var(--accent-mid);outline-offset:-2px}
+.v4-duo-ic{color:var(--accent);display:grid;place-items:center}
+.v4-duo b{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.v4-duo b em{font-style:normal;font-size:14px;color:var(--ink-3)}
+.v4-duo small{display:block;font-size:12px;color:var(--ink-2);line-height:1.3}
+.v4-latihan .ui-text{margin:0 0 10px}
+
+/* ───────── Ranking ───────── */
+.rk4-pos{border-radius:22px;padding:16px 18px;background:var(--band);color:#fff}
+.rk4-ey{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--band-sub)}
+.rk4-pos-row{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+.rk4-rank{font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.rk4-dari{font-size:15px;color:var(--band-sub)}
+.rk4-poin{margin-left:auto;text-align:right}
+.rk4-poin b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.rk4-poin small{font-size:11.5px;color:var(--band-sub)}
+.rk4-pos p{margin:12px 0 0;font-size:13.5px;color:var(--band-sub)}
+.rk4-pos p b{color:#fde68a}
+.rk4-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:8px;overflow:hidden}
+.rk4-bar i{display:block;height:100%;border-radius:99px;background:var(--xp-a,#fbbf24)}
+.rk4-h{margin:4px 4px -4px;font-size:13px;font-weight:700;color:var(--ink-2)}
+.rk4-top3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+.rk4-t{position:relative;background:var(--surface);border-radius:18px;padding:14px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;
+  box-shadow:0 1px 2px rgba(6,47,54,.05),0 10px 26px -20px rgba(6,47,54,.35);min-width:0}
+.rk4-t.p1{padding-top:18px}
+.rk4-t.me{box-shadow:0 0 0 2px var(--xp-a,#fbbf24),0 10px 26px -20px rgba(6,47,54,.35)}
+.rk4-t b{font-size:13.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk4-t > span:last-child{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.rk4-medali{position:absolute;top:8px;left:8px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#fff}
+.rk4-t.p1 .rk4-medali{background:#f59e0b;color:#3b2300}
+.rk4-t.p2 .rk4-medali{background:#94a3b8}
+.rk4-t.p3 .rk4-medali{background:#b45309}
+/* daftar peringkat: satu kartu, baris polos */
+.rk2-list{background:var(--surface);border-radius:20px;padding:4px 12px;box-shadow:0 1px 2px rgba(6,47,54,.05),0 10px 26px -20px rgba(6,47,54,.35);gap:0 !important}
+.rk2-list .rk2-row{background:transparent;border:0;border-radius:0;padding:11px 4px;border-top:1px solid var(--line-soft,#eef3f4)}
+.rk2-list .rk2-row:first-child{border-top:0}
+.rk2-list .rk2-row.me{background:#fff7e6;border-radius:14px;margin:2px -6px;padding:11px 10px;border-top-color:transparent}
+.rk2-list .rk2-row.me + .rk2-row{border-top-color:transparent}
+
+/* ───────── Tugas: urgensi tenggat (dipertahankan dari v2) ───────── */
+.tg2-kartu.urgen{border:1.5px solid #fbbf24 !important;box-shadow:0 0 0 4px rgba(251,191,36,.12),0 1px 2px rgba(6,47,54,.05) !important}
+.tg2-chip.urgen{display:inline-flex;align-items:center;gap:4px;background:#fbbf24 !important;color:#3b2300 !important}
+.tg2-chip.abu{background:#eef3f4;color:#45605f}

@@ -62,7 +62,7 @@ const Num = ({ v }) => <span className={`ui-num${typeof v === "number" && v < KK
 // Satu baris tugas — dipakai Beranda, Daftar Tugas, popup, dan layar hasil
 // action=true → tombol "Kerjakan" di kanan (langsung ke soal kalau bisa; susulan/khusus lewat detail dulu).
 // direct=false dipakai di layar hasil: rute "kerjakan" → "kerjakan" tidak me-mount ulang KerjakanTugas, jadi lewat detail.
-function TugasItem({ t, user, store, now, navigate, showMapel = false, action = true, direct = true }) {
+function TugasItem({ t, user, store, now, navigate, showMapel = false, action = true, direct = true, utama = true }) {
   const done = store.hasSub(user.id, t.id);
   const sub = done ? store.getSubBy(user.id, t.id) : null;
   const lewat = isLewat(t);
@@ -81,7 +81,9 @@ function TugasItem({ t, user, store, now, navigate, showMapel = false, action = 
       tone={done ? "muted" : susulan ? "amber" : "teal"} dim={done}
       title={t.judul} badge={badge} meta={meta} onClick={detail}
       end={done ? <Num v={sub?.nilai} /> : null}
-      action={action && bisa ? <Button size="sm" onClick={langsung ? () => navigate("kerjakan", { tugasId: t.id }) : detail}>Kerjakan</Button> : null} />
+      action={action && bisa ? (utama
+        ? <Button size="sm" onClick={langsung ? () => navigate("kerjakan", { tugasId: t.id }) : detail}>Kerjakan</Button>
+        : <Button size="sm" variant="soft" onClick={detail}>Buka</Button>) : null} />
   );
 }
 
@@ -177,28 +179,21 @@ export function BerandaSiswa({ user, store, navigate, MissionModal }) {
     <div className="sw sw-beranda">
       <KartuPasang />
       {/* Pita petrol + angkasa (animasi mati dengan prefers-reduced-motion) */}
-      <section className="sw-band" aria-label="Status kamu">
-        <Angkasa />
+      <section className="sw-band v4-band" aria-label="Status kamu">
+        <span className="v4-moon" aria-hidden="true" />
         <div className="sw-band-in">
           <span className="sw-band-date">{tanggal}</span>
-          <h1>{greeting}, {nama}!</h1>
+          <h1>{greeting}, {nama}.</h1>
           <p className="sw-band-sum">
             {perlu.length > 0
               ? <><b>{perlu.length} tugas menunggu.</b> {terdekat && terdekat.deadline ? <>Tenggat terdekat {tenggat(store.getSusulan(terdekat.id, user.id)?.deadlineBaru || terdekat.deadline, now).label}.</> : null}</>
               : <b>Tidak ada tugas yang menunggu.</b>}
           </p>
-          <div className="sw-lv">
-            <div className="sw-lv-top">
-              <span className="sw-lv-ic"><TierIcon tierId={lv.tierId} size={34} color={lv.color} /></span>
-              <div className="sw-lv-main">
-                <div className="sw-lv-row"><b>{lv.name}</b><span>LV {lv.id} / {LEVELS.length}</span></div>
-                <div className="sw-xp" role="progressbar" aria-label="Progres EXP" aria-valuenow={prog.next ? prog.pct : 100} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${prog.next ? prog.pct : 100}%` }} /></div>
-              </div>
-            </div>
-            <div className="sw-lv-foot">
-              <span>{xp.toLocaleString("id-ID")}{prog.next ? ` / ${prog.next.min.toLocaleString("id-ID")}` : ""} EXP</span>
-              <span>{prog.next ? `${prog.needed.toLocaleString("id-ID")} lagi ke ${prog.next.name}` : "Level tertinggi"}</span>
-            </div>
+          <div className="v4-lv">
+            <TierIcon tierId={lv.tierId} size={20} color={lv.color} />
+            <b>{lv.name}</b>
+            <div className="v4-xp" role="progressbar" aria-label="Progres EXP" aria-valuenow={prog.next ? prog.pct : 100} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${prog.next ? prog.pct : 100}%` }} /></div>
+            <span>{prog.next ? `${prog.needed.toLocaleString("id-ID")} EXP lagi` : "Level tertinggi"}</span>
           </div>
         </div>
       </section>
@@ -206,15 +201,18 @@ export function BerandaSiswa({ user, store, navigate, MissionModal }) {
       <Page size="wide">
         <div className="sw-home">
           <div className="sw-b">
-            <section className="sw-kartu sw-tugas" aria-labelledby="sw-tugas-j">
-              <div className="sw-kartu-head"><h2 id="sw-tugas-j">Tugas</h2><button type="button" className="ui-link" onClick={() => navigate("tugas")}>Semua <I n="chevR" s={12} /></button></div>
-              {perlu.length > 0 ? (
-                <Items>{perlu.slice(0, LIMIT).map(t => <TugasItem key={t.id} t={t} user={user} store={store} now={now} navigate={navigate} showMapel />)}</Items>
-              ) : (
-                <p className="ui-text">{allTugas.length === 0 ? "Belum ada tugas aktif dari guru." : tugasLewat.length ? "Tidak ada tugas yang masih terbuka." : "Semua tugas sudah kamu kerjakan. Cek posisimu di ranking kelas."}</p>
-              )}
-              {perlu.length > LIMIT && <button type="button" className="ui-link" onClick={() => navigate("tugas")}>{perlu.length - LIMIT} tugas lainnya <I n="chevR" s={12} /></button>}
-            </section>
+            {perlu.length > 0 ? (
+              <section className="sw-kartu sw-tugas" aria-labelledby="sw-tugas-j">
+                <div className="sw-kartu-head"><h2 id="sw-tugas-j">Tugas</h2><button type="button" className="ui-link" onClick={() => navigate("tugas")}>Semua <I n="chevR" s={12} /></button></div>
+                <Items>{perlu.slice(0, LIMIT).map((t, i) => <TugasItem key={t.id} t={t} user={user} store={store} now={now} navigate={navigate} showMapel utama={i === 0} />)}</Items>
+                {perlu.length > LIMIT && <button type="button" className="ui-link" onClick={() => navigate("tugas")}>{perlu.length - LIMIT} tugas lainnya <I n="chevR" s={12} /></button>}
+              </section>
+            ) : (
+              <button type="button" className="sw-kartu v4-beres" onClick={() => navigate("tugas")}>
+                <span className="v4-beres-ic"><I n="check" s={22} /></span>
+                <span><b>{allTugas.length === 0 ? "Belum ada tugas aktif" : tugasLewat.length ? "Tidak ada tugas yang masih terbuka" : "Tugas beres semua"}</b><small>{allTugas.length === 0 ? "Tugas baru dari guru akan muncul di sini." : "Tugas baru dari guru muncul di sini."}</small></span>
+              </button>
+            )}
 
             {store.isMissionActive(user.jenjang) && (
               <button type="button" className="sw-mission" onClick={() => setShowMission(true)}>
@@ -240,33 +238,22 @@ export function BerandaSiswa({ user, store, navigate, MissionModal }) {
           </div>
 
           <div className="sw-a">
-            <div className="sw-duo">
-              <button type="button" className="sw-tile api" onClick={() => navigate("profil")}>
-                <ApiKristal />
-                <b>{stats.streak || 0}</b>
-                <span>tugas tepat waktu beruntun</span>
+            <div className="sw-kartu v4-duo">
+              <button type="button" onClick={() => navigate("profil")}>
+                <ApiKristal s={24} />
+                <span><b>{stats.streak || 0}</b><small>tepat waktu beruntun</small></span>
               </button>
-              <button type="button" className="sw-tile rank" onClick={() => navigate("leaderboard")}>
-                <I n="trophy" s={30} />
-                <b>{myRank ? <>#{myRank.rank}<small> / {lb.length}</small></> : "–"}</b>
-                <span>ranking kelas · {poin.toLocaleString("id-ID")} poin{season > 1 ? ` · S${season}` : ""}</span>
+              <button type="button" onClick={() => navigate("leaderboard")}>
+                <span className="v4-duo-ic"><I n="trophy" s={22} /></span>
+                <span><b>{myRank ? <>#{myRank.rank}<em> / {lb.length}</em></> : "–"}</b><small>ranking · {poin.toLocaleString("id-ID")} poin{season > 1 ? ` · S${season}` : ""}</small></span>
               </button>
             </div>
 
-            <section className="sw-kartu sw-mandiri">
-              <div>
-                <span className="sw-eyebrow">LATIHAN MANDIRI</span>
-                <strong>Latih soal per bab</strong>
-                <span className="sw-muted">Termasuk persiapan ujian + pembahasan</span>
-              </div>
-              <button type="button" className="sw-btn-amber" onClick={() => navigate("latihan-mandiri")}>Mulai</button>
+            <section className="sw-kartu v4-latihan">
+              <div className="sw-kartu-head"><h2>{perlu.length === 0 ? "Mau latihan?" : "Latihan mandiri"}</h2></div>
+              <p className="ui-text">{perlu.length === 0 ? "Latihan tidak mengubah nilai rapor, tapi bikin siap ujian." : "Latih soal per bab, termasuk persiapan ujian."}</p>
+              <Button variant="soft" full onClick={() => navigate("latihan-mandiri")}><I n="layers" s={15} /> Buka Latihan Mandiri</Button>
             </section>
-
-            <button type="button" className="sw-kartu sw-badge" onClick={() => navigate("profil")}>
-              <svg aria-hidden="true" width="40" height="44" viewBox="0 0 40 44"><path d="M20 2 37 8v14c0 10-7 17-17 20C10 39 3 32 3 22V8z" fill="var(--xp-a)" /><path d="M20 9 31 13v9c0 6-4 11-11 13-7-2-11-7-11-13v-9z" fill="#fff" opacity="0.35" /><path d="m14 22 4 4 8-9" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              <span className="sw-badge-t"><span className="sw-muted">Koleksi badge</span><strong>{nBadge > 0 ? `${nBadge} badge terkumpul` : "Belum ada badge"}</strong></span>
-              <span className="sw-badge-n">{nBadge}/{ALL_BADGES.length}</span>
-            </button>
           </div>
 
           <div className="sw-c">
@@ -354,19 +341,24 @@ export function DaftarTugasSiswa({ user, store, navigate }) {
     const sub = jenis === "selesai" ? store.getSubBy(user.id, t.id) : null;
     const tg = tenggat(t.deadline, now);
     const sus = jenis === "susulan" ? store.getSusulan(t.id, user.id) : null;
+    // Urgensi (mockup v2): sisa < 2 hari = mendesak (bingkai + chip amber), ≤ 3 hari = dekat, sisanya netral
+    const sisaMs = t.deadline ? deadlineEnd(t.deadline) - now : Infinity;
+    const urg = jenis !== "belum" ? 0 : sisaMs < 2 * 86400000 ? 2 : sisaMs <= 4 * 86400000 ? 1 : 0; // "1 hari lagi" = mendesak, "≤ 3 hari lagi" = dekat
     const chip = jenis === "selesai" ? <span className={`tg2-chip ${sub?.nilai < KKTP ? "belum" : "ok"}`}>{typeof sub?.nilai === "number" ? `nilai ${sub.nilai}` : "dinilai guru"}</span>
       : jenis === "lewat" ? <span className="tg2-chip lewat">lewat tenggat</span>
       : jenis === "jadwal" ? <span className="tg2-chip abu">segera dibuka</span>
       : jenis === "susulan" ? <span className="tg2-chip belum">susulan</span>
       : jenis === "khusus" ? <span className="tg2-chip ok">latihan khusus</span>
-      : <span className="tg2-chip belum">belum</span>;
+      : !t.deadline ? <span className="tg2-chip abu">belum</span>
+      : urg === 2 ? <span className="tg2-chip urgen"><I n="clock" s={12} /> {tg.label}</span>
+      : <span className={`tg2-chip ${urg === 1 ? "belum" : "abu"}`}>{tg.label}</span>;
     const waktu = jenis === "selesai" ? `Dikumpulkan ${fmtTgl(sub?.submittedAt || Date.now(), false)}`
       : jenis === "jadwal" ? `Dibuka ${fmtTgl(t.scheduledAt, true)}`
       : jenis === "susulan" && sus?.deadlineBaru ? `Susulan s.d. ${fmtTgl(sus.deadlineBaru, true)}`
       : jenis === "lewat" ? "Dihitung 0" : tg.label;
     const st2 = jenis === "lewat" ? statusAkses(store, t, user.id) : null;
     return (
-      <div key={t.id} className={`tg2-kartu${jenis === "selesai" ? " done" : ""}`}>
+      <div key={t.id} className={`tg2-kartu${jenis === "selesai" ? " done" : ""}${urg === 2 ? " urgen" : ""}`}>
         <button type="button" className="tg2-top" disabled={jenis === "jadwal"} onClick={() => navigate("tugas-detail", { tugasId: t.id })}>
           <span className={`tg2-ic${jenis === "lewat" ? " lewat" : ""}`}>{jenis === "selesai" ? <I n="check" s={19} /> : <MapelIcon mapel={t.mapel} size={19} />}</span>
           <span className="tg2-t"><span className="tg2-ey">{[t.mapel, t.materi].filter(Boolean).join(" · ").toUpperCase()}</span><b>{t.judul}</b></span>

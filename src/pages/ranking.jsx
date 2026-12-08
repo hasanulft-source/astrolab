@@ -105,25 +105,34 @@ export function RankingScreen({ user, store }) {
         {lb.length === 0 ? (
           <Card center><div className="ui-empty"><I n="trophy" s={28} /><div className="ui-title">Belum ada ranking</div><p className="ui-text">Ranking muncul setelah siswa menyelesaikan tugas pertama.</p></div></Card>
         ) : (<>
-          {podium.length === 3 && (
-            <section className="rk2-podium" aria-label="Tiga teratas">
-              <Angkasa />
-              <div className="rk2-podium-head"><strong>Tiga teratas</strong><span>{store.getSeason && store.getSeason().nomor > 1 ? `SEASON ${store.getSeason().nomor}` : "SEMESTER INI"}</span></div>
-              <div className="rk2-podium-grid">
-                {podium.map((s2, k) => {
-                  const place = [2, 1, 3][k];
-                  return (
-                    <div key={s2.id} className={`rk2-pod p${place}`}>
-                      <span className="rk2-pod-av"><UserAvatar userId={s2.id} name={s2.nama} size={place === 1 ? "lg" : "md"} store={store} /></span>
-                      <strong>{getFirstName(s2.nama)}{s2.id === meId ? " (kamu)" : ""}</strong>
-                      <span className="rk2-pod-pts">{fmt(s2.poin)}</span>
-                      <span className="rk2-pod-blok">{place}</span>
-                    </div>
-                  );
-                })}
+          {my && (
+            <section className="rk4-pos" aria-label="Posisimu">
+              <span className="rk4-ey">POSISIMU</span>
+              <div className="rk4-pos-row">
+                <b className="rk4-rank">#{my.rank}</b><span className="rk4-dari">dari {lb.length}</span>
+                <span className="rk4-poin"><b>{fmt(my.poin)}</b><small>poin</small></span>
               </div>
+              <p>{above ? <>Kurang <b>{fmt(Math.max(1, (above.poin || 0) - (my.poin || 0) + 1))} poin</b> untuk menyalip {getFirstName(above.nama)} di #{above.rank}.</> : "Kamu di posisi teratas. Pertahankan!"}</p>
+              <div className="rk4-bar"><i style={{ width: `${above && above.poin ? Math.max(4, Math.min(100, Math.round((my.poin || 0) / above.poin * 100))) : 100}%` }} /></div>
             </section>
           )}
+
+          {podium.length === 3 && (<>
+            <h2 className="rk4-h">Tiga teratas</h2>
+            <div className="rk4-top3" aria-label="Tiga teratas">
+              {podium.map((s2, k) => {
+                const place = [2, 1, 3][k];
+                return (
+                  <div key={s2.id} className={`rk4-t p${place}${s2.id === meId ? " me" : ""}`}>
+                    <span className="rk4-medali">{place}</span>
+                    <UserAvatar userId={s2.id} name={s2.nama} size={place === 1 ? "lg" : "md"} store={store} />
+                    <b>{getFirstName(s2.nama)}{s2.id === meId ? " (kamu)" : ""}</b>
+                    <span>{fmt(s2.poin)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </>)}
 
           <section className="rk2-list" aria-label={`Ranking ${kelasLabel}`}>
             {daftar.map(s2 => <Baris key={s2.id} s={s2} me={s2.id === meId} move={move(s2.id)} store={store} />)}
@@ -132,7 +141,6 @@ export function RankingScreen({ user, store }) {
               {lb.slice(Math.max(0, myIdx - 2), Math.min(lb.length, myIdx + 3)).map(s2 => <Baris key={s2.id} s={s2} me={s2.id === meId} move={move(s2.id)} store={store} />)}
             </>)}
           </section>
-          {my && <p className="rk2-catatan">{above ? <>Kurang <b>{fmt(Math.max(1, (above.poin || 0) - (my.poin || 0) + 1))} poin</b> untuk menyalip {getFirstName(above.nama)} di #{above.rank}.</> : "Kamu di posisi teratas. Pertahankan!"}</p>}
           {hasSnapshot && snapshot._savedAt && <p className="rk-note">Panah = perubahan posisi sejak {new Date(snapshot._savedAt).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</p>}
 
           {sorotan.length > 0 && (
