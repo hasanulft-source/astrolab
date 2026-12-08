@@ -274,6 +274,7 @@ const Kepala = ({ judul, kanan }) => (
 );
 
 // ─── Dashboard Guru ───
+DashboardGuruV2.v3 = true;
 export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayModal }) {
   const [jenjang, setJenjang] = useState("VII");
   const [laporan, setLaporan] = useState(false);
@@ -355,7 +356,7 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
       </div>
       </section>
 
-      <div className="gr-cols">
+      <div className="gr-cols v3-sheet">
         <div className="gr-main">
           <section>
             <Kepala judul="Perlu ditindaklanjuti" kanan={<span className="gr-mono">{d.todo.length ? `${d.todo.length} hal` : ""}</span>} />

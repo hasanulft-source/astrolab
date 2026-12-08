@@ -6,6 +6,17 @@ import "../styles/ui.css";
 export const KKTP = 70;
 
 // size: "narrow" (480 px, default) | "mid" (680 px di laptop) | "wide" (960 px di laptop). `wide` lama tetap jalan.
+// v3 (gaya lavoisier): isi penting di atas aurora, daftar di lembar putih membulat
+export function Layar({ hero, size = "mid", cls = "", children }) {
+  const sz = size === "narrow" ? "" : " " + size;
+  return (
+    <div className={`v3 ${cls}`}>
+      <section className="v3-hero"><div className={`ui-page${sz}`}>{hero}</div></section>
+      <div className="v3-sheet"><span className="v3-grab" aria-hidden="true" /><div className={`ui-page${sz}`}>{children}</div></div>
+    </div>
+  );
+}
+
 export function Page({ wide = false, size, children }) {
   const sz = size || (wide ? "wide" : "narrow");
   return <div className={`ui-page${sz === "narrow" ? "" : " " + sz}`}>{children}</div>;

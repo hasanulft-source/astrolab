@@ -7,7 +7,7 @@ import { Avatar, infoTingkatApi, MapelIcon } from "../components/visual";
 import { BadgeIcon, ALL_BADGES, PoinChart, TierIcon, getLevel, getLevelProgress, LEVELS } from "../components/gamification";
 import { ApiKristal } from "./siswa";
 import { withTimeout } from "../utils/helpers";
-import { KKTP, Page, Card, Items, Item, Button, StatusChip } from "../components/ui";
+import { KKTP, Page, Layar, Card, Items, Item, Button, StatusChip } from "../components/ui";
 import { Medal, LevelStrip, StreakValue } from "../components/seru";
 import { RiwayatRekap, RekapStory, daftarRekap } from "./rekap";
 import "../styles/siswa.css";
@@ -18,6 +18,7 @@ const fmt = n => (n || 0).toLocaleString("id-ID");
 const RIWAYAT_LIMIT = 5;
 const BADGE_LIMIT = 8;
 
+ProfilSiswaV2.v3 = true;
 export function ProfilSiswaV2({ user, store, navigate, LaporModal }) {
   const stats = store.getStats(user.id);
   const rekapList = daftarRekap(store.getRekapSaya?.());
@@ -88,7 +89,7 @@ export function ProfilSiswaV2({ user, store, navigate, LaporModal }) {
         </div>
       )}
 
-      <Page size="mid">
+      <Layar cls="pf3" hero={<>
         {/* Identitas + level — redesign "E · halus" (mockup SiswaProfil) */}
         <section className="pf2-id">
           <div className="pf2-id-top">
@@ -128,6 +129,7 @@ export function ProfilSiswaV2({ user, store, navigate, LaporModal }) {
           })()}</small>
         </div>
 
+      </>}>
         <RiwayatRekap daftar={rekapList} onBuka={k => setPutarRekap(rekapList.find(r => r.kunci === k) || null)} />
         {putarRekap && <RekapStory data={putarRekap.data} foto={store.getPhoto(user.uid || user.id)} onTutup={() => { if (!putarRekap.dilihatAt) store.tandaiRekapDilihat?.(putarRekap.kunci).catch(() => {}); setPutarRekap(null); }} />}
 
@@ -188,7 +190,7 @@ export function ProfilSiswaV2({ user, store, navigate, LaporModal }) {
         {laporEnabled && (
           <button type="button" className="pf2-lapor" onClick={() => setShowLapor(true)}><I n="flag" s={16} /> Lapor kejadian ke wali kelas</button>
         )}
-      </Page>
+      </Layar>
 
       {showLapor && LaporModal && <LaporModal user={user} store={store} onClose={() => setShowLapor(false)} />}
     </div>

@@ -6,7 +6,7 @@ import { I } from "../components/icons";
 import { UserAvatar, ConfettiRain, CelebrationAvatar, FlameAnimated } from "../components/visual";
 import { LevelBadge } from "../components/gamification";
 import { getFirstName } from "../utils/helpers";
-import { Page, PageHeader, Card, Tabs, StatusChip, Button } from "../components/ui";
+import { Page, Layar, PageHeader, Card, Tabs, StatusChip, Button } from "../components/ui";
 import { Medal, GameIcon, Orbit } from "../components/seru";
 import { Angkasa } from "./siswa";
 import "../styles/siswa.css";
@@ -91,10 +91,8 @@ export function RankingScreen({ user, store }) {
   const kelasLabel = isGuru ? `Kelas ${tab}` : (user.kelas || `Kelas ${user.jenjang}`);
   const podium = lb.length >= 3 ? [lb[1], lb[0], lb[2]] : [];
   const daftar = lb.slice(lb.length >= 3 ? 3 : 0, 10);
-  return (
-    <div className="sw">
-      <Page size="mid">
-        <header className="ps2-judul"><h1>Ranking</h1><p>Poin yang terkumpul selama {store.getSeason && store.getSeason().nomor > 1 ? `Season ${store.getSeason().nomor}` : "semester ini"} · {kelasLabel}</p></header>
+  const hero = (<>
+        <header className="v3-judul"><h1>Ranking</h1><p>Poin yang terkumpul selama {store.getSeason && store.getSeason().nomor > 1 ? `Season ${store.getSeason().nomor}` : "semester ini"} · {kelasLabel}</p></header>
         {isGuru && (
           <div className="rk-bar">
             <Tabs items={[{ value: "VII", label: "Kelas VII" }, { value: "VIII", label: "Kelas VIII" }]} value={tab} onChange={setTab} />
@@ -102,12 +100,9 @@ export function RankingScreen({ user, store }) {
           </div>
         )}
 
-        {lb.length === 0 ? (
-          <Card center><div className="ui-empty"><I n="trophy" s={28} /><div className="ui-title">Belum ada ranking</div><p className="ui-text">Ranking muncul setelah siswa menyelesaikan tugas pertama.</p></div></Card>
-        ) : (<>
-          {podium.length === 3 && (
+        {lb.length > 0 && podium.length === 3 && (
             <section className="rk2-podium" aria-label="Tiga teratas">
-              <Angkasa />
+              
               <div className="rk2-podium-head"><strong>Tiga teratas</strong><span>{store.getSeason && store.getSeason().nomor > 1 ? `SEASON ${store.getSeason().nomor}` : "SEMESTER INI"}</span></div>
               <div className="rk2-podium-grid">
                 {podium.map((s2, k) => {
@@ -126,6 +121,12 @@ export function RankingScreen({ user, store }) {
             </section>
           )}
 
+  </>);
+  return (
+    <Layar cls="sw" hero={hero}>
+        {lb.length === 0 ? (
+          <Card center><div className="ui-empty"><I n="trophy" s={28} /><div className="ui-title">Belum ada ranking</div><p className="ui-text">Ranking muncul setelah siswa menyelesaikan tugas pertama.</p></div></Card>
+        ) : (<>
           <section className="rk2-list" aria-label={`Ranking ${kelasLabel}`}>
             {daftar.map(s2 => <Baris key={s2.id} s={s2} me={s2.id === meId} move={move(s2.id)} store={store} />)}
             {my && my.rank > 10 && (<>
@@ -147,7 +148,7 @@ export function RankingScreen({ user, store }) {
             </section>
           )}
         </>)}
-      </Page>
-    </div>
+    </Layar>
   );
 }
+RankingScreen.v3 = true;
