@@ -1,0 +1,177 @@
+/* ══ Liquid glass · lapisan tema (mockup v2 "Aturan material", Des 2026) ══
+   Dimuat setelah redesign.css. Identitas tetap teal tua + amber; kaca hanya untuk yang mengambang
+   (header, sidebar, navbar, pita), isi yang dibaca tetap solid putih. Tanpa dukungan blur → otomatis solid. */
+:root{
+  --g-teal:#0a525c; --g-teal-2:#0d6b7a;
+  --g-off:#f3f7f8;
+  --g-dark:rgba(6,47,54,.64);
+  --g-band:linear-gradient(135deg,rgba(8,66,74,.93),rgba(11,92,105,.86) 58%,rgba(16,128,145,.8));
+  --g-line:rgba(255,255,255,.2);
+  --g-hi:inset 0 1px 0 rgba(255,255,255,.32);
+  --g-card-line:#e3ecee;
+  --g-card-shadow:0 1px 2px rgba(6,47,54,.05),0 10px 26px -18px rgba(6,47,54,.3);
+  --band:var(--g-band);
+}
+
+/* Latar: aurora teal di bagian atas, memudar ke off-white */
+body{
+  background:
+    radial-gradient(520px 260px at 92% -40px,rgba(20,184,166,.42),transparent 70%),
+    radial-gradient(420px 240px at -60px 160px,rgba(245,158,11,.16),transparent 70%),
+    linear-gradient(180deg,#062f36 0,#0a525c 150px,#dcebee 262px,var(--g-off) 380px) no-repeat,
+    var(--g-off) !important;
+  background-color:var(--g-off) !important;
+}
+
+/* Header: kaca gelap */
+.hdr{background:var(--g-dark) !important;color:#fff !important;border-bottom:1px solid rgba(255,255,255,.1) !important;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.hdr-name b{color:#fff}
+.hdr-name small,.hdr-role{color:#a8d4d8 !important}
+.hdr-out{background:rgba(255,255,255,.1) !important;color:#e6f3f4 !important;border:1px solid rgba(255,255,255,.18)}
+.hdr-out:hover{background:rgba(255,255,255,.18) !important}
+
+/* Sidebar desktop: panel kaca gelap, menyatu dengan header */
+.sidebar{background:linear-gradient(180deg,rgba(6,47,54,.7),rgba(6,47,54,.9) 40%,#06323a) !important;border-right:1px solid rgba(255,255,255,.08) !important;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.side-link{color:#cfe7ea !important}
+.side-link:hover{background:rgba(255,255,255,.08) !important}
+.side-link.active{background:radial-gradient(120% 120% at 50% 0%,rgba(255,255,255,.96),rgba(255,255,255,.7)) !important;color:var(--g-teal) !important;box-shadow:inset 0 1px 0 #fff,0 6px 14px -8px rgba(0,0,0,.45)}
+.side-foot{border-top-color:rgba(255,255,255,.12) !important}
+.side-foot button{color:#e6f3f4 !important}
+.side-foot button:hover{background:rgba(255,255,255,.08) !important}
+.side-user-name{color:#fff !important}
+.side-user-meta{color:#a8d4d8 !important}
+
+/* Pita (semua yang memakai var(--band)): kaca petrol */
+.sw-band,body .gr-band,.dt2-band,.rk2-podium,.lq-skor,.uj2-head,.gr-season,body .gr-mi-status.on,.ms2-sheet-band,.ps2-sim,body .rk-me,body .ps-sim,body .uj-head{
+  -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+  box-shadow:var(--g-hi),0 18px 40px -22px rgba(2,20,24,.7) !important;
+}
+
+/* Beranda siswa: pita jadi kartu kaca membulat (bukan selebar layar) */
+.sw-band{margin:12px 14px 0;border-radius:26px;border:1px solid var(--g-line);padding:20px 20px 22px}
+.sw-beranda .ui-page{margin-top:0 !important;padding-top:14px !important}
+.sw-lv{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+.sw-lv-foot{font-size:13px !important;font-weight:600}
+@media(min-width:900px){.sw-band{margin:16px auto 0;max-width:960px}}
+
+/* Judul halaman yang berada di atas aurora: teks terang */
+.ps2-judul h1,.md2-judul h1,.gr-head h1,.na2-head h1,.gr-judul h1{color:#fff !important}
+.ps2-judul p,.md2-judul p,.gr-head p,.gr-head-sub,.na2-head p,.gr-judul p{color:#cfe7ea !important}
+.ps2-judul .mono,.md2-judul .mono,.gr-head .mono{color:#a8d4d8 !important}
+
+/* Kartu isi: solid putih dengan bayangan seragam */
+.ui-card,.sw-kartu,.gr-card,.tg2-kartu,.pf2-kartu,.pf2-link,.pf2-tiles > div:not(.api),.kartu{border:1px solid var(--g-card-line);box-shadow:var(--g-card-shadow) !important}
+
+/* Navbar bawah: liquid glass terang */
+.bnav{
+  background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.2)) !important;
+  -webkit-backdrop-filter:blur(14px) saturate(200%) brightness(1.06);backdrop-filter:blur(14px) saturate(200%) brightness(1.06);
+  border:1px solid rgba(255,255,255,.6);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),0 18px 40px -16px rgba(6,47,54,.45),0 2px 6px rgba(6,47,54,.08) !important;
+  overflow:hidden;
+}
+.bnav::before{content:"";position:absolute;left:8%;right:8%;top:0;height:46%;border-radius:0 0 50% 50%/0 0 100% 100%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
+.bnav > *{position:relative;z-index:1}
+
+/* Bulan menggantikan planet amber */
+.sw-planet .bola{inset:18px !important;background:radial-gradient(circle at 38% 34%,#fff 0%,#e6edf1 55%,#b9c8cf 100%) !important;box-shadow:0 0 0 10px rgba(224,247,250,.08),0 0 34px rgba(224,247,250,.45) !important}
+.sw-planet .bola::before,.sw-planet .bola::after{content:"";position:absolute;border-radius:50%;background:rgba(150,172,181,.45)}
+.sw-planet .bola::before{width:22%;height:22%;left:24%;top:30%}
+.sw-planet .bola::after{width:30%;height:30%;left:52%;top:50%;background:rgba(150,172,181,.36)}
+.sw-planet .cincin{display:none !important}
+.sw-orbit span{background:#fde68a !important;box-shadow:0 0 8px #fde68a !important}
+
+/* Cadangan: tanpa dukungan blur atau pengguna minta transparansi dikurangi → solid */
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+  .hdr,.sidebar{background:#0a3c43 !important}
+  :root{--band:linear-gradient(155deg,#062f36 0%,#0a525c 55%,#0d6b7a 100%)}
+  .bnav{background:rgba(255,255,255,.96) !important}
+}
+@media(prefers-reduced-transparency:reduce){
+  .hdr,.sidebar{background:#0a3c43 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  :root{--band:linear-gradient(155deg,#062f36 0%,#0a525c 55%,#0d6b7a 100%)}
+  .bnav{background:rgba(255,255,255,.96) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+}
+
+/* Tombol utama di judul halaman (di atas aurora) → amber, sesuai aturan aksen */
+.gr-head .gr-btn:not(.outline):not(.ghost){background:var(--amber-btn) !important;color:var(--amber-ink) !important;border-bottom:3px solid var(--amber-edge) !important;font-weight:800}
+
+/* ── Beranda (mockup v2) ── */
+.sw-tile.rank{background:#fff !important;color:var(--g-teal) !important;border:1px solid var(--g-card-line) !important;box-shadow:var(--g-card-shadow) !important}
+.sw-tile.rank span,.sw-tile.rank small{color:#45605f !important}
+.sw-mandiri{background:rgba(255,255,255,.55) !important;-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border:1px solid rgba(255,255,255,.85) !important;box-shadow:inset 0 1px 0 #fff,0 10px 26px -18px rgba(6,47,54,.3) !important}
+
+/* ── Tugas: urgensi tenggat ── */
+.tg2-kartu.urgen{border:1.5px solid #fbbf24 !important;box-shadow:0 0 0 4px rgba(251,191,36,.12),var(--g-card-shadow) !important}
+.tg2-chip.urgen{display:inline-flex;align-items:center;gap:4px;background:#f59e0b !important;color:#fff !important}
+.tg2-chip.abu{background:#eef3f4;color:#45605f}
+
+/* ── Ranking: podium bermedali (mockup v2) ── */
+.rk2-mahkota{margin-bottom:-8px;position:relative;z-index:2;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.rk2-pod-av{border-radius:50% !important}
+.rk2-pod.p1 .rk2-pod-av{box-shadow:0 0 0 3px #f59e0b,0 0 0 6px rgba(255,255,255,.22),0 0 26px rgba(251,191,36,.5) !important;transform:scale(1.12);margin-bottom:6px}
+.rk2-pod.p2 .rk2-pod-av{box-shadow:0 0 0 3px #94a3b8,0 0 0 6px rgba(255,255,255,.18)}
+.rk2-pod.p3 .rk2-pod-av{box-shadow:0 0 0 3px #b45309,0 0 0 6px rgba(255,255,255,.18)}
+.rk2-pod.p1 strong{font-size:14.5px}
+.rk2-pod.p2 .rk2-pod-pts{color:#e2e8f0}.rk2-pod.p3 .rk2-pod-pts{color:#fdba74}
+.rk2-pod-blok{border-radius:16px 16px 8px 8px !important;border:1px solid rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.rk2-pod.p1 .rk2-pod-blok{height:92px !important;background:linear-gradient(180deg,rgba(253,230,138,.55),rgba(245,158,11,.18)) !important;border-color:#fde68a;color:#fff !important}
+.rk2-pod.p2 .rk2-pod-blok{background:linear-gradient(180deg,rgba(226,232,240,.45),rgba(148,163,184,.15)) !important;border-color:#e2e8f0}
+.rk2-pod.p3 .rk2-pod-blok{background:linear-gradient(180deg,rgba(253,186,116,.4),rgba(180,83,9,.15)) !important;border-color:#fdba74}
+.rk2-medali{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:800;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 10px -4px rgba(0,0,0,.4)}
+.rk2-pod.p1 .rk2-medali{background:#f59e0b}.rk2-pod.p2 .rk2-medali{background:#94a3b8}.rk2-pod.p3 .rk2-medali{background:#b45309}
+
+/* ── Profil: dua statistik utama + baris ringkas (mockup v2) ── */
+.pf2-tiles.utama{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+.pf2-tiles.utama b{font-size:36px !important}
+.pf2-ringkas{background:var(--surface);border:1px solid var(--g-card-line);box-shadow:var(--g-card-shadow);border-radius:20px;padding:12px 16px;display:grid;grid-template-columns:1fr 1px 1fr;gap:6px 16px;align-items:center}
+.pf2-ringkas > div > span,.pf2-ringkas .api > span > span{display:block;font-size:12px;font-weight:600;color:var(--ink-2)}
+.pf2-ringkas b{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pf2-ringkas b.below{color:var(--warn)}
+.pf2-ringkas > i{align-self:stretch;background:var(--g-card-line)}
+.pf2-ringkas .api{display:flex;align-items:center;gap:8px}
+.pf2-ringkas > small{grid-column:1/-1;font-size:12px;color:#7a4a12;background:#fff4dc;border-radius:10px;padding:6px 10px}
+/* Rekap & Badge: kaca terang */
+body .rp-riwayat,.pf2-kartu.badge{background:rgba(255,255,255,.55) !important;-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border:1px solid rgba(255,255,255,.85) !important;box-shadow:inset 0 1px 0 #fff,0 10px 26px -18px rgba(6,47,54,.3) !important}
+
+/* ── Kerjakan tugas (mockup v2): kepala kaca gelap, isi solid, penanda bukan cuma warna ── */
+.kj-head{background:var(--g-dark) !important;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.1) !important;color:#fff}
+.kj-head .kj-judul span{color:#7fd6de !important}
+.kj-head .kj-judul b{color:#fff}
+.kj-head .kj-x{background:rgba(255,255,255,.1) !important;color:#fff !important;border:1px solid rgba(255,255,255,.18)}
+.kj-soal{border:1px solid var(--g-card-line);box-shadow:var(--g-card-shadow) !important}
+.kj-tanya{font-size:17px !important}
+.kj-main .quiz-opt{background:#fff !important;border:1px solid var(--g-card-line) !important;box-shadow:var(--g-card-shadow);min-height:52px;position:relative}
+.kj-main .quiz-opt.selected{background:#fffaf0 !important;border:2px solid #f59e0b !important;box-shadow:0 0 0 4px rgba(251,191,36,.18) !important;font-weight:700;padding-right:46px}
+.kj-main .quiz-opt.selected .quiz-letter{background:#f59e0b !important;color:#3b2300 !important}
+.kj-main .quiz-opt.selected::after{content:"";position:absolute;right:14px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:#f59e0b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/14px no-repeat}
+.kj-foot{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.35)) !important;-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);border-top:1px solid rgba(255,255,255,.7) !important;box-shadow:inset 0 1px 0 #fff,0 -10px 30px -18px rgba(6,47,54,.3) !important}
+.kj-nomor{padding-top:4px}
+.kj-nomor button{width:34px !important;height:34px !important;position:relative;overflow:visible}
+.kj-nomor button.isi::after{content:"";position:absolute;right:-4px;top:-4px;width:14px;height:14px;border-radius:50%;background:#10b981 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/9px no-repeat;border:1.5px solid #fff}
+.kj-nomor button.kini{background:#fbbf24 !important;border:2px solid #fff !important;color:#3b2300 !important;box-shadow:0 0 0 2px #f59e0b !important}
+.kj-foot-nav .btn{min-height:52px}
+
+/* ── Dasbor guru (mockup v2): pita ringkas, "Perlu ditindaklanjuti" menonjol, tabel padat, prioritas siswa ── */
+.gr-dash .gr-band{padding:20px 24px 18px !important;gap:12px !important}
+.gr-dash .gr-band h1{font-size:28px !important}
+.gr-dash .gr-tiles{gap:10px !important}
+.gr-dash .gr-tiles > div{padding:10px 14px !important;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.gr-dash .gr-tiles > div:has(small.amber){background:linear-gradient(160deg,rgba(251,191,36,.32),rgba(245,158,11,.14));border-color:rgba(253,230,138,.45)}
+.gr-dash .gr-tiles b{font-size:24px !important}
+.gr-dash .gr-tiles small{font-size:11.5px !important}
+.gr-card.penting{border:2px solid #fcd34d !important;box-shadow:0 0 0 4px rgba(251,191,36,.12),var(--g-card-shadow) !important}
+.gr-tabel-wrap{padding:6px 8px !important;overflow-x:auto}
+.gr-tabel{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
+.gr-tabel th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#45605f;font-weight:700;padding:10px 12px;border-bottom:1px solid var(--g-card-line);white-space:nowrap}
+.gr-tabel td{padding:11px 12px;border-bottom:1px solid #eef3f4;vertical-align:middle}
+.gr-tabel tr:last-child td{border-bottom:0}
+.gr-tabel .gr-tb-ic{width:34px;height:34px;border-radius:11px}
+.gr-tabel .gr-tb-kumpul{min-width:150px}
+.gr-tabel td:last-child{text-align:right;white-space:nowrap}
+.gr-prio{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;margin-right:8px;vertical-align:2px}
+.gr-prio.tinggi{background:#e11d48;color:#fff}
+.gr-prio.sedang{background:#fef3c7;color:#92400e}
+
+.kj-prog-row{color:#cfe7ea !important}
+.kj-bar{background:rgba(255,255,255,.22) !important}

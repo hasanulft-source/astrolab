@@ -113,15 +113,19 @@ export function ProfilSiswaV2({ user, store, navigate, LaporModal }) {
           </div>
         </section>
 
-        <div className="pf2-tiles">
+        <div className="pf2-tiles utama">
           <div><span>Ranking kelas</span><b>{myRank ? <>#{myRank.rank}<small> / {lb.length}</small></> : "–"}</b></div>
           <div><span>{season > 1 ? `Poin Season ${season}` : "Poin season ini"}</span><b>{fmt(poin)}</b></div>
+        </div>
+        <div className="pf2-ringkas">
           <div><span>Rata-rata nilai</span><b className={stats.nilaiRata && stats.nilaiRata < KKTP ? "below" : ""}>{stats.nilaiRata || "–"}</b></div>
-          <div className="api"><span>Api Kristal</span><b><ApiKristal s={20} />{stats.streak || 0}</b><small>{(() => {
+          <i aria-hidden="true" />
+          <div className="api"><ApiKristal s={22} /><span><span>Api Kristal</span><b>{stats.streak || 0}</b></span></div>
+          <small>{(() => {
             const a = infoTingkatApi(stats.streak || 0);
-            if (!stats.streak) return "Kumpulkan tugas tepat waktu untuk menyalakan api";
+            if (!stats.streak) return "Kumpulkan tugas tepat waktu untuk menyalakan Api Kristal";
             return a.berikut ? `${a.sisa} tugas tepat waktu lagi ke api ${a.berikut.nama}` : `Api ${a.kini.nama}, tingkat tertinggi`;
-          })()}</small></div>
+          })()}</small>
         </div>
 
         <RiwayatRekap daftar={rekapList} onBuka={k => setPutarRekap(rekapList.find(r => r.kunci === k) || null)} />
@@ -133,7 +137,7 @@ export function ProfilSiswaV2({ user, store, navigate, LaporModal }) {
           <I n="chevR" s={16} />
         </button>
 
-        <section className="pf2-kartu">
+        <section className="pf2-kartu badge">
           <div className="pf2-head"><h2>Badge</h2><span>{myBadges.length} / {ALL_BADGES.length}</span></div>
           {myBadges.length === 0 && <p className="ui-text">Belum ada badge. Badge terbuka dari tugas yang kamu kerjakan.</p>}
           <div className="pf2-badges">

@@ -354,19 +354,24 @@ export function DaftarTugasSiswa({ user, store, navigate }) {
     const sub = jenis === "selesai" ? store.getSubBy(user.id, t.id) : null;
     const tg = tenggat(t.deadline, now);
     const sus = jenis === "susulan" ? store.getSusulan(t.id, user.id) : null;
+    // Urgensi (mockup v2): sisa < 2 hari = mendesak (bingkai + chip amber), ≤ 3 hari = dekat, sisanya netral
+    const sisaMs = t.deadline ? deadlineEnd(t.deadline) - now : Infinity;
+    const urg = jenis !== "belum" ? 0 : sisaMs < 2 * 86400000 ? 2 : sisaMs <= 4 * 86400000 ? 1 : 0; // "1 hari lagi" = mendesak, "≤ 3 hari lagi" = dekat
     const chip = jenis === "selesai" ? <span className={`tg2-chip ${sub?.nilai < KKTP ? "belum" : "ok"}`}>{typeof sub?.nilai === "number" ? `nilai ${sub.nilai}` : "dinilai guru"}</span>
       : jenis === "lewat" ? <span className="tg2-chip lewat">lewat tenggat</span>
       : jenis === "jadwal" ? <span className="tg2-chip abu">segera dibuka</span>
       : jenis === "susulan" ? <span className="tg2-chip belum">susulan</span>
       : jenis === "khusus" ? <span className="tg2-chip ok">latihan khusus</span>
-      : <span className="tg2-chip belum">belum</span>;
+      : !t.deadline ? <span className="tg2-chip abu">belum</span>
+      : urg === 2 ? <span className="tg2-chip urgen"><I n="clock" s={12} /> {tg.label}</span>
+      : <span className={`tg2-chip ${urg === 1 ? "belum" : "abu"}`}>{tg.label}</span>;
     const waktu = jenis === "selesai" ? `Dikumpulkan ${fmtTgl(sub?.submittedAt || Date.now(), false)}`
       : jenis === "jadwal" ? `Dibuka ${fmtTgl(t.scheduledAt, true)}`
       : jenis === "susulan" && sus?.deadlineBaru ? `Susulan s.d. ${fmtTgl(sus.deadlineBaru, true)}`
       : jenis === "lewat" ? "Dihitung 0" : tg.label;
     const st2 = jenis === "lewat" ? statusAkses(store, t, user.id) : null;
     return (
-      <div key={t.id} className={`tg2-kartu${jenis === "selesai" ? " done" : ""}`}>
+      <div key={t.id} className={`tg2-kartu${jenis === "selesai" ? " done" : ""}${urg === 2 ? " urgen" : ""}`}>
         <button type="button" className="tg2-top" disabled={jenis === "jadwal"} onClick={() => navigate("tugas-detail", { tugasId: t.id })}>
           <span className={`tg2-ic${jenis === "lewat" ? " lewat" : ""}`}>{jenis === "selesai" ? <I n="check" s={19} /> : <MapelIcon mapel={t.mapel} size={19} />}</span>
           <span className="tg2-t"><span className="tg2-ey">{[t.mapel, t.materi].filter(Boolean).join(" · ").toUpperCase()}</span><b>{t.judul}</b></span>

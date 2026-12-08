@@ -114,10 +114,11 @@ export function RankingScreen({ user, store }) {
                   const place = [2, 1, 3][k];
                   return (
                     <div key={s2.id} className={`rk2-pod p${place}`}>
+                      {place === 1 && <svg className="rk2-mahkota" width="28" height="19" viewBox="0 0 26 18" aria-hidden="true"><path d="M2 16 4 4l6 6 3-8 3 8 6-6 2 12z" fill="#fbbf24" stroke="#b45309" strokeWidth="1.2" strokeLinejoin="round" /></svg>}
                       <span className="rk2-pod-av"><UserAvatar userId={s2.id} name={s2.nama} size={place === 1 ? "lg" : "md"} store={store} /></span>
                       <strong>{getFirstName(s2.nama)}{s2.id === meId ? " (kamu)" : ""}</strong>
                       <span className="rk2-pod-pts">{fmt(s2.poin)}</span>
-                      <span className="rk2-pod-blok">{place}</span>
+                      <span className="rk2-pod-blok"><span className="rk2-medali">{place}</span></span>
                     </div>
                   );
                 })}

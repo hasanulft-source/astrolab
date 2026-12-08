@@ -28,7 +28,8 @@ import { SandboxPlayer, SandboxEditor, validasiSandbox, nilaiSandbox, jumlahButi
 import { useUjianStore } from './utils/ujian-store';
 import { UjianGuru, UjianSiswa, BannerUjianSiswa } from './pages/ujian';
 import { PersiapanKartu, PersiapanSAS } from './pages/persiapan';
-import "./styles/redesign.css"; // lapisan redesign "E · halus" — dimuat paling akhir
+import "./styles/redesign.css"; // lapisan redesign "E · halus"
+import "./styles/glass.css"; // lapisan liquid glass (Des 2026) — dimuat paling akhir
 import { TabelSoal } from './components/ui';
 
 // ─── FIREBASE CONFIG ───
@@ -6443,7 +6444,7 @@ function AppInner() {
       <div className="shell">
         <header className="hdr">
           <div className="hdr-brand">
-            <div className="hdr-mark"><LogoBold size={30} /></div>
+            <div className="hdr-mark"><LogoBold size={30} onDark /></div>
             <div className="hdr-name"><b>Astrolab</b><small>OUR CLASSROOM</small></div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
