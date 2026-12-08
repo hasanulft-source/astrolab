@@ -14,7 +14,7 @@ const WARNA = { 1: [0xea580c, 0xc2410c], 2: [0x0e8a9a, 0x0a6b78], 3: [0xe11d48, 
 const SLOT = { 2: { x: -1.8, h: .75 }, 1: { x: 0, h: 1.15 }, 3: { x: 1.8, h: .5 } };
 const LOOP = 7.2;
 
-export function createPodium(canvas, { lowPower = false } = {}) {
+export function createPodium(canvas, { lowPower = false, peserta = {}, onLayout = null, bekukanDetik = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPower, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -78,6 +78,15 @@ export function createPodium(canvas, { lowPower = false } = {}) {
     put(new THREE.CylinderGeometry(.04, .04, .12, 8), cm, cup).position.y = .04;
     put(new THREE.CylinderGeometry(.12, .13, .05, 16), cm, cup).position.y = -.03;
     [-1, 1].forEach(s => { const h = put(new THREE.TorusGeometry(.075, .02, 6, 14, Math.PI), cm, cup); h.position.set(s * .2, .23, 0); h.rotation.z = s * -Math.PI / 2; });
+    // emblem bundar berisi foto profil, dipegang tangan kiri: bingkai warna medali + dua pita
+    const emb = new THREE.Group(); emb.position.set(-.04, -.12, .3); armL.add(emb);
+    const R = .4, rim = M(MED[rank], { r: .3, m: .55 });
+    const cak = put(new THREE.CylinderGeometry(R + .06, R + .06, .07, 40), rim, emb); cak.rotation.x = Math.PI / 2;
+    const ec = document.createElement('canvas'); ec.width = ec.height = 256;
+    const etex = new THREE.CanvasTexture(ec); etex.colorSpace = THREE.SRGBColorSpace;
+    const efoto = new THREE.Mesh(new THREE.CircleGeometry(R, 40), new THREE.MeshBasicMaterial({ map: etex, toneMapped: false }));
+    efoto.position.z = .04; emb.add(efoto);
+    [-1, 1].forEach(sg => { const pt = put(new THREE.BoxGeometry(.13, .3, .02), mD, emb); pt.position.set(sg * .13, -R - .12, -.01); pt.rotation.z = sg * .28; });
     const blk = new THREE.MeshStandardMaterial({ color: BLK, roughness: .5 });
     const face = new THREE.Group(); face.position.z = .505; piv.add(face);
     const eyes = [], arcs = [], brows = [];
@@ -98,9 +107,26 @@ export function createPodium(canvas, { lowPower = false } = {}) {
       o.scale.y = 1.7; o.position.set(x, y + r * 1.3, z); o.rotation.z = (k - 1) * -.35; o.userData.b = o.position.y;
     });
     holder.scale.setScalar(.74); holder.position.set(SLOT[rank].x, SLOT[rank].h + .02, 0); scene.add(holder);
-    return { holder, root, piv, legs, armL, armR, api, eyes, arcs, brows, smile, talk, rank };
+    return { holder, root, piv, legs, armL, armR, api, eyes, arcs, brows, smile, talk, rank, emb, ec, etex, warna };
+  }
+  function isiEmblem(p, foto, ini) {
+    const g = p.ec.getContext('2d'), S = 256;
+    const inisial = () => {
+      const c1 = new THREE.Color(p.warna);
+      const gr = g.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, '#' + c1.clone().multiplyScalar(1.05).getHexString()); gr.addColorStop(1, '#' + c1.clone().multiplyScalar(.6).getHexString());
+      g.fillStyle = gr; g.fillRect(0, 0, S, S);
+      g.fillStyle = '#ffffff'; g.font = '800 96px "Plus Jakarta Sans",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ini || '', S / 2, S / 2 + 6);
+      p.etex.needsUpdate = true;
+    };
+    inisial();
+    if (!foto) return;
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { if (dead) return; try { const k = Math.max(S / im.width, S / im.height); g.drawImage(im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k); p.etex.needsUpdate = true; } catch { inisial(); } };
+    im.onerror = () => {};
+    im.src = foto;
   }
   const PPL = [1, 2, 3].map(makeBox);
+  PPL.forEach(p => { const d = peserta[p.rank] || {}; isiEmblem(p, d.foto, d.ini); });
   const byRank = r => PPL[r - 1];
 
   // Bot asli (guru) melayang di belakang kiri
@@ -133,19 +159,18 @@ export function createPodium(canvas, { lowPower = false } = {}) {
     PPL.forEach((p, i) => {
       p.piv.position.y = .42 + Math.sin(time * 2.2 + i) * .015; p.piv.scale.set(1, 1, 1); p.piv.rotation.set(0, 0, -.04 + Math.sin(time * 1.4 + i) * .03);
       p.root.rotation.y = 0;
-      p.armL.position.set(-.86, .6, 0); p.armR.position.set(.86, .62, 0); p.armL.rotation.set(0, 0, 0); p.armR.rotation.set(0, 0, 0);
+      p.armL.position.set(-.9, .55, .22); p.armR.position.set(.86, .62, 0); p.armL.rotation.set(0, 0, 0); p.armR.rotation.set(0, 0, 0);
       p.api.children.forEach(o => { o.scale.set(1, 1.7, 1); o.position.y = o.userData.b; });
     });
     // juara 1: lompat & angkat piala
     const lift = win(t, .6, 3.6), hopT = Math.min(1, Math.max(0, (t - .6) / .5)), hop = Math.sin(Math.PI * hopT) * .42;
     s1.piv.position.y += hop; const sq = 1 + Math.sin(Math.PI * hopT) * .06; s1.piv.scale.set(2 - sq, sq, 1);
     s1.armR.position.set(.86 + .1 * lift, .62 + .95 * lift, .05 * lift); s1.armR.rotation.z = -.25 * lift;
-    s1.armL.position.set(-.86 - .05 * lift, .6 + .35 * lift + Math.sin(time * 9) * .08 * lift, 0);
-    // juara 2: menoleh, menyapa, lalu tepuk tangan
-    const turn2 = win(t, 1.0, 4.0), clap = win(t, 1.3, 3.8), cl = Math.abs(Math.sin(time * 11));
+    s1.armL.position.set(-.9 - .08 * lift, .55 + .3 * lift + Math.sin(time * 9) * .05 * lift, .22 + .05 * lift);
+    // juara 2: menoleh, menyapa, lalu bersulang piala ke arah juara 1
+    const turn2 = win(t, 1.0, 4.0), toast = win(t, 1.4, 3.7), clap = toast;
     s2.root.rotation.y = .5 * turn2;
-    s2.armL.position.set(-.86 + (.62 - .14 * cl) * clap, .6 + .25 * clap, .45 * clap);
-    s2.armR.position.set(.86 - (.62 - .14 * cl) * clap, .62 + .23 * clap, .45 * clap);
+    s2.armR.position.set(.86 + .05 * toast, .62 + (.55 + Math.sin(time * 6) * .06) * toast, .35 * toast); s2.armR.rotation.z = .2 * toast;
     // juara 3: menoleh lalu melambaikan piala
     const turn3 = win(t, 1.8, 4.2), wave = win(t, 2.1, 4.0);
     s3.root.rotation.y = -.5 * turn3;
@@ -154,7 +179,7 @@ export function createPodium(canvas, { lowPower = false } = {}) {
     const jump = Math.max(0, Math.sin((t - 4.7) * Math.PI / .5)) * cheer * .25;
     PPL.forEach(p => {
       p.piv.position.y += jump;
-      p.armL.position.set(p.armL.position.x - .08 * cheer, p.armL.position.y + (1.05 - p.armL.position.y + Math.sin(time * 9) * .08) * cheer, p.armL.position.z * (1 - cheer));
+      p.armL.position.set(p.armL.position.x + (-1.02 - p.armL.position.x) * cheer, p.armL.position.y + (.98 - p.armL.position.y + Math.sin(time * 9) * .05) * cheer, p.armL.position.z + (.3 - p.armL.position.z) * cheer);
       p.armR.position.set(p.armR.position.x + (.95 - p.armR.position.x) * cheer, p.armR.position.y + (1.4 - p.armR.position.y) * cheer, p.armR.position.z * (1 - cheer));
       const big = 1 + .35 * cheer; p.api.children.forEach(o => { o.scale.set(big, 1.7 * big, big); o.position.y = o.userData.b * big; });
     });
@@ -169,7 +194,14 @@ export function createPodium(canvas, { lowPower = false } = {}) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight, pr = renderer.getPixelRatio();
     if (!w || !h) return;
-    if (canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr)) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    if (canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr)) {
+      renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+      if (onLayout) {
+        const pos = {};
+        [1, 2, 3].forEach(r => { const v = new THREE.Vector3(SLOT[r].x, 0, .7).project(cam); pos[r] = { x: (v.x + 1) / 2 * 100, y: (1 - v.y) / 2 * 100 }; });
+        onLayout(pos);
+      }
+    }
   }
   function frame(now) {
     raf = 0; if (dead) return;
@@ -178,6 +210,7 @@ export function createPodium(canvas, { lowPower = false } = {}) {
     if (!reduce && t > LOOP) { loops++; start = now; t = 0; burstDone = false; if (loops >= 2) running = false; }
     if (!running) t = .1;
     if (reduce) t = 5.6;
+    if (typeof bekukanDetik === 'number') t = bekukanDetik; // hanya untuk pengecekan pose
     pose(t, reduce ? 0 : now / 1000);
     if (!reduce && running && !burstDone && t > .75) { burst(); burstDone = true; }
     let jatuh = false;
@@ -196,6 +229,7 @@ export function createPodium(canvas, { lowPower = false } = {}) {
   raf = requestAnimationFrame(frame);
 
   return {
+    setFoto(rank, foto, ini) { const p = PPL[rank - 1]; if (p) isiEmblem(p, foto, ini); },
     replay() { loops = 0; running = true; start = performance.now(); burstDone = false; if (!raf) { last = start; raf = requestAnimationFrame(frame); } },
     dispose() {
       dead = true; if (raf) cancelAnimationFrame(raf); io.disconnect(); document.removeEventListener('visibilitychange', onVis);

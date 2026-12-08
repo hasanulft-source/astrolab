@@ -23,18 +23,24 @@ function hpLemah() {
   const mem = navigator.deviceMemory, cpu = navigator.hardwareConcurrency, apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
   return (mem && mem <= 3) || (!apple && cpu && cpu <= 4);
 }
+function inisial(nama) { return (nama || "").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase(); }
 function PodiumBox({ podium, meId, store }) {
   const ref = useRef(null), ctl = useRef(null);
   const [gagal, setGagal] = useState(() => typeof window === "undefined" || !bisaWebGL());
+  const [pos, setPos] = useState({ 2: { x: 17, y: 86 }, 1: { x: 50, y: 86 }, 3: { x: 83, y: 86 } });
+  const urut = podium.map((s2, k) => ({ s2, place: [2, 1, 3][k] }));
+  const peserta = Object.fromEntries(urut.map(({ s2, place }) => [place, { foto: store.getPhoto(s2.id) || null, ini: inisial(s2.nama) }]));
+  const kunciFoto = urut.map(({ s2, place }) => `${place}:${s2.id}:${(peserta[place].foto || "").length}`).join("|");
   useEffect(() => {
     if (gagal) return;
     let mati = false;
     import("../components/podium3d.js")
-      .then(m => { if (mati || !ref.current) return; ctl.current = m.createPodium(ref.current, { lowPower: hpLemah() }); })
+      .then(m => { if (mati || !ref.current) return; ctl.current = m.createPodium(ref.current, { lowPower: hpLemah(), peserta, onLayout: p => { if (!mati) setPos(p); } }); })
       .catch(e => { console.error("[Ranking] podium 3D gagal dimuat:", e); if (!mati) setGagal(true); });
     return () => { mati = true; if (ctl.current) ctl.current.dispose(); ctl.current = null; };
-  }, [gagal]);
-  const urut = podium.map((s2, k) => ({ s2, place: [2, 1, 3][k] }));
+  }, [gagal]); // eslint-disable-line react-hooks/exhaustive-deps
+  // foto profil datang belakangan / siswa di podium berganti → perbarui emblem tanpa membuat ulang adegan
+  useEffect(() => { if (ctl.current) [1, 2, 3].forEach(r => ctl.current.setFoto(r, peserta[r].foto, peserta[r].ini)); }, [kunciFoto]); // eslint-disable-line react-hooks/exhaustive-deps
   const label = `Tiga teratas: ${[...urut].sort((a, b) => a.place - b.place).map(({ s2, place }) => `juara ${place} ${getFirstName(s2.nama)}, ${fmt(s2.poin)} poin`).join("; ")}`;
   if (gagal) return (<>
     <h2 className="rk4-h">Tiga teratas</h2>
@@ -52,11 +58,10 @@ function PodiumBox({ podium, meId, store }) {
   return (
     <section className="rk4-podium" aria-label={label}>
       <div className="rk4-podium-h" aria-hidden="true">Tiga teratas<span>SEMESTER INI</span></div>
-      <canvas ref={ref} onClick={() => ctl.current?.replay()} aria-hidden="true" />
-      <div className="rk4-nama">
+      <div className="rk4-panggung">
+        <canvas ref={ref} onClick={() => ctl.current?.replay()} aria-hidden="true" />
         {urut.map(({ s2, place }) => (
-          <div key={s2.id} className={`p${place}${s2.id === meId ? " me" : ""}`}>
-            <UserAvatar userId={s2.id} name={s2.nama} size="sm" store={store} />
+          <div key={s2.id} className={`rk4-label p${place}${s2.id === meId ? " me" : ""}`} style={{ left: `${pos[place].x}%`, top: `calc(${pos[place].y}% + 8px)` }} aria-hidden="true">
             <b>{getFirstName(s2.nama)}{s2.id === meId ? " (kamu)" : ""}</b>
             <span>{fmt(s2.poin)}</span>
           </div>
