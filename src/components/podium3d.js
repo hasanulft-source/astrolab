@@ -21,7 +21,7 @@ export function createPodium(canvas, { lowPower = false, peserta = {}, onLayout 
   renderer.shadowMap.enabled = !lowPower; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(30, 1, .1, 100);
-  cam.position.set(0, 3.0, 10.4); cam.lookAt(0, 1.85, 0);
+  cam.position.set(0, 3.45, 10.4); cam.lookAt(0, 2.3, 0); // podium diturunkan ke dasar kanvas; nama ada di baris HTML tepat di bawah kanvas
   scene.add(new THREE.HemisphereLight(0xffffff, 0xf3e7d3, 1.2));
   const sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(3, 7, 6); sun.castShadow = !lowPower;
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 7, bottom: -2 }); scene.add(sun);

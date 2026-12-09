@@ -27,7 +27,7 @@ function inisial(nama) { return (nama || "").split(/\s+/).filter(Boolean).slice(
 function PodiumBox({ podium, meId, store }) {
   const ref = useRef(null), ctl = useRef(null);
   const [gagal, setGagal] = useState(() => typeof window === "undefined" || !bisaWebGL());
-  const [pos, setPos] = useState({ 2: { x: 17, y: 86 }, 1: { x: 50, y: 86 }, 3: { x: 83, y: 86 } });
+  const [pos, setPos] = useState({ 2: { x: 22 }, 1: { x: 50 }, 3: { x: 78 } }); // posisi tengah tiap podium (persen lebar), dari proyeksi kamera
   const urut = podium.map((s2, k) => ({ s2, place: [2, 1, 3][k] }));
   const peserta = Object.fromEntries(urut.map(({ s2, place }) => [place, { foto: store.getPhoto(s2.id) || null, ini: inisial(s2.nama) }]));
   const kunciFoto = urut.map(({ s2, place }) => `${place}:${s2.id}:${(peserta[place].foto || "").length}`).join("|");
@@ -60,12 +60,15 @@ function PodiumBox({ podium, meId, store }) {
       <div className="rk4-podium-h" aria-hidden="true">Tiga teratas<span>SEMESTER INI</span></div>
       <div className="rk4-panggung">
         <canvas ref={ref} onClick={() => ctl.current?.replay()} aria-hidden="true" />
-        {urut.map(({ s2, place }) => (
-          <div key={s2.id} className={`rk4-label p${place}${s2.id === meId ? " me" : ""}`} style={{ left: `${pos[place].x}%`, top: `calc(${pos[place].y}% + 8px)` }} aria-hidden="true">
-            <b>{getFirstName(s2.nama)}{s2.id === meId ? " (kamu)" : ""}</b>
-            <span>{fmt(s2.poin)}</span>
-          </div>
-        ))}
+        {/* Nama sengaja TIDAK ditumpuk di atas kanvas: Safari iPhone bisa menyembunyikan HTML yang menimpa kanvas WebGL. */}
+        <div className="rk4-nama" aria-hidden="true">
+          {urut.map(({ s2, place }) => (
+            <div key={s2.id} className={`rk4-label p${place}${s2.id === meId ? " me" : ""}`} style={{ left: `${pos[place].x}%` }}>
+              <b>{getFirstName(s2.nama)}{s2.id === meId ? " (kamu)" : ""}</b>
+              <span>{fmt(s2.poin)}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
