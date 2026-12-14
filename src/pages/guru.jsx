@@ -274,7 +274,7 @@ const Kepala = ({ judul, kanan }) => (
 );
 
 // ─── Dashboard Guru ───
-export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayModal }) {
+export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayModal, JadwalHariIni }) {
   const [jenjang, setJenjang] = useState("VII");
   const [laporan, setLaporan] = useState(false);
   const [esaiTugas, setEsaiTugas] = useState(null);
@@ -354,6 +354,7 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
 
       <div className="gr-cols">
         <div className="gr-main">
+          {JadwalHariIni && <JadwalHariIni store={store} navigate={navigate} />}
           <section>
             <Kepala judul="Perlu ditindaklanjuti" kanan={<span className="gr-mono">{d.todo.length ? `${d.todo.length} hal` : ""}</span>} />
             <div className="gr-card list">

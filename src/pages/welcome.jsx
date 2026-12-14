@@ -37,7 +37,7 @@ function Panels({ setRef, onLogin }) {
         <p className="wl-lede">Tugas, kuis, simulasi, dan nilai akhir ada di satu aplikasi. Siswa tahu apa yang harus dikerjakan hari ini, guru tahu siapa yang perlu dibantu.</p>
         <dl className="wl-stats">
           <div><dt>20</dt><dd>level XP, Nebula sampai Commander</dd></div>
-          <div><dt>78</dt><dd>simulasi interaktif AstroLab X</dd></div>
+          <div><dt>34</dt><dd>badge prestasi untuk dikoleksi</dd></div>
           <div><dt>6</dt><dd>komponen nilai akhir per mapel</dd></div>
         </dl>
         <button className="wl-cta" onClick={onLogin}>Masuk sekarang <Arrow /></button>
@@ -72,7 +72,7 @@ function Panels({ setRef, onLogin }) {
       <article className="wl-panel" data-step="3" ref={setRef(3)}>
         <p className="wl-eyebrow">Langkah 3 · Lab virtual</p>
         <h2 className="wl-h">Fenomena Diukur,<span>Jadi Angka.</span></h2>
-        <p className="wl-lede">Simulasi AstroLab X mengajak siswa mengukur, mencatat data, lalu membaca polanya di grafik.</p>
+        <p className="wl-lede">Soal sandbox mengajak siswa mengolah data pengukuran, lalu membaca polanya di grafik.</p>
         <div className="wl-ui">
           <div className="wl-ui-head"><div><div className="wl-ui-title">Simulasi bandul sederhana</div><div className="wl-ui-sub">g = 9,8 m/s²</div></div></div>
           <div className="wl-row wl-th"><span>Panjang tali L</span><span>Periode T</span></div>

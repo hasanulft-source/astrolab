@@ -26,6 +26,8 @@ import { MisiSiswa, MisiModal } from './pages/misi';
 import { DashboardGuruV2, AnalisisTugasV2, TugasGuruV2, LaporanGuruV2, ManajemenSiswaV2, ArsipTugas, PilihDariArsipModal, NilaiEsaiCepat, KelasV2, BadgeGuruV2, ProfilGuruV2, MisiGuruV2, TempelNilaiModal } from './pages/guru';
 import { SandboxPlayer, SandboxEditor, validasiSandbox, nilaiSandbox, jumlahButir, sandboxSelesai } from './components/sandbox';
 import { useUjianStore } from './utils/ujian-store';
+import { useAbsensiStore } from './utils/absensi-store';
+import { AbsensiGuru, JadwalHariIni } from './pages/absensi';
 import { UjianGuru, UjianSiswa, BannerUjianSiswa } from './pages/ujian';
 import { PersiapanKartu, PersiapanSAS } from './pages/persiapan';
 import "./styles/redesign.css"; // lapisan redesign "E · halus"
@@ -2128,8 +2130,10 @@ function useStore() {
 
   // ─── MODE UJIAN (utils/ujian-store.js) ───
   const ujianStore = useUjianStore({ db, ref, onValue, update, push, serverTimestamp }, currentUser, { callPush, guruId: () => fbGuru?.id || "fata" });
+  // ─── ABSENSI & JADWAL MENGAJAR (utils/absensi-store.js, pindahan AstroLog) ───
+  const absensiStore = useAbsensiStore({ db, ref, onValue, update }, currentUser, { getActivePeriode });
 
-  return { ...ujianStore, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
+  return { ...ujianStore, ...absensiStore, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
 }
 
 // ─── LOGIN ───
@@ -5177,7 +5181,7 @@ function TambahSiswaModal({ store, onClose, onSuccess }) {
 
 // ─── NAV ───
 const SNAV = [{ id: "home", l: "Beranda", ic: "home" }, { id: "leaderboard", l: "Ranking", ic: "trophy" }, { id: "tugas", l: "Tugas", ic: "book" }, { id: "latihan-mandiri", l: "Mandiri", ic: "layers" }, { id: "chat", l: "Pesan", ic: "chat" }, { id: "profil", l: "Profil", ic: "user" }];
-const GNAV = [{ id: "home-guru", l: "Dashboard", ic: "layers" }, { id: "tugas-guru", l: "Tugas", ic: "book" }, { id: "arsip-tugas", l: "Arsip", ic: "fileText" }, { id: "leaderboard", l: "Ranking", ic: "trophy" }, { id: "chat", l: "Pesan", ic: "chat" }, { id: "kelas", l: "Siswa", ic: "user" }, { id: "laporan-guru", l: "Laporan", ic: "flag" }, { id: "nilai-akhir", l: "Nilai Akhir", ic: "award" }];
+const GNAV = [{ id: "home-guru", l: "Dashboard", ic: "layers" }, { id: "absensi-guru", l: "Absensi", ic: "checkCircle" }, { id: "tugas-guru", l: "Tugas", ic: "book" }, { id: "arsip-tugas", l: "Arsip", ic: "fileText" }, { id: "leaderboard", l: "Ranking", ic: "trophy" }, { id: "chat", l: "Pesan", ic: "chat" }, { id: "kelas", l: "Siswa", ic: "user" }, { id: "laporan-guru", l: "Laporan", ic: "flag" }, { id: "nilai-akhir", l: "Nilai Akhir", ic: "award" }];
 
 function Sidebar({ user, route, navigate, onLogout, store }) {
   const nav = user.role === "guru" ? GNAV : SNAV;
@@ -5211,6 +5215,7 @@ function Sidebar({ user, route, navigate, onLogout, store }) {
 // Nav bawah HP. Guru punya 8+ menu, jadi di HP cuma 4 utama + "Lainnya" (panel dari bawah).
 const GNAV_HP = ["home-guru", "tugas-guru", "chat", "kelas"];
 const GNAV_LAIN = [
+  { id: "absensi-guru", l: "Absensi", ic: "checkCircle" },
   { id: "arsip-tugas", l: "Arsip", ic: "fileText" }, { id: "leaderboard", l: "Ranking", ic: "trophy" },
   { id: "laporan-guru", l: "Laporan", ic: "flag" }, { id: "nilai-akhir", l: "Nilai Akhir", ic: "award" },
   { id: "mission-guru", l: "Misi PJJ", ic: "rocket" }, { id: "ujian-guru", l: "Mode Ujian", ic: "clock" },
@@ -6448,7 +6453,8 @@ function AppInner() {
   if (user) {
     const isGuru = user.role === "guru";
     if (isGuru) {
-      if (route === "home-guru") screen = <DashboardGuruV2 store={store} navigate={navigate} hitungPerhatian={computePerluPerhatian} NilaiEssayModal={NilaiEssayModal} />;
+      if (route === "home-guru") screen = <DashboardGuruV2 store={store} navigate={navigate} hitungPerhatian={computePerluPerhatian} NilaiEssayModal={NilaiEssayModal} JadwalHariIni={JadwalHariIni} />;
+      else if (route === "absensi-guru") screen = <AbsensiGuru key={JSON.stringify(params)} store={store} params={params} />;
       else if (route === "tugas-guru") screen = <TugasGuruV2 store={store} navigate={navigate} IntervensiNilaiModal={IntervensiNilaiModal} MateriManagerModal={MateriManagerModal} />;
       else if (route === "buat-tugas") screen = <BuatTugas store={store} navigate={navigate} presetAssignedTo={params.presetAssignedTo} presetJenjang={params.presetJenjang} />;
       else if (route === "edit-tugas") screen = <BuatTugas store={store} navigate={navigate} editId={params.tugasId} />;
@@ -6466,7 +6472,7 @@ function AppInner() {
       else if (route === "materi-manager") screen = <MateriGuruV2 store={store} />;
       else if (route === "mission-guru") screen = <MisiGuruV2 store={store} />;
       else if (route === "ujian-guru") screen = <UjianGuru store={store} />;
-      else screen = <DashboardGuruV2 store={store} navigate={navigate} hitungPerhatian={computePerluPerhatian} NilaiEssayModal={NilaiEssayModal} />;
+      else screen = <DashboardGuruV2 store={store} navigate={navigate} hitungPerhatian={computePerluPerhatian} NilaiEssayModal={NilaiEssayModal} JadwalHariIni={JadwalHariIni} />;
     } else {
       if (route === "home") screen = <BerandaSiswa user={user} store={store} navigate={navigate} MissionModal={MisiModal} />;
       else if (route === "leaderboard") screen = <RankingScreen user={user} store={store} />;

@@ -226,6 +226,14 @@
         }
       }
     },
+    "absensi": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "jadwalMengajar": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
     "$other": {
       ".read": false,
       ".write": false

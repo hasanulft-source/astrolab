@@ -927,3 +927,58 @@ export async function importSandboxFromExcel(file) {
     tabel, jawaban, lanjutan, peringatan,
   };
 }
+
+
+// ─── REKAP ABSENSI (pindahan AstroLog) ───
+// Lembar 1: daftar hadir bergaya buku absen (satu kolom per pertemuan, H/S/I/A). Lembar 2: ringkasan per siswa.
+export async function exportRekapAbsensi({ kelas, lingkup, tgl, siswa, rec, baris }) {
+  const ExcelJS = await loadExcelJS();
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "Astrolab · Our Classroom";
+  const isi = { type: "pattern", pattern: "solid" };
+  const head = { fill: { ...isi, fgColor: { argb: "FF0D6B7A" } }, font: { name: "Arial", bold: true, color: { argb: "FFFFFFFF" }, size: 10 }, alignment: { horizontal: "center", vertical: "middle", wrapText: true } };
+  const warna = { S: ["FFFDF1E3", "FFB45309"], I: ["FFEAF0FE", "FF1D4ED8"], A: ["FFFDECEA", "FFB42318"] };
+  const tepi = { top: { style: "thin", color: { argb: "FFD7E4E7" } }, left: { style: "thin", color: { argb: "FFD7E4E7" } }, bottom: { style: "thin", color: { argb: "FFD7E4E7" } }, right: { style: "thin", color: { argb: "FFD7E4E7" } } };
+  const tglLabel = t => { const [, m, d] = t.split("-"); return `${Number(d)}/${Number(m)}`; };
+
+  const ws = wb.addWorksheet("Daftar Hadir", { properties: { tabColor: { argb: "FF0D6B7A" } } });
+  ws.addRow([`Rekap Absensi ${kelas}`]).font = { name: "Arial", bold: true, size: 13, color: { argb: "FF0A525C" } };
+  ws.addRow([`${lingkup} · ${tgl.length} pertemuan · H hadir, S sakit, I izin, A alpha`]).font = { name: "Arial", size: 10, color: { argb: "FF4F6668" } };
+  ws.addRow([]);
+  const kolom = ["No", "Nama", ...tgl.map(tglLabel), "S", "I", "A", "% Hadir"];
+  const hr = ws.addRow(kolom); hr.height = 26;
+  hr.eachCell(c => { Object.assign(c, head); c.border = tepi; });
+  baris.forEach((b, i) => {
+    const kode = tgl.map(t => (rec[t]?.st?.[b.siswa.id] || "h").toUpperCase());
+    const r = ws.addRow([i + 1, b.siswa.nama, ...kode, b.s, b.i, b.a, b.pct == null ? "" : b.pct / 100]);
+    r.eachCell((c, n) => {
+      c.font = { name: "Arial", size: 10 }; c.border = tepi;
+      if (n !== 2) c.alignment = { horizontal: "center" };
+      const v = c.value;
+      if (n > 2 && n <= 2 + tgl.length && warna[v]) { c.fill = { ...isi, fgColor: { argb: warna[v][0] } }; c.font = { name: "Arial", size: 10, bold: true, color: { argb: warna[v][1] } }; }
+      if (n > 2 && n <= 2 + tgl.length && v === "H") c.font = { name: "Arial", size: 10, color: { argb: "FF9AB0B4" } };
+    });
+    r.getCell(kolom.length).numFmt = "0%";
+  });
+  ws.getColumn(1).width = 5; ws.getColumn(2).width = 30;
+  for (let k = 3; k <= 2 + tgl.length; k++) ws.getColumn(k).width = 5.5;
+  for (let k = 3 + tgl.length; k <= kolom.length; k++) ws.getColumn(k).width = 8;
+  ws.views = [{ state: "frozen", xSplit: 2, ySplit: 4 }];
+
+  const ws2 = wb.addWorksheet("Per Pertemuan", { properties: { tabColor: { argb: "FF088395" } } });
+  ws2.columns = [{ header: "Tanggal", key: "t", width: 14 }, { header: "Sakit", key: "s", width: 34 }, { header: "Izin", key: "i", width: 34 }, { header: "Alpha", key: "a", width: 34 }];
+  ws2.getRow(1).eachCell(c => Object.assign(c, head));
+  [...tgl].reverse().forEach(t => {
+    const g = { s: [], i: [], a: [] };
+    siswa.forEach(s => { const v = rec[t]?.st?.[s.id]; if (g[v]) g[v].push(s.nama); });
+    const r = ws2.addRow({ t, s: g.s.join(", "), i: g.i.join(", "), a: g.a.join(", ") });
+    r.eachCell(c => { c.font = { name: "Arial", size: 10 }; c.alignment = { vertical: "top", wrapText: true }; });
+  });
+  ws2.views = [{ state: "frozen", ySplit: 1 }];
+
+  const buf = await wb.xlsx.writeBuffer();
+  const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = `Rekap_Absensi_${kelas.replace(/\s+/g, "_")}_${lingkup.replace(/[\s·]+/g, "_")}.xlsx`;
+  a.click(); URL.revokeObjectURL(url);
+}
