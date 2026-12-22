@@ -1963,7 +1963,7 @@ function MulaiSeasonModal({ store, onClose }) {
             <div><b style={{ color: "var(--teal, #0E9F8E)" }}>Tetap</b><br />EXP &amp; level<br />Badge<br />Jawaban, nilai, rapor, rekap, chat</div>
           </div>
           {masihGanjil && <p className="gr-warn">Periode aktif masih {periode}. Mulai season setelah nilai akhir, rapor, dan Rekap Ganjil final, lalu ganti periode ke Genap. Poin dari nilai yang diinput setelah ini masuk ke Season {baru}.</p>}
-          <p className="gr-muted" style={{ fontSize: 12 }}>Poin Season {nomor} tiap siswa dipindah ke EXP, jadi level tidak turun. Klasemen akhir Season {nomor} disimpan di arsip.</p>
+          <p className="gr-muted" style={{ fontSize: 12 }}>Poin Season {nomor} tiap siswa dipindah ke EXP, jadi level tidak turun. Klasemen akhir Season {nomor} disimpan di arsip. Poin badge yang sudah dimiliki masuk lagi ke poin ranking saat siswa mengumpulkan tugas pertamanya di Season {baru}.</p>
           <button type="button" className="gr-btn outline sm" onClick={unduhCadangan} style={{ margin: "8px 0" }}>{cadang ? "Cadangan terunduh ✓" : "1. Unduh cadangan dulu"}</button>
           <label style={{ display: "block", fontSize: 12.5, margin: "8px 0 4px" }}>2. Ketik <b>{kode}</b> untuk konfirmasi</label>
           <input className="inp" value={ketik} onChange={e => setKetik(e.target.value)} placeholder={kode} disabled={!cadang || sibuk} style={{ width: "100%" }} />

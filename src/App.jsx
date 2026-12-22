@@ -383,6 +383,17 @@ function useStore() {
     const badgeBaru = [...new Set(badges)].filter(b => !punya[b]);
     const riwayat = [...(st.poinHistory || []), { minggu: (st.poinHistory || []).length + 1, poin: newPoin, ts: now, reason: "tugas", tugasId: s.tugasId }];
     let poinAkhir = newPoin;
+    // Season 2+: tugas pertama di season ini mengaktifkan poin semua badge bawaan ke poin ranking.
+    // Jumlah yang sama dikurangi dari xpBawaan, jadi EXP/level tidak dobel.
+    let xpAkhir = Number(st.xpBawaan) || 0, aktifkanBadge = false;
+    if (season.nomor > 1 && st.badgeAktifSeason !== season.nomor) {
+      const bonus = (st.badgeBawaan || []).reduce((n, b) => n + (ALL_BADGES.find(x => x.id === b)?.poin || 0), 0);
+      aktifkanBadge = true;
+      if (bonus > 0) {
+        poinAkhir += bonus; xpAkhir = Math.max(0, xpAkhir - bonus);
+        riwayat.push({ minggu: riwayat.length + 1, poin: poinAkhir, ts: now, reason: "badge-aktif", delta: bonus });
+      }
+    }
     badgeBaru.forEach(b => {
       const bp = ALL_BADGES.find(x => x.id === b)?.poin || 0;
       if (bp > 0) { poinAkhir += bp; riwayat.push({ minggu: riwayat.length + 1, poin: poinAkhir, ts: now, reason: "badge", badgeId: b, delta: bp }); }
@@ -399,6 +410,7 @@ function useStore() {
       [`${p}/streak`]: s.ontime ? (st.streak || 0) + 1 : 0,
     };
     if (perfect) patch[`${p}/perfectCount`] = (st.perfectCount || 0) + 1;
+    if (aktifkanBadge) { patch[`${p}/badgeAktifSeason`] = season.nomor; patch[`${p}/xpBawaan`] = xpAkhir; }
     badgeBaru.forEach(b => { patch[`badges/${s.siswaId}/${b}`] = true; });
     await update(ref(db), patch);
     const siswa = getAllAccounts().find(a => a.id === s.siswaId);
@@ -1445,7 +1457,7 @@ function useStore() {
       const st = getStats(a.id);
       // Season 2+: hanya hitung yang terjadi di season berjalan (poin season lalu sudah pindah ke xpBawaan)
       const tugasP = subs.filter(x => x.siswaId === a.id && !subLama(x)).reduce((n, x) => n + (Number(x.poinDapat) || 0), 0);
-      const bawaan = season.nomor > 1 ? (st.badgeBawaan || []) : [];
+      const bawaan = season.nomor > 1 && st.badgeAktifSeason !== season.nomor ? (st.badgeBawaan || []) : [];
       const badgeP = Object.keys(badgesData[a.id] || {}).filter(b => !bawaan.includes(b)).reduce((n, b) => n + (ALL_BADGES.find(x => x.id === b)?.poin || 0), 0);
       let nilaiP = 0;
       Object.values(nilaiAkhirData || {}).forEach(rec => {
@@ -1799,7 +1811,7 @@ function useStore() {
     const patch = { [`badges/${sid}/${badgeId}`]: null };
     if (poinBadge > 0) {
       const s = getStats(sid);
-      if (season.nomor > 1 && (s.badgeBawaan || []).includes(badgeId)) {
+      if (season.nomor > 1 && s.badgeAktifSeason !== season.nomor && (s.badgeBawaan || []).includes(badgeId)) {
         // badge dari season lalu: poinnya sudah jadi EXP bawaan
         patch[`stats/${sid}/xpBawaan`] = Math.max(0, (s.xpBawaan || 0) - poinBadge);
         patch[`stats/${sid}/badgeBawaan`] = (s.badgeBawaan || []).filter(b => b !== badgeId);
@@ -4472,6 +4484,10 @@ function ResetSemesterModal({ store, onClose }) {
         URL.revokeObjectURL(url);
       }
 
+      // 1b. Badge = pencapaian permanen. Season baru dulu: poin & streak ke 0, poin season dipindah ke EXP,
+      //     badge tetap dan dicatat di badgeBawaan (aktif lagi ke poin saat tugas pertama season baru).
+      await store.mulaiSeason();
+
       // 2. Hapus semua submissions per-child (rules baru tighten ke $subId level)
       const subsSnap = await get(ref(db, "submissions"));
       const subKeys = subsSnap.exists() ? Object.keys(subsSnap.val()) : [];
@@ -4483,27 +4499,16 @@ function ResetSemesterModal({ store, onClose }) {
         throw new Error(`${failedSubs} dari ${subKeys.length} submission gagal dihapus`);
       }
 
-      // 3. Reset semua stats per-child
-      const statsSnap = await get(ref(db, "stats"));
-      const statKeys = statsSnap.exists() ? Object.keys(statsSnap.val()) : [];
-      const statResults = await Promise.allSettled(
-        statKeys.map(key => remove(ref(db, `stats/${key}`)))
-      );
-      const failedStats = statResults.filter(r => r.status === "rejected").length;
-      if (failedStats > 0) {
-        throw new Error(`${failedStats} dari ${statKeys.length} stats gagal dihapus`);
-      }
+      // 3. Statistik tugas ikut submission yang dihapus → dinolkan. EXP (xpBawaan) & badgeBawaan TIDAK disentuh.
+      const statPatch = {};
+      siswa.forEach(sw => {
+        statPatch[`stats/${sw.id}/tugasSelesai`] = 0;
+        statPatch[`stats/${sw.id}/nilaiList`] = null;
+        statPatch[`stats/${sw.id}/nilaiRata`] = 0;
+      });
+      if (Object.keys(statPatch).length) await update(ref(db), statPatch);
 
-      // 4. Hapus semua badges per-child
-      const badgesSnap = await get(ref(db, "badges"));
-      const badgeKeys = badgesSnap.exists() ? Object.keys(badgesSnap.val()) : [];
-      const badgeResults = await Promise.allSettled(
-        badgeKeys.map(key => remove(ref(db, `badges/${key}`)))
-      );
-      const failedBadges = badgeResults.filter(r => r.status === "rejected").length;
-      if (failedBadges > 0) {
-        throw new Error(`${failedBadges} dari ${badgeKeys.length} badges gagal dihapus`);
-      }
+      // 4. Badge TIDAK dihapus — pencapaian mutlak, tidak bisa didapat ulang.
 
       // 5. Hapus semua broadcasts (parent-level rule guru sudah allow remove parent)
       await remove(ref(db, "broadcasts"));
@@ -4574,8 +4579,7 @@ function ResetSemesterModal({ store, onClose }) {
         <div style={{ background: "var(--bad-bg)", border: "1px solid #fca5a5", borderRadius: 8, padding: "12px 14px", marginBottom: 14 }}>
           <div style={{ fontSize: 13, color: "var(--ink-2)", lineHeight: 1.8 }}>
             <div>❌ <b>{totalSubs} submission</b> (jawaban siswa)</div>
-            <div>❌ Statistik <b>{totalSiswa} siswa</b> (poin, level, streak)</div>
-            <div>❌ Semua badge yang sudah didapat</div>
+            <div>❌ Poin, streak, dan statistik tugas <b>{totalSiswa} siswa</b> (poin dipindah ke EXP lewat season baru)</div>
             <div>❌ Semua broadcast/pengumuman</div>
             <div>❌ Semua jatah susulan personal</div>
           </div>
@@ -4584,6 +4588,7 @@ function ResetSemesterModal({ store, onClose }) {
         <div style={{ background: "var(--good-bg)", border: "1px solid #86efac", borderRadius: 8, padding: "12px 14px", marginBottom: 14 }}>
           <div style={{ fontSize: 13, color: "var(--ink-2)", lineHeight: 1.8 }}>
             <div>✅ Akun siswa <b>tetap ada</b></div>
+            <div>✅ Badge, EXP, dan level <b>tetap ada</b> (pencapaian permanen)</div>
             <div>✅ Tugas yang sudah dibuat <b>tetap ada</b></div>
             <div>✅ Arsip tugas <b>tetap ada</b></div>
             <div>✅ Foto profil <b>tetap ada</b></div>
