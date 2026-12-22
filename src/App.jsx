@@ -4526,16 +4526,7 @@ function ResetSemesterModal({ store, onClose }) {
         throw new Error(`${failedSusulan} dari ${susulanKeys.length} susulan gagal dihapus`);
       }
 
-      // 6. Hapus semua messages per-thread (clean slate untuk chat)
-      const msgsSnap = await get(ref(db, "messages"));
-      const threadKeys = msgsSnap.exists() ? Object.keys(msgsSnap.val()) : [];
-      const msgResults = await Promise.allSettled(
-        threadKeys.map(tid => remove(ref(db, `messages/${tid}`)))
-      );
-      const failedMsgs = msgResults.filter(r => r.status === "rejected").length;
-      if (failedMsgs > 0) {
-        throw new Error(`${failedMsgs} dari ${threadKeys.length} thread chat gagal dihapus`);
-      }
+      // 6. Chat TIDAK dihapus — riwayat percakapan guru–siswa tetap tersimpan.
 
       setResult({
         submissions: totalSubs,
@@ -4588,6 +4579,7 @@ function ResetSemesterModal({ store, onClose }) {
         <div style={{ background: "var(--good-bg)", border: "1px solid #86efac", borderRadius: 8, padding: "12px 14px", marginBottom: 14 }}>
           <div style={{ fontSize: 13, color: "var(--ink-2)", lineHeight: 1.8 }}>
             <div>✅ Akun siswa <b>tetap ada</b></div>
+            <div>✅ Chat guru–siswa <b>tetap ada</b></div>
             <div>✅ Badge, EXP, dan level <b>tetap ada</b> (pencapaian permanen)</div>
             <div>✅ Tugas yang sudah dibuat <b>tetap ada</b></div>
             <div>✅ Arsip tugas <b>tetap ada</b></div>
