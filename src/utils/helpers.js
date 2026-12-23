@@ -48,6 +48,18 @@ export function getSemesterAktif(date = new Date()) {
 export function getPeriodeAktif(date = new Date()) {
   return `Semester ${getSemesterAktif(date)} ${getTahunAjaran(date)}`;
 }
+// Periode milik season yang sedang ditutup. Season baru biasanya dimulai di awal semester (mis. 1 Jan),
+// saat periode aktif sudah pindah ke semester baru padahal season yang ditutup berjalan di semester lalu.
+// Aturan: season dimulai sebelum semester aktif, dan sekarang belum lewat 31 hari dari awal semester itu
+// → pakai semester sebelumnya. Selain itu → periode aktif.
+export function getPeriodeSeasonBerakhir(periodeAktif, mulaiAt = 0, now = Date.now()) {
+  const m = /^(?:Tengah )?Semester (Ganjil|Genap) (\d{4})\/(\d{4})$/.exec(periodeAktif || "");
+  if (!m) return periodeAktif;
+  const y1 = Number(m[2]), y2 = Number(m[3]), genap = m[1] === "Genap";
+  const awal = (genap ? new Date(y2, 0, 1) : new Date(y1, 6, 1)).getTime();
+  if ((Number(mulaiAt) || 0) >= awal || now >= awal + 31 * 86400000) return periodeAktif;
+  return genap ? `Semester Ganjil ${y1}/${y2}` : `Semester Genap ${y1 - 1}/${y1}`;
+}
 // Generate opsi dropdown periode: 4 jenis × 3 tahun (lalu, sekarang, depan)
 export function getPeriodeOptions(date = new Date()) {
   const ta = getTahunAjaran(date);

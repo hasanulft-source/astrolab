@@ -1789,7 +1789,7 @@ export function BadgeGuruV2({ store }) {
 
 // ─── PROFIL GURU ─────────────────────────────────────────────────────────────
 // Data diri tetap di localStorage (sama seperti versi lama, kunci astrolab.profil.<id>).
-// Pengaturan semester menulis ke settings/semester lewat store. ResetSemesterModal masih di App → props.
+// Pengaturan semester menulis ke settings/semester lewat store. HapusJawabanModal masih di App → props.
 const WARNA_FOTO = ["#0d6b7a", "#1e40af", "#7c3aed", "#b45309", "#0f766e", "#c2410c", "#be185d", "#065f46", "#1e3a5f", "#4a1d96"];
 const FIELD_PROFIL = [
   { k: "mapel", l: "Mata pelajaran" },
@@ -1964,6 +1964,7 @@ function MulaiSeasonModal({ store, onClose }) {
           </div>
           {masihGanjil && <p className="gr-warn">Periode aktif masih {periode}. Mulai season setelah nilai akhir, rapor, dan Rekap Ganjil final, lalu ganti periode ke Genap. Poin dari nilai yang diinput setelah ini masuk ke Season {baru}.</p>}
           <p className="gr-muted" style={{ fontSize: 12 }}>Poin Season {nomor} tiap siswa dipindah ke EXP, jadi level tidak turun. Klasemen akhir Season {nomor} disimpan di arsip. Poin badge yang sudah dimiliki masuk lagi ke poin ranking saat siswa mengumpulkan tugas pertamanya di Season {baru}.</p>
+          {store.getPeriodeSeason && <p style={{ fontSize: 12.5, margin: "8px 0" }}>Season {nomor} akan dicatat untuk <b>{store.getPeriodeSeason()}</b>.</p>}
           <button type="button" className="gr-btn outline sm" onClick={unduhCadangan} style={{ margin: "8px 0" }}>{cadang ? "Cadangan terunduh ✓" : "1. Unduh cadangan dulu"}</button>
           <label style={{ display: "block", fontSize: 12.5, margin: "8px 0 4px" }}>2. Ketik <b>{kode}</b> untuk konfirmasi</label>
           <input className="inp" value={ketik} onChange={e => setKetik(e.target.value)} placeholder={kode} disabled={!cadang || sibuk} style={{ width: "100%" }} />
@@ -2115,9 +2116,9 @@ export function ProfilGuruV2({ user, store, navigate, ResetModal }) {
           </section>
 
           <details className="gr-card gr-pf-bahaya">
-            <summary className="gr-h2" style={{ cursor: "pointer" }}>Reset total (bahaya)</summary>
-            <p>Menghapus semua jawaban, poin, EXP, streak, badge, pengumuman, jatah susulan, dan chat. Akun siswa, tugas, arsip, dan nilai akhir tetap ada. Tidak bisa dibatalkan. Untuk ganti semester, pakai Season baru di atas.</p>
-            <button type="button" className="gr-btn sm gr-pf-merah" onClick={() => setReset(true)}>Reset total…</button>
+            <summary className="gr-h2" style={{ cursor: "pointer" }}>Hapus semua jawaban (bahaya)</summary>
+            <p>Menghapus semua jawaban siswa, pengumuman, dan jatah susulan. Poin dan streak kembali ke 0. Badge, EXP, chat, akun, tugas, arsip, dan nilai akhir tetap ada. Tidak bisa dibatalkan. Untuk ganti semester, pakai Mulai Season di atas.</p>
+            <button type="button" className="gr-btn sm gr-pf-merah" onClick={() => setReset(true)}>Hapus semua jawaban…</button>
           </details>
         </div>
       </div>

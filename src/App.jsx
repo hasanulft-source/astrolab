@@ -9,7 +9,7 @@ import { getDatabase, ref, set, get, push, onValue, remove, update, onDisconnect
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "firebase/auth";
 import "./styles/main.css";
 import { I } from './components/icons';
-import { shuffle, fmtDl, uid, compressImage, getPeriodeAktif, getPeriodeOptions, withTimeout, fuzzyMatchText, genSiswaId, getFirstName, genPassword } from './utils/helpers';
+import { shuffle, fmtDl, uid, compressImage, getPeriodeAktif, getPeriodeSeasonBerakhir, getPeriodeOptions, withTimeout, fuzzyMatchText, genSiswaId, getFirstName, genPassword } from './utils/helpers';
 import { Avatar, Confirm, LogoBold, Card, MapelIcon } from './components/visual';
 import { ALL_BADGES, checkAutoBadges, getLevel, TIERS } from './components/gamification';
 import { hitungRekapKelas, kunciPeriode } from './utils/rekap-hitung';
@@ -1711,13 +1711,16 @@ function useStore() {
   const getSeason = () => season;
   // Submission dari season sebelumnya: koreksi nilainya masuk ke EXP bawaan, bukan poin season berjalan
   const subLama = sub => season.nomor > 1 && new Date(sub?.submittedAt || 0).getTime() < season.mulaiAt;
+  // Semester yang dicatat untuk season berjalan kalau ditutup sekarang (bukan sekadar periode aktif)
+  const getPeriodeSeason = (now = Date.now()) => getPeriodeSeasonBerakhir(getActivePeriode(), season.mulaiAt, now);
   const mulaiSeason = async () => {
     const now = Date.now(), nomorLama = season.nomor || 1, nomorBaru = nomorLama + 1;
+    const periodeLama = getPeriodeSeason(now);
     const siswa = getAllAccounts().filter(a => a.role !== "guru");
     const rank = {};
     [...new Set(siswa.map(a => a.jenjang))].forEach(j => getLeaderboard(j).forEach(r => { rank[r.id] = r.rank; }));
     const arsip = `seasonArsip/S${nomorLama}`;
-    const patch = { [`${arsip}/_meta`]: { nomor: nomorLama, mulaiAt: season.mulaiAt || null, selesaiAt: now, periode: getActivePeriode() } };
+    const patch = { [`${arsip}/_meta`]: { nomor: nomorLama, mulaiAt: season.mulaiAt || null, selesaiAt: now, periode: periodeLama } };
     siswa.forEach(a => {
       const st = getStats(a.id), poin = Number(st.poin) || 0, xpB = Number(st.xpBawaan) || 0;
       const badge = Object.keys(badgesData[a.id] || {});
@@ -1726,7 +1729,7 @@ function useStore() {
       Object.assign(patch, { [`${sp}/xpBawaan`]: xpB + poin, [`${sp}/poin`]: 0, [`${sp}/poinHistory`]: null, [`${sp}/streak`]: 0, [`${sp}/streakResetFor`]: null, [`${sp}/badgeBawaan`]: badge });
     });
     patch["rankSnapshots"] = null;
-    patch["settings/season"] = { nomor: nomorBaru, mulaiAt: now, periodeSebelum: getActivePeriode() };
+    patch["settings/season"] = { nomor: nomorBaru, mulaiAt: now, periodeSebelum: periodeLama };
     await update(ref(db), patch);
     return { nomor: nomorBaru, jumlah: siswa.length };
   };
@@ -2145,7 +2148,7 @@ function useStore() {
   // ─── ABSENSI & JADWAL MENGAJAR (utils/absensi-store.js, pindahan AstroLog) ───
   const absensiStore = useAbsensiStore({ db, ref, onValue, update }, currentUser, { getActivePeriode });
 
-  return { ...ujianStore, ...absensiStore, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
+  return { ...ujianStore, ...absensiStore, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPeriodeSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
 }
 
 // ─── LOGIN ───
@@ -4445,8 +4448,9 @@ function BeriSusulanModal({ siswa, tugas, store, onClose, onSuccess }) {
 }
 
 
-// ─── RESET SEMESTER MODAL ───
-function ResetSemesterModal({ store, onClose }) {
+// ─── HAPUS SEMUA JAWABAN (dulu "Reset Semester") ───
+// Bukan untuk ganti semester — itu tugas Mulai Season.
+function HapusJawabanModal({ store, onClose }) {
   const [confirmText, setConfirmText] = useState("");
   const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState(null);
@@ -4459,8 +4463,8 @@ function ResetSemesterModal({ store, onClose }) {
   const totalSiswa = siswa.length;
 
   async function handleReset() {
-    if (confirmText !== "RESET") {
-      setError("Ketik RESET untuk konfirmasi");
+    if (confirmText !== "HAPUS") {
+      setError("Ketik HAPUS untuk konfirmasi");
       return;
     }
     setProcessing(true);
@@ -4479,7 +4483,7 @@ function ResetSemesterModal({ store, onClose }) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `astrolab-backup-semester-${new Date().toISOString().split("T")[0]}.json`;
+        a.download = `astrolab-backup-jawaban-${new Date().toISOString().split("T")[0]}.json`;
         a.click();
         URL.revokeObjectURL(url);
       }
@@ -4535,7 +4539,7 @@ function ResetSemesterModal({ store, onClose }) {
     } catch (e) {
       setError(e?.message?.includes("PERMISSION_DENIED")
         ? "Akses ditolak. Pastikan login sebagai guru."
-        : "Gagal reset: " + (e?.message || "error tidak diketahui"));
+        : "Gagal menghapus: " + (e?.message || "error tidak diketahui"));
       setProcessing(false);
     }
   }
@@ -4548,10 +4552,10 @@ function ResetSemesterModal({ store, onClose }) {
             <div style={{ width: 60, height: 60, borderRadius: "50%", background: "var(--good-bg)", color: "var(--good)", display: "grid", placeItems: "center", margin: "0 auto 12px" }}>
               <I n="check" s={30} />
             </div>
-            <h3 style={{ margin: "0 0 8px" }}>Semester Berhasil Direset</h3>
+            <h3 style={{ margin: "0 0 8px" }}>Semua Jawaban Terhapus</h3>
             <p style={{ fontSize: 13, color: "var(--ink-2)", lineHeight: 1.6 }}>
-              <b>{result.submissions}</b> submission dihapus<br />
-              <b>{result.siswaReset}</b> siswa di-reset statistiknya<br />
+              <b>{result.submissions}</b> jawaban dihapus<br />
+              <b>{result.siswaReset}</b> siswa mulai lagi dari poin 0<br />
               {backupFirst && <>Backup tersimpan di Downloads</>}
             </p>
             <button className="btn btn-primary btn-sm" style={{ marginTop: 16 }} onClick={onClose}>Tutup</button>
@@ -4564,13 +4568,14 @@ function ResetSemesterModal({ store, onClose }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
-        <h3>Reset Semester</h3>
+        <h3>Hapus Semua Jawaban</h3>
+        <p style={{ fontSize: 13, color: "var(--ink-2)", marginBottom: 10 }}>Bukan untuk ganti semester. Untuk itu pakai <b>Mulai Season</b>, yang tidak menghapus jawaban.</p>
         <p style={{ fontSize: 13, color: "var(--ink-3)", marginBottom: 14 }}>Aksi ini akan menghapus:</p>
 
         <div style={{ background: "var(--bad-bg)", border: "1px solid #fca5a5", borderRadius: 8, padding: "12px 14px", marginBottom: 14 }}>
           <div style={{ fontSize: 13, color: "var(--ink-2)", lineHeight: 1.8 }}>
-            <div>❌ <b>{totalSubs} submission</b> (jawaban siswa)</div>
-            <div>❌ Poin, streak, dan statistik tugas <b>{totalSiswa} siswa</b> (poin dipindah ke EXP lewat season baru)</div>
+            <div>❌ <b>{totalSubs} jawaban siswa</b>, tidak bisa dikembalikan</div>
+            <div>❌ Poin, streak, dan statistik tugas <b>{totalSiswa} siswa</b> (poin dipindah ke EXP dan <b>Season {store.getSeason().nomor + 1}</b> langsung dimulai)</div>
             <div>❌ Semua broadcast/pengumuman</div>
             <div>❌ Semua jatah susulan personal</div>
           </div>
@@ -4590,12 +4595,12 @@ function ResetSemesterModal({ store, onClose }) {
 
         <label style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 14, cursor: "pointer", fontSize: 13 }}>
           <input type="checkbox" checked={backupFirst} onChange={e => setBackupFirst(e.target.checked)} />
-          <span><b>Download backup</b> sebelum reset (rekomendasi)</span>
+          <span><b>Download backup</b> sebelum menghapus (rekomendasi)</span>
         </label>
 
         <div className="fg">
-          <label className="lbl" style={{ fontSize: 12 }}>Ketik <b>RESET</b> untuk konfirmasi:</label>
-          <input className="inp" value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder="Ketik RESET..." style={{ fontFamily: "var(--mono)", letterSpacing: 2 }} autoFocus />
+          <label className="lbl" style={{ fontSize: 12 }}>Ketik <b>HAPUS</b> untuk konfirmasi:</label>
+          <input className="inp" value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder="Ketik HAPUS..." style={{ fontFamily: "var(--mono)", letterSpacing: 2 }} autoFocus />
         </div>
 
         {error && (
@@ -4606,8 +4611,8 @@ function ResetSemesterModal({ store, onClose }) {
 
         <div className="modal-actions" style={{ marginTop: 18 }}>
           <button className="btn btn-outline btn-sm" onClick={onClose} disabled={processing}>Batal</button>
-          <button className="btn btn-danger btn-sm" onClick={handleReset} disabled={processing || confirmText !== "RESET"}>
-            {processing ? "Mereset..." : <><I n="trash" s={13} /> Reset Sekarang</>}
+          <button className="btn btn-danger btn-sm" onClick={handleReset} disabled={processing || confirmText !== "HAPUS"}>
+            {processing ? "Menghapus..." : <><I n="trash" s={13} /> Hapus Sekarang</>}
           </button>
         </div>
       </div>
@@ -6465,7 +6470,7 @@ function AppInner() {
       else if (route === "manajemen-siswa") screen = <ManajemenSiswaV2 store={store} TambahSiswaModal={TambahSiswaModal} ImportSiswaModal={ImportSiswaModal} AuditPoinGanda={AuditPoinGanda} withTimeout={withTimeout} cetakKartu={(list, j, win) => printKartuLogin(list.map(s => ({ ...s, password: s.password || "—" })), j, win)} />;
       else if (route === "laporan-guru") screen = <LaporanGuruV2 store={store} LaporanDetailModal={LaporanDetailModal} />;
       else if (route === "nilai-akhir") screen = <NilaiAkhirPage store={store} />;
-      else if (route === "profil-guru") screen = <ProfilGuruV2 user={user} store={store} navigate={navigate} ResetModal={ResetSemesterModal} />;
+      else if (route === "profil-guru") screen = <ProfilGuruV2 user={user} store={store} navigate={navigate} ResetModal={HapusJawabanModal} />;
       else if (route === "materi-manager") screen = <MateriGuruV2 store={store} />;
       else if (route === "mission-guru") screen = <MisiGuruV2 store={store} />;
       else if (route === "ujian-guru") screen = <UjianGuru store={store} />;
