@@ -1,7 +1,7 @@
 // Astrolab — layar guru Fase 3 (Nov 2026): Dashboard Guru & Analisis Tugas.
 // Struktur: hitung* (murni, bisa dites tanpa Firebase) → komponen tampilan.
 // Hanya MEMBACA data lewat store; tidak ada tulisan baru ke Firebase dari file ini.
-// Komponen yang masih tinggal di App.jsx (NilaiEssayModal, IntervensiNilaiModal, computePerluPerhatian)
+// Komponen yang masih tinggal di App.jsx (NilaiEssayModal, IntervensiNilaiModal)
 // dikirim lewat props supaya file ini tidak meng-import App.jsx.
 import { useState } from "react";
 import { verifikasiSandbox, normal } from "../utils/rumus";
@@ -12,6 +12,8 @@ import { uid, fmtLastSeen, withTimeout, getPeriodeAktif, getPeriodeOptions } fro
 import { Confirm, Avatar, MapelIcon } from "../components/visual";
 import { getLevel, TierIcon, BadgeIcon, AUTO_BADGES, MANUAL_BADGES } from "../components/gamification";
 import { ProgresPersiapanGuru } from "./persiapan-guru";
+import { MenuAksi } from "../components/menu";
+import { pisahPerhatian } from "../utils/perhatian";
 import "../styles/guru.css";
 
 export const KKTP = 70;
@@ -274,7 +276,7 @@ const Kepala = ({ judul, kanan }) => (
 );
 
 // ─── Dashboard Guru ───
-export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayModal, JadwalHariIni }) {
+export function DashboardGuruV2({ store, navigate, NilaiEssayModal, JadwalHariIni }) {
   const [jenjang, setJenjang] = useState("VII");
   const [laporan, setLaporan] = useState(false);
   const [esaiTugas, setEsaiTugas] = useState(null);
@@ -284,11 +286,7 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
   const [urung, setUrung] = useState(null); // { p } — notifikasi "Urungkan" setelah ditandai selesai
   const d = hitungDashboard(store, jenjang);
   const tl = store.getTindakLanjut ? store.getTindakLanjut() : {};
-  // Siswa disembunyikan kalau semua pemicunya sudah pernah ditandai selesai; pemicu baru memunculkannya lagi
-  const sudahTL = p => { const r = tl[p.siswa.id]; return !!r && p.triggers.every(tr => (r.tipe || []).includes(tr.type)); };
-  const semuaP = hitungPerhatian ? hitungPerhatian(store, jenjang) : [];
-  const perhatian = semuaP.filter(p => !sudahTL(p));
-  const selesaiTL = semuaP.filter(sudahTL);
+  const { perlu: perhatian, selesai: selesaiTL } = pisahPerhatian(store, jenjang);
   const tandai = async (p, selesai) => {
     setSibukTL(p.siswa.id);
     try {
@@ -305,6 +303,8 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
   const now = new Date();
   const sapa = now.getHours() < 11 ? "Selamat pagi" : now.getHours() < 15 ? "Selamat siang" : now.getHours() < 18 ? "Selamat sore" : "Selamat malam";
   const jumlah = j => store.getAllSiswa(j).length;
+  const misiAktif = !!(store.isMissionActive && store.isMissionActive(jenjang));
+  const ujianAktif = !!(store.getUjianList && store.getUjianList().some(u => u.status === "aktif"));
 
   const aksi = item => {
     if (item.key === "esai") navigate("nilai-esai", { tugasId: item.tugas.id });
@@ -324,7 +324,14 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
           <p className="gr-band-sum"><b>{d.todo.length ? `${d.todo.length} hal perlu ditindaklanjuti.` : "Tidak ada yang mendesak."}</b> {d.aktif} tugas berjalan, {perhatian.length} siswa perlu perhatian.</p>
         </div>
         <div className="gr-actions">
-          <button type="button" className="gr-btn outline" onClick={() => setLaporan(true)}>Laporan</button>
+          <MenuAksi label="Menu lain" items={[
+            { l: "Cetak laporan", ket: "Laporan kelas atau per siswa", onClick: () => setLaporan(true) },
+            { l: "Export nilai tugas", ket: `Excel Kelas ${jenjang}`, onClick: () => exportNilai(store, jenjang) },
+            { l: "Materi", onClick: () => navigate("materi-manager") },
+            { l: "Misi PJJ", onClick: () => navigate("mission-guru") },
+            { l: "Mode Ujian", onClick: () => navigate("ujian-guru") },
+            { l: "Backup data", ket: "Unduh cadangan ke perangkat ini", onClick: () => backupFromStore(store) },
+          ]} />
           <button type="button" className="gr-btn" onClick={() => navigate("buat-tugas")}><Ikon d={IKON.plus} s={15} w={2.4} /> Tugas baru</button>
         </div>
       </div>
@@ -335,13 +342,13 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
             <button key={j} type="button" role="tab" aria-selected={jenjang === j} className={jenjang === j ? "on" : ""} onClick={() => setJenjang(j)}>Kelas {j} · {jumlah(j)}</button>
           ))}
         </div>
-        <div className="gr-links">
-          <button type="button" onClick={() => exportNilai(store, jenjang)}>Export nilai</button>
-          <button type="button" onClick={() => navigate("materi-manager")}>Materi</button>
-          <button type="button" onClick={() => navigate("mission-guru")}>Misi PJJ{store.isMissionActive && store.isMissionActive(jenjang) ? " · aktif" : ""}</button>
-          <button type="button" onClick={() => navigate("ujian-guru")}>Mode Ujian{store.getUjianList && store.getUjianList().some(u => u.status === "aktif") ? " · berjalan" : ""}</button>
-          <button type="button" onClick={() => backupFromStore(store)}>Backup</button>
-        </div>
+        {/* Hanya yang sedang berjalan; sisanya ada di "Menu lain" */}
+        {(misiAktif || ujianAktif) && (
+          <div className="gr-links">
+            {misiAktif && <button type="button" onClick={() => navigate("mission-guru")}>Misi PJJ · aktif</button>}
+            {ujianAktif && <button type="button" onClick={() => navigate("ujian-guru")}>Mode Ujian · berjalan</button>}
+          </div>
+        )}
       </div>
 
       <div className="gr-tiles">
@@ -355,10 +362,9 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
       <div className="gr-cols">
         <div className="gr-main">
           {JadwalHariIni && <JadwalHariIni store={store} navigate={navigate} />}
-          <section>
+          {d.todo.length > 0 && <section>
             <Kepala judul="Perlu ditindaklanjuti" kanan={<span className="gr-mono">{d.todo.length ? `${d.todo.length} hal` : ""}</span>} />
             <div className="gr-card list">
-              {d.todo.length === 0 && <p className="gr-empty">Tidak ada yang perlu ditindaklanjuti. Semua esai sudah dinilai dan tidak ada permintaan akses.</p>}
               {d.todo.map(item => (
                 <div key={item.key} className="gr-todo">
                   <div className={`gr-ic ${item.tone}`}><Ikon d={IKON[item.icon]} /></div>
@@ -367,13 +373,10 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
                 </div>
               ))}
             </div>
-          </section>
+          </section>}
 
-          <section>
+          {d.berjalan.length > 0 && <section>
             <Kepala judul="Tugas berjalan" kanan={<button type="button" className="gr-link" onClick={() => navigate("tugas-guru")}>Semua tugas</button>} />
-            {d.berjalan.length === 0 ? (
-              <div className="gr-card"><p className="gr-empty">Tidak ada tugas yang sedang berjalan untuk Kelas {jenjang}.</p></div>
-            ) : (
               <div className="gr-stack">
                 {d.berjalan.slice(0, 4).map(x => (
                   <div key={x.t.id} className="gr-card gr-tugas">
@@ -394,15 +397,14 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
                 ))}
                 {d.berjalan.length > 4 && <button type="button" className="gr-link" onClick={() => navigate("tugas-guru")}>{d.berjalan.length - 4} tugas berjalan lainnya</button>}
               </div>
-            )}
-          </section>
+          </section>}
         </div>
 
         <div className="gr-side">
-          <section>
+          {perhatian.length + selesaiTL.length > 0 && <section>
             <Kepala judul="Siswa perlu perhatian" kanan={<span className="gr-mono">{perhatian.length ? `${perhatian.length} siswa` : ""}</span>} />
             <div className="gr-card list">
-              {perhatian.length === 0 && <p className="gr-empty">Tidak ada siswa yang menunjukkan tanda perlu perhatian.</p>}
+              {perhatian.length === 0 && <p className="gr-empty">Semua sudah ditindaklanjuti.</p>}
               {perhatian.slice(0, semuaPerhatian ? perhatian.length : 4).map((p, i) => {
                 const nama = p.siswa.namaDisplay || p.siswa.nama;
                 return (
@@ -439,12 +441,11 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
                 </div>
               ))}
             </div>
-          </section>
+          </section>}
 
-          <section>
+          {d.top.length > 0 && <section>
             <Kepala judul="Tiga teratas" kanan={<button type="button" className="gr-link" onClick={() => navigate("leaderboard")}>Ranking</button>} />
             <div className="gr-card gr-top">
-              {d.top.length === 0 && <p className="gr-empty">Belum ada poin di kelas ini.</p>}
               {d.top.map(r => (
                 <div key={r.id}>
                   <span className={`gr-medal m${r.rank}`}>{r.rank}</span>
@@ -453,7 +454,7 @@ export function DashboardGuruV2({ store, navigate, hitungPerhatian, NilaiEssayMo
                 </div>
               ))}
             </div>
-          </section>
+          </section>}
         </div>
       </div>
 
@@ -1572,7 +1573,8 @@ export function KelasV2({ store, navigate }) {
     poin: (a, b) => b.poin - a.poin,
     aktif: (a, b) => (b.online - a.online) || ((b.last || 0) - (a.last || 0)),
   }[urut];
-  const perhatian = r => (r.rata != null && r.rata < KKTP) || (r.pctKumpul != null && r.pctKumpul < 70);
+  const idPerhatian = new Set(pisahPerhatian(store, jenjang).perlu.map(p => p.siswa.id)); // sama dengan Dashboard
+  const perhatian = r => idPerhatian.has(r.s.id);
   const baris = d.baris.filter(r => !q || `${r.s.nama} ${r.s.id}`.toLowerCase().includes(q))
     .filter(r => saring === "semua" || (saring === "online" ? r.online : perhatian(r))).sort(sorter);
   const maxA = Math.max(1, ...d.aktivitas.map(x => x.siswa));
@@ -1597,14 +1599,14 @@ export function KelasV2({ store, navigate }) {
         </div>
       </div>
 
-      <section className="gr-card gr-akt">
+      {d.aktivitas.some(a => a.siswa > 0) && <section className="gr-card gr-akt">
         <div className="gr-sh"><span className="gr-sub up">Siswa yang mengumpulkan, 7 hari terakhir</span><span className="gr-muted">dari {d.total} siswa</span></div>
         <div className="gr-akt-bars" role="img" aria-label={d.aktivitas.map(a => `${a.label} ${a.siswa} siswa`).join(", ")}>
           {d.aktivitas.map((a, i) => (
             <div key={i}><b>{a.siswa || ""}</b><i className={i === 6 ? "solid" : ""} style={{ height: `${Math.round(a.siswa / maxA * 84) + 3}px` }} /><span>{a.label}</span></div>
           ))}
         </div>
-      </section>
+      </section>}
 
       <div className="gr-bar-row">
         <div className="gr-seg" role="tablist" aria-label="Saring siswa">
@@ -1640,7 +1642,7 @@ export function KelasV2({ store, navigate }) {
           })}
         </div>
       )}
-      <p className="gr-muted">Rata-rata = nilai tugas Astrolab yang dinilai. Pengumpulan = tugas yang dikumpulkan dibanding tugas yang tenggatnya sudah lewat (tugas berjalan yang belum dikumpulkan tidak dihitung). Amber = di bawah KKTP {KKTP} atau pengumpulan di bawah 70%.</p>
+      <p className="gr-muted">Rata-rata = nilai tugas Astrolab yang dinilai. Pengumpulan = tugas yang dikumpulkan dibanding tugas yang tenggatnya sudah lewat (tugas berjalan yang belum dikumpulkan tidak dihitung). Amber = di bawah KKTP {KKTP} atau pengumpulan di bawah 70%. Perlu perhatian juga mencakup nilai yang turun tiga kali berturut-turut, absen dua tugas berturut-turut, dan tidak login lebih dari 7 hari padahal ada tugas yang sudah terbit 3 hari. Siswa yang sudah ditandai selesai di Dashboard tidak dihitung.</p>
     </div>
   );
 }

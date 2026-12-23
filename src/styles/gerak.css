@@ -1,0 +1,45 @@
+/* ══ Gerak & kerapian (Des 2026) ══ pasangan utils/gerak.js + components/menu.jsx. Dimuat paling akhir. */
+
+/* Menu tombol */
+.mn{position:fixed;z-index:150;box-sizing:border-box;padding:8px;border-radius:18px;background:var(--surface);box-shadow:0 0 0 1px rgba(6,47,54,.06),0 24px 48px -16px rgba(6,47,54,.38)}
+.mn button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:10px 12px;border-radius:12px;font-family:var(--font);color:var(--ink)}
+.mn button b{display:block;font-size:14px;font-weight:700}
+.mn button small{display:block;margin-top:1px;font-size:12px;color:var(--ink-3)}
+.mn button:hover,.mn button:focus-visible{background:var(--accent-tint)}
+.mn button:focus-visible{outline:2px solid var(--accent-mid);outline-offset:-2px}
+.mn button:disabled{opacity:.5;cursor:default}
+.mn-panah{margin-right:-4px;transition:rotate .2s}
+[aria-expanded="true"] > .mn-panah{rotate:180deg}
+
+/* Nilai Akhir: rekap terlipat satu baris */
+.na2-rekap .rp-guru.ringkas{display:block;padding:0}
+.rp-ringkas{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;width:100%;padding:13px 20px;font-family:var(--font)}
+.rp-ringkas b{font-size:14.5px;font-weight:800;color:#fff}
+.rp-ringkas span{flex:1;min-width:200px;font-size:13px;color:var(--band-sub)}
+.rp-ringkas em{font-style:normal;font-size:13px;font-weight:700;color:#fde68a}
+.rp-ringkas:focus-visible{outline:2px solid #fde68a;outline-offset:-4px;border-radius:22px}
+.na2-bobot summary{cursor:pointer;width:max-content;font-weight:600}
+.na2-bobot p{margin:6px 0 0}
+
+/* Absensi: bar simpan pekat supaya nama di belakangnya tidak tembus */
+.ab-aksi{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* geseran layar tidak memunculkan gulir samping */
+.main{overflow-x:clip}
+
+@media (prefers-reduced-motion:no-preference){
+  .modal-overlay{animation:g-redup .18s ease-out}
+  .modal-overlay > .modal{animation:g-muncul .28s cubic-bezier(.2,1.2,.4,1)}
+  .mn{animation:g-menu .18s cubic-bezier(.2,.8,.2,1)}
+  .gr-toast{animation:g-muncul .28s cubic-bezier(.2,1.2,.4,1)}
+  details[open] > *:not(summary){animation:g-turun .22s ease-out}
+  .chat-msgs > :nth-last-child(-n+2) .msg-me{animation:g-kirim .28s cubic-bezier(.2,1.2,.4,1)}
+  .chat-msgs > :nth-last-child(-n+2) .msg-them{animation:g-terima .28s cubic-bezier(.2,1.2,.4,1)}
+}
+@media (prefers-reduced-motion:reduce){.mn-panah{transition:none}}
+@keyframes g-redup{from{opacity:0}}
+@keyframes g-muncul{from{opacity:0;translate:0 16px;scale:.97}}
+@keyframes g-menu{from{opacity:0;translate:0 -6px;scale:.95}}
+@keyframes g-turun{from{opacity:0;translate:0 -6px}}
+@keyframes g-kirim{from{opacity:0;translate:20px 8px;scale:.92}}
+@keyframes g-terima{from{opacity:0;translate:-20px 8px;scale:.92}}

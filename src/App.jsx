@@ -3,7 +3,7 @@
 // UI: Original (Plus Jakarta Sans + teal #0d6b7a)
 // Engine: Firebase Realtime Database + Firebase Authentication
 
-import { useState, useEffect, useRef, useCallback, Component } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, Component } from "react";
 import { initializeApp } from "firebase/app";
 import { getDatabase, ref, set, get, push, onValue, remove, update, onDisconnect, serverTimestamp } from "firebase/database";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "firebase/auth";
@@ -31,7 +31,10 @@ import { AbsensiGuru, JadwalHariIni } from './pages/absensi';
 import { UjianGuru, UjianSiswa, BannerUjianSiswa } from './pages/ujian';
 import { PersiapanKartu, PersiapanSAS } from './pages/persiapan';
 import "./styles/redesign.css"; // lapisan redesign "E · halus"
-import "./styles/v4.css"; // v4 tenang (Des 2026): navbar kaca ala tab bar iOS, Beranda & Ranking dipoles — dimuat paling akhir
+import "./styles/v4.css"; // v4 tenang (Des 2026): navbar kaca ala tab bar iOS, Beranda & Ranking dipoles — dimuat setelah redesign
+import "./styles/gerak.css"; // animasi klik/layar + menu tombol — dimuat paling akhir
+import { gerakLayar, pasangGerak } from './utils/gerak';
+import { MenuAksi } from './components/menu';
 import { TabelSoal } from './components/ui';
 
 // ─── FIREBASE CONFIG ───
@@ -3494,85 +3497,7 @@ function BuatTugas({ store, navigate, editId = null, presetAssignedTo = null, pr
 }
 
 
-// ═══ PERLU PERHATIAN — kompute list siswa yang butuh intervensi minggu ini ═══
-// 4 trigger evaluated per siswa:
-//   1. tren_turun: 3 nilai terakhir menurun berturut per mapel (n1 terbaru < n2 < n3)
-//   2. absen_berturut: 2+ tugas dengan deadline lewat, belum submit, gak ada susulan aktif
-//   3. streak_drop: dulu produktif (tugasSelesai ≥5) + sudah miss ≥3 tugas (streakResetFor) + streak sekarang 0
-//   4. login_lama: lastSeen > 7 hari yang lalu
-// Return sorted by severity (jumlah trigger) desc.
-function computePerluPerhatian(store, jenjang) {
-  const siswaList = store.getAllSiswa(jenjang);
-  const subs = store.getSubs();
-  const tugasKelas = store.getTugas().filter(t => t.jenjang === jenjang && t.status !== "scheduled");
-  const now = Date.now();
-  const results = [];
-
-  siswaList.forEach(s => {
-    const triggers = [];
-    const stats = store.getStats(s.id);
-    const mapels = jenjang === "VII" ? ["IPA", "Informatika"] : ["IPA"];
-
-    // Trigger 1: Tren nilai turun 3x per mapel
-    mapels.forEach(mapel => {
-      const subsPerMapel = subs
-        .filter(sub => sub.siswaId === s.id && typeof sub.nilai === "number")
-        .map(sub => ({ ...sub, tugas: tugasKelas.find(t => t.id === sub.tugasId) }))
-        .filter(sub => sub.tugas && sub.tugas.mapel === mapel && sub.tugas.graded !== false)
-        .sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
-      if (subsPerMapel.length >= 3) {
-        const [n1, n2, n3] = subsPerMapel.slice(0, 3).map(x => x.nilai);
-        if (n1 < n2 && n2 < n3) {
-          triggers.push({ type: "tren_turun", label: `Tren turun ${mapel} (${n3}→${n2}→${n1})` });
-        }
-      }
-    });
-
-    // Trigger 2: Absen 2+ tugas berturut (deadline sorted desc, cek dari terbaru)
-    const tugasLewat = tugasKelas
-      .filter(t => fmtDl(t.deadline).tone === "bad")
-      // Filter tugas personal: kalau ada assignedTo, siswa harus ter-assign
-      .filter(t => !Array.isArray(t.assignedTo) || t.assignedTo.includes(s.id))
-      .sort((a, b) => new Date(b.deadline).getTime() - new Date(a.deadline).getTime());
-    let absenBerturut = 0;
-    for (const t of tugasLewat) {
-      const submitted = subs.some(sub => sub.siswaId === s.id && sub.tugasId === t.id);
-      const susulanAktif = store.isSusulanAktif(t.id, s.id);
-      if (submitted || susulanAktif) break;
-      absenBerturut++;
-      if (absenBerturut >= 3) break; // cap at 3 buat tampilan
-    }
-    if (absenBerturut >= 2) {
-      triggers.push({ type: "absen_berturut", label: `Absen ${absenBerturut}${absenBerturut >= 3 ? "+" : ""} tugas berturut` });
-    }
-
-    // Trigger 3: Streak drop (dulu produktif, sekarang stagnan)
-    const streakResetCount = Object.keys(stats.streakResetFor || {}).length;
-    if ((stats.tugasSelesai || 0) >= 5 && streakResetCount >= 3 && (stats.streak || 0) === 0) {
-      triggers.push({ type: "streak_drop", label: "Streak drop mendadak" });
-    }
-
-    // Trigger 4: Login lama > 7 hari
-    const lastSeen = store.getLastSeen(s.id);
-    if (lastSeen) {
-      const daysSince = Math.floor((now - lastSeen) / (24 * 60 * 60 * 1000));
-      if (daysSince > 7) {
-        triggers.push({ type: "login_lama", label: `Tidak login ${daysSince} hari` });
-      }
-    }
-
-    if (triggers.length > 0) {
-      results.push({ siswa: s, triggers, severity: triggers.length });
-    }
-  });
-
-  // Sort by severity desc, lalu nama alfabetis
-  return results.sort((a, b) => {
-    if (b.severity !== a.severity) return b.severity - a.severity;
-    return a.siswa.nama.localeCompare(b.siswa.nama);
-  });
-}
-
+// "Siswa perlu perhatian" pindah ke utils/perhatian.js (satu definisi untuk Dashboard & halaman Siswa)
 
 // ─── ANALISIS TUGAS DETAIL ───
 // ─── NILAI ESSAY MODAL ───
@@ -5289,6 +5214,7 @@ function NilaiAkhirPage({ store }) {
   const [detailTarget, setDetailTarget] = useState(null); // siswa object | null
   const [downloading, setDownloading] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const fileNilaiRef = useRef(null); // input file Import Excel, dibuka dari menu
   const [importPreview, setImportPreview] = useState(null); // rows hasil parse, nunggu konfirmasi
   const [tempel, setTempel] = useState(false); // modal tempel nilai (mis. SAS dari CBT)
   const [pratinjauRekap, setPratinjauRekap] = useState(null); // { daftar:[snapshot], pilih: snapshot|null }
@@ -5438,8 +5364,13 @@ function NilaiAkhirPage({ store }) {
           <div className="na2-head">
             <div className="gr-judul"><h1>Nilai Akhir</h1><p>Kelas {jenjang} · {periode} · KKTP 70</p></div>
             <div className="na2-aksi">
-              <button type="button" className="btn btn-outline" onClick={() => setTempel(true)} title="Tempel nama + nilai dari Excel CBT atau file lain"><I n="upload" s={15} /> Tempel dari CBT</button>
-              <button type="button" className="btn btn-outline" onClick={handleExportRekap} disabled={exporting}><I n="download" s={15} /> {exporting ? "Menyiapkan…" : "Export"}</button>
+              <MenuAksi className="btn btn-outline" label={exporting || downloading ? "Menyiapkan…" : "Excel & CBT"} items={[
+                { l: "Tempel dari CBT", ket: "Salin nama + nilai dari file lain", onClick: () => setTempel(true) },
+                { l: "Import Excel", ket: "Dari template yang sudah diisi", onClick: () => fileNilaiRef.current?.click() },
+                { l: "Unduh template", ket: "File kosong untuk diisi", onClick: handleDownloadTemplate, disabled: downloading },
+                { l: "Export rekap nilai", ket: `Kelas ${jenjang} · ${mapel}`, onClick: handleExportRekap, disabled: exporting },
+              ]} />
+              <input ref={fileNilaiRef} type="file" accept=".xlsx,.xls" style={{ display: "none" }} onChange={e => handleImportFile(e.target.files[0], () => { e.target.value = ""; })} />
               <button type="button" className={`btn ${published ? "btn-outline" : "btn-primary"}`} onClick={togglePublish}><I n={published ? "check" : "flag"} s={15} /> {published ? "Diterbitkan · tarik" : "Terbitkan ke siswa"}</button>
             </div>
           </div>
@@ -5470,13 +5401,8 @@ function NilaiAkhirPage({ store }) {
         <span className="na2-sp" />
         <button type="button" className="btn btn-soft btn-sm" onClick={() => setAddModal("sumatif")}><I n="plus" s={12} /> BAB</button>
         <button type="button" className="btn btn-soft btn-sm" onClick={() => setAddModal("kuis")}><I n="plus" s={12} /> Kuis</button>
-        <button type="button" className="btn btn-soft btn-sm" onClick={handleDownloadTemplate} disabled={downloading}><I n="download" s={12} /> {downloading ? "Menyiapkan…" : "Template"}</button>
-        <label className="btn btn-soft btn-sm" style={{ cursor: "pointer", margin: 0 }}>
-          <I n="upload" s={12} /> Import Excel
-          <input type="file" accept=".xlsx,.xls" style={{ display: "none" }} onChange={e => handleImportFile(e.target.files[0], () => { e.target.value = ""; })} />
-        </label>
       </div>
-      <p className="na2-bobot">Sumatif 10% · Tugas Astrolab 20% · STS 20% · SAS 20% · Kuis 10% · Portofolio 20% <span>· Sumatif, STS, SAS +100% poin · Kuis, Portofolio +10% poin</span></p>
+      <details className="na2-bobot"><summary>Bobot nilai dan poin</summary><p>Sumatif 10% · Tugas Astrolab 20% · STS 20% · SAS 20% · Kuis 10% · Portofolio 20% <span>· Sumatif, STS, SAS +100% poin · Kuis, Portofolio +10% poin</span></p></details>
 
       {siswaList.length > 0 && (
         <div className="na2-saring" role="group" aria-label="Saring siswa menurut nilai akhir">
@@ -6449,13 +6375,22 @@ function AppInner() {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, [user]);
+  // Gerak: umpan balik klik dipasang sekali; perpindahan layar mengikuti rute
+  const mainRef = useRef(null), ruteLalu = useRef(null);
+  useEffect(() => pasangGerak(), []);
+  const siap = !!user && !store.loading && !authLoading;
+  useLayoutEffect(() => {
+    if (!siap || ruteLalu.current === route) return;
+    gerakLayar(mainRef.current, route, ruteLalu.current);
+    ruteLalu.current = route;
+  }, [route, siap]);
   if (store.loading || authLoading) return <><div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "var(--band)", gap: 14 }}><LogoBold size={72} onDark /><div style={{ color: "#fff", fontSize: 20, fontWeight: 900, fontFamily: "Plus Jakarta Sans, sans-serif", letterSpacing: "-.02em" }}>Astrolab</div><div style={{ color: "rgba(255,255,255,.55)", fontSize: 12, fontFamily: "Plus Jakarta Sans, sans-serif", letterSpacing: ".04em" }}>Our Classroom</div></div></>;
   const hideNav = route === "kerjakan" || route === "ujian";
   let screen = null;
   if (user) {
     const isGuru = user.role === "guru";
     if (isGuru) {
-      if (route === "home-guru") screen = <DashboardGuruV2 store={store} navigate={navigate} hitungPerhatian={computePerluPerhatian} NilaiEssayModal={NilaiEssayModal} JadwalHariIni={JadwalHariIni} />;
+      if (route === "home-guru") screen = <DashboardGuruV2 store={store} navigate={navigate} NilaiEssayModal={NilaiEssayModal} JadwalHariIni={JadwalHariIni} />;
       else if (route === "absensi-guru") screen = <AbsensiGuru key={JSON.stringify(params)} store={store} params={params} />;
       else if (route === "tugas-guru") screen = <TugasGuruV2 store={store} navigate={navigate} IntervensiNilaiModal={IntervensiNilaiModal} MateriManagerModal={MateriManagerModal} />;
       else if (route === "buat-tugas") screen = <BuatTugas store={store} navigate={navigate} presetAssignedTo={params.presetAssignedTo} presetJenjang={params.presetJenjang} />;
@@ -6474,7 +6409,7 @@ function AppInner() {
       else if (route === "materi-manager") screen = <MateriGuruV2 store={store} />;
       else if (route === "mission-guru") screen = <MisiGuruV2 store={store} />;
       else if (route === "ujian-guru") screen = <UjianGuru store={store} />;
-      else screen = <DashboardGuruV2 store={store} navigate={navigate} hitungPerhatian={computePerluPerhatian} NilaiEssayModal={NilaiEssayModal} JadwalHariIni={JadwalHariIni} />;
+      else screen = <DashboardGuruV2 store={store} navigate={navigate} NilaiEssayModal={NilaiEssayModal} JadwalHariIni={JadwalHariIni} />;
     } else {
       if (route === "home") screen = <BerandaSiswa user={user} store={store} navigate={navigate} MissionModal={MisiModal} />;
       else if (route === "leaderboard") screen = <RankingScreen user={user} store={store} />;
@@ -6510,7 +6445,7 @@ function AppInner() {
         </header>
         <div className="body">
           <Sidebar user={user} route={route} navigate={navigate} onLogout={handleLogout} store={store} />
-          <main className="main">{user.role !== "guru" && <BannerUjianSiswa store={store} route={route} navigate={navigate} />}{screen}</main>
+          <main className="main" ref={mainRef}>{user.role !== "guru" && <BannerUjianSiswa store={store} route={route} navigate={navigate} />}{screen}</main>
         </div>
         <footer className="footer">Our Classroom · <b>© 2026 M. Hasanul Fatta</b> — All rights reserved</footer>
         {!hideNav && <BottomNav user={user} route={route} navigate={navigate} store={store} />}

@@ -411,14 +411,26 @@ export function RekapGuruPanel({ periode, kelas, onPratinjau, onTerbitkan, onTar
   const [tanya, setTanya] = useState(null); // {jenis:"terbit"|"tarik"|"ulang", k}
   const [galat, setGalat] = useState("");
   const [lihat, setLihat] = useState(null);
+  // Terlipat jadi satu baris kecuali ada kelas yang nilai SAS-nya sudah masuk tapi rekapnya belum terbit
+  const [buka, setBuka] = useState(null);
+  const terbuka = buka ?? kelas.some(k => !k.terbitAt && k.sasLengkap > 0);
   async function jalankan(fn, label) {
     setSibuk(label); setGalat("");
     try { await fn(); } catch (e) { setGalat(e?.message?.includes("PERMISSION_DENIED") ? "Akses ditolak. Publish dulu rules untuk node rekap." : "Gagal: " + (e?.message || "coba lagi")); }
     setSibuk("");
   }
+  if (!terbuka) return (
+    <section className="rp-guru ringkas">
+      <button type="button" className="rp-ringkas" aria-expanded={false} onClick={() => setBuka(true)}>
+        <b>Rekap Semester</b>
+        <span>{kelas.map(k => `${k.label} ${k.terbitAt ? `terbit, ${k.dilihat ?? 0}/${k.jumlahRekap ?? k.jumlah} sudah melihat` : "belum terbit"}`).join(" · ")}</span>
+        <em>Kelola</em>
+      </button>
+    </section>
+  );
   return (
     <section className="rp-guru" aria-busy={!!sibuk}>
-      <header><div><b>Rekap Semester</b><span>{periode}</span></div>{sibuk && <small>{sibuk}…</small>}</header>
+      <header><div><b>Rekap Semester</b><span>{periode}</span></div>{sibuk ? <small>{sibuk}…</small> : <button type="button" className="rp-link" onClick={() => setBuka(false)}>Tutup</button>}</header>
       {kelas.map(k => (
         <div key={k.jenjang} className="rp-guru-row">
           <b className="kls">{k.label}</b>
