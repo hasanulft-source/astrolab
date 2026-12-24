@@ -22,7 +22,7 @@ const fmt = v => (typeof v === "number" ? v.toLocaleString("id-ID", { maximumFra
 const isAnsCell = (soal, a) => (soal.jawaban || []).some(j => j.sel === a);
 
 // ───────────────────────── Tabel (dipakai pemain, review, editor) ─────────────────────────
-function Lembar({ soal, formulas = {}, hasil = {}, sel, onCellDown, onCellClick, sorot = new Set(), kunci = false }) {
+export function Lembar({ soal, formulas = {}, hasil = {}, sel, onCellDown, onCellClick, sorot = new Set(), kunci = false }) {
   const tabel = soal.tabel || [];
   const cols = Math.max(0, ...tabel.map(r => r.length));
   const jwSel = (soal.jawaban || []).map(j => j.sel);

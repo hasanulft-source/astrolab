@@ -7,7 +7,7 @@ export const RUMUS = [
   { id: 'massajenis', topik: 'zat', judul: 'Massa jenis', baku: 'ρ = m ÷ V', hasil: 'm', faktor: ['rho', 'V'],
     q: { rho: S('massa jenis', 'ρ', [['g/cm³', 1]]), m: S('massa', 'm', [['g', 1], ['kg', 1000]]), V: S('volume', 'V', [['cm³', 1], ['mL', 1], ['L', 1000]]) },
     cek: { tanya: 'Batunya dipotong jadi dua sama besar. Massa jenis tiap potongannya…', opsi: ['tetap', 'jadi separuh', 'jadi dua kali'], benar: 0, sebab: 'Massa dan volumenya sama-sama jadi separuh, jadi hasil baginya tetap.' },
-    draf: { tanya: 'rho', nilai: r => { const V = r(2, 12) * 5, d = [.8, 1.2, 2.7, 7.9, 2.5][r(0, 4)]; return { V, m: +(d * V).toFixed(1) }; }, soal: n => `Sebuah benda bermassa ${n.m} g. Saat dimasukkan ke gelas ukur, air naik ${n.V} cm³. Berapa massa jenis benda itu?`, urut: [0, 0] } },
+    draf: { tanya: 'rho', nilai: r => { const V = r(2, 12) * 5, d = [1.2, 1.5, 2.5, 2.7, 7.9][r(0, 4)]; return { V, m: +(d * V).toFixed(1) }; }, soal: n => `Sebuah benda bermassa ${n.m} g. Saat dimasukkan ke gelas ukur, air naik ${n.V} cm³. Berapa massa jenis benda itu?`, urut: [0, 0] } },
   { id: 'kalor', topik: 'kalor', judul: 'Kalor untuk menaikkan suhu', baku: 'Q = m × c × ΔT', hasil: 'Q', faktor: ['m', 'c', 'dT'],
     q: { Q: S('kalor', 'Q', [['J', 1], ['kJ', 1000]]), m: S('massa', 'm', M.massa), c: S('kalor jenis', 'c', [['J/(kg·°C)', 1]]), dT: S('kenaikan suhu', 'ΔT', [['°C', 1]]) },
     cek: { tanya: 'Airnya dua kali lebih banyak, kenaikan suhunya sama. Kalornya…', opsi: ['sama', 'dua kali', 'separuh'], benar: 1, sebab: 'Q sebanding dengan massa.' },

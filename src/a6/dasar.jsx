@@ -15,6 +15,8 @@ export const bedaHari = (a, b = Date.now()) => Math.round((awalHari(a) - awalHar
 export const tulisTgl = (d, { hari = false, tahun = false, pendek = false } = {}) => { const x = new Date(d); return `${hari ? HARI[x.getDay()] + ', ' : ''}${x.getDate()} ${(pendek ? BLN : BULAN)[x.getMonth()]}${tahun ? ' ' + x.getFullYear() : ''}`; };
 export const jamTulis = d => { const x = new Date(d); return `${String(x.getHours()).padStart(2, '0')}.${String(x.getMinutes()).padStart(2, '0')}`; };
 export const dekat = (d, kini = Date.now()) => { const n = bedaHari(d, kini); return n === 0 ? 'hari ini' : n === 1 ? 'besok' : n === -1 ? 'kemarin' : n > 1 && n < 7 ? HARI[new Date(d).getDay()] : n < 0 && n > -7 ? `${-n} hari lalu` : tulisTgl(d, { pendek: true }); };
+// Angka dan satuannya tetap satu baris (spasi yang tidak bisa dipatahkan)
+export const rapat = s => String(s ?? '').replace(/(\d) (?=(?:°[CFR]?|K|[kcmdµn]?m[²³]?|[kmµ]?g|[mkM]?[JNWVALs]|k?Hz|Pa|mol|cd|kal|km\/jam|m\/s²?|m\/menit|g\/cm³|kg\/m³|J\/\(kg|poin|menit|jam|detik|sekon|siswa|soal|kali|persen)(?![\p{L}]))/gu, '$1\u00a0');
 export const kapital = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
 
 // ─── Orang ───

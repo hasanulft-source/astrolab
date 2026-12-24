@@ -9,7 +9,7 @@ import { LembarSetelan } from '../setelan-lembar';
 import { salamJam } from '../siswa/beranda';
 import { LembarSusulanMasuk } from '../bersama/pesan';
 import { belSah, hariMengajar, isoTgl, tulisMenit, tulisSlot, waktuSlot } from '../../utils/jadwal';
-import { deadlineEnd } from '../../pages/siswa';
+import { deadlineEnd } from '../../utils/tugas';
 import { JENJANG, KKTP, LembarSapa, alasan, babKini, depan, kata, kataKecil, mapelJenjang, penerima, perluDinilai, tKe, usePerhatian } from './bersama';
 
 const W = { IPA: ['amber', '#f5a524'], Informatika: ['langit', '#a9d3ff'], lain: ['petrol', '#8fdbe0'] }, warna = s => (s.jenjang === 'VIII' ? W.lain : W[s.mapel] || W.lain);

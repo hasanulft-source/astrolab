@@ -1,7 +1,7 @@
 // Semua bentuk soal. Tiap bentuk menerima { q, j, ubah }: soal, jawaban sekarang, dan pengubahnya (undefined = belum dijawab).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { B, Bunyi, Detak, Nilai, getar, jeda, jepit, kotakDi, koma, lempar, seret, tenang } from '../pegas';
-import { Cap } from '../dasar';
+import { Cap, rapat } from '../dasar';
 import { Ik } from '../ikon';
 import { Lembar } from '../rangka';
 import { HURUF, bacaAngka } from '../../utils/kuis-nilai';
@@ -32,7 +32,8 @@ export function FotoPenuh({ src, alt, onTutup }) {
 export function Tabel({ isi, huruf = true, sorot }) {
   const B_ = (Array.isArray(isi) ? isi : Object.values(isi || {})).map(r => (Array.isArray(r) ? r : Object.values(r || {}))); if (!B_.length) return null;
   const n = Math.max(...B_.map(r => r.length)), angka = v => v !== '' && v !== null && v !== undefined && !Number.isNaN(Number(String(v).replace(',', '.')));
-  return <div className="a-tabel-soal" data-tahan=""><table>{huruf && <thead><tr><th aria-hidden="true" />{Array.from({ length: n }, (_, i) => <th key={i} scope="col">{String.fromCharCode(65 + i)}</th>)}</tr></thead>}<tbody>{B_.map((r, i) => <tr key={i}>{huruf && <th scope="row">{i + 1}</th>}{Array.from({ length: n }, (_, k) => { const v = r[k] ?? '', a = String.fromCharCode(65 + k) + (i + 1); return <td key={k} className={`${i === 0 ? 'a-kepala-tabel' : ''}${i > 0 && angka(v) ? ' a-angka' : ''}${sorot?.has(a) ? ' a-sorot' : ''}`}>{String(v)}</td>; })}</tr>)}</tbody></table></div>;
+  const kolomAngka = Array.from({ length: n }, (_, k) => B_.length > 1 && B_.slice(1).every(r => angka(r[k])));
+  return <div className={'a-tabel-soal' + (huruf ? '' : ' a-polos-tabel')} data-tahan=""><table>{huruf && <thead><tr><th aria-hidden="true" />{Array.from({ length: n }, (_, i) => <th key={i} scope="col">{String.fromCharCode(65 + i)}</th>)}</tr></thead>}<tbody>{B_.map((r, i) => <tr key={i}>{huruf && <th scope="row">{i + 1}</th>}{Array.from({ length: n }, (_, k) => { const v = r[k] ?? '', a = String.fromCharCode(65 + k) + (i + 1); return <td key={k} className={`${i === 0 ? 'a-kepala-tabel' : ''}${(i > 0 ? angka(v) : kolomAngka[k]) ? ' a-angka' : ''}${sorot?.has(a) ? ' a-sorot' : ''}`}>{String(v)}</td>; })}</tr>)}</tbody></table></div>;
 }
 
 // ─── Troli yang berjalan dengan percepatan pilihan siswa. Semua pilihan dijalankan apa adanya, jadi jawabannya tidak bocor. ───
@@ -115,8 +116,8 @@ function Grafik({ q, j, ubah }) {
   useEffect(sambung, [v]);
   const taruh = (k, y, kirim) => { const a = jepit(Math.round(y / langkah) * langkah, min, maks), b = +a.toFixed(6); if (V.current[k] !== b) { getar(6); Bunyi.tik(); const N = { ...V.current, [k]: b }; V.current = N; setV(N); } n.current[k].ke(b, 'cepat'); if (kirim) f.current({ ...V.current }); };
   useEffect(() => { let k = -1; const ke = g => { const r = s.current.clientWidth / 340; return { x: g.x / r, y: min + (Z - (g.y / r - 18)) / (Z - A) * (maks - min) }; }; return seret(s.current, { sumbu: 'xy', ambang: 0, akar: s.current, mulai: g => { const p = ke(g); k = T.reduce((b, _, i) => (Math.abs(X(i) - p.x) < Math.abs(X(b) - p.x) ? i : b), 0); setPegang(k); taruh(k, p.y); }, gerak: g => taruh(k, ke(g).y), lepas: g => { taruh(k, ke(g).y, true); n.current[k].ke(V.current[k], 'lenting'); setPegang(null); } }); }, []);
-  const garis = []; const nG = Math.min(10, Math.round((maks - min) / langkah)), tiap = (maks - min) / nG;
-  for (let i = 0; i <= nG; i++) garis.push(min + tiap * i);
+  const garis = [], tiap = langkah * ([1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(k => (maks - min) / (langkah * k) <= 10.001) || Math.ceil((maks - min) / langkah / 10));
+  for (let v = min; v <= maks + tiap * 1e-6; v += tiap) garis.push(+v.toFixed(6));
   return <><svg className="a-grafik-soal" ref={s} viewBox="0 -18 340 316" data-tahan="" role="group" aria-label={`Grafik ${q.sumbuY || 'y'} terhadap ${q.sumbuX || 'x'}`}>
     {garis.map((g, i) => <g key={i}><line x1={L} x2={R} y1={Y(g)} y2={Y(g)} stroke="var(--garis)" strokeWidth={i ? 1 : 2} /><text x={L - 12} y={Y(g) + 4} textAnchor="end">{rapiAngka(g, tiap % 1 ? .1 : 1)}</text></g>)}
     {T.map((p, k) => <g key={k}><line y1={A} y2={Z} x1={X(k)} x2={X(k)} stroke="var(--garis)" /><text x={X(k)} y={Z + 20} textAnchor="middle">{String(p.x).replace('.', ',')}</text></g>)}<line y1={A} y2={Z} x1={L} x2={L} stroke="var(--garis)" strokeWidth="2" />
@@ -144,9 +145,9 @@ function Perkiraan({ q, j, ubah }) {
 
 // ─── Tulisan ───
 const cegahTempel = e => e.preventDefault();
-function Tumbuh({ nilai, ubah, baris = 5, tempel = true, className = '', ...r }) {
+export function Tumbuh({ nilai, ubah, baris = 5, tempel = true, className = '', ...r }) {
   const el = useRef(null); useLayoutEffect(() => { const e = el.current; if (!e) return; e.style.height = 'auto'; e.style.height = Math.min(420, Math.max(baris * 25 + 28, e.scrollHeight + 2)) + 'px'; }, [nilai]);
-  return <textarea ref={el} className={'a-isian a-teks-panjang ' + className} value={nilai} onChange={e => ubah(e.target.value)} onPaste={tempel ? undefined : cegahTempel} {...r} />;
+  return <textarea ref={el} rows={1} className={'a-isian a-teks-panjang ' + className} value={nilai} onChange={e => ubah(e.target.value)} onPaste={tempel ? undefined : cegahTempel} {...r} />;
 }
 function Esai({ q, j, ubah }) {
   const t = j || '', kata = t.trim().split(/\s+/).filter(Boolean).length;
@@ -180,6 +181,6 @@ export const adaBentuk = t => !!BENTUK[t];
 // Satu soal lengkap: pertanyaan, tabel, gambar, lalu tempat menjawabnya
 const SENDIRI = ['pg', 'komplex', 'excel']; // bentuk yang menampilkan kuncinya di tempat
 export function Soal({ q, j, ubah, ke, poin, benih, kunci }) {
-  const Isi = BENTUK[q.type], tanya = String(q.pertanyaan || q.soal || '');
-  return <>{ke && <span className="a-ke">{ke}{poin ? <Cap w="amber">{poin} poin</Cap> : null}</span>}{(q.type !== 'tf' || q.tabel || q.gambar) && <h2 className={tanya.length > 160 ? 'a-panjang' : ''}>{tanya}</h2>}{q.tabel && <Tabel isi={q.tabel} />}{q.gambar && <Foto src={q.gambar} />}{Isi ? kunci && !SENDIRI.includes(q.type) ? <div className="a-terkunci" inert><Isi q={q} j={j} ubah={ubah} benih={benih} /></div> : <Isi q={q} j={j} ubah={ubah} benih={benih} kunci={kunci} /> : <p className="a-petunjuk-soal">Bentuk soal ini butuh versi Astrolab yang lebih baru. Tutup lalu buka lagi aplikasinya.</p>}</>;
+  const Isi = BENTUK[q.type], tanya = rapat(q.pertanyaan || q.soal || '');
+  return <>{ke && <span className="a-ke">{ke}{poin ? <Cap w="amber">{poin} poin</Cap> : null}</span>}{(q.type !== 'tf' || q.tabel || q.gambar) && <h2 className={tanya.length > 160 ? 'a-panjang' : ''}>{tanya}</h2>}{q.tabel && q.type !== 'sandbox' && <Tabel isi={q.tabel} huruf={!q.tabelPolos} />}{q.gambar && <Foto src={q.gambar} />}{Isi ? kunci && !SENDIRI.includes(q.type) ? <div className="a-terkunci" inert><Isi q={q} j={j} ubah={ubah} benih={benih} /></div> : <Isi q={q} j={j} ubah={ubah} benih={benih} kunci={kunci} /> : <p className="a-petunjuk-soal">Bentuk soal ini butuh versi Astrolab yang lebih baru. Tutup lalu buka lagi aplikasinya.</p>}</>;
 }

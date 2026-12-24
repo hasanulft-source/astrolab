@@ -8,6 +8,9 @@ import { PenjagaWaktu, Sesi } from './guru/sesi';
 import { PantauLab } from './guru/pantau';
 import { Koreksi, jumlahKoreksi } from './guru/koreksi';
 import { DaftarSiswa, LencanaGuru, SatuSiswa } from './guru/siswa';
+import { BuatTugas } from './guru/buat';
+import { AnalisisTugas, TugasGuru } from './guru/tugas';
+import { NilaiAkhir } from './guru/nilai';
 import { Beranda } from './siswa/beranda';
 import { DaftarTugas, DetailTugas } from './siswa/tugas';
 import { Kuis } from './siswa/kuis';
@@ -121,9 +124,9 @@ function layarGuru(r, p, { user, store, navigate, K, keluar, push }) {
   const u = { user, store, navigate };
   switch (r) {
     case 'absensi-guru': return <Lama judul="Absensi dan jadwal"><L.AbsensiGuru key={JSON.stringify(p)} store={store} params={p} /></Lama>;
-    case 'tugas-guru': return <Lama judul="Tugas"><L.TugasGuruV2 store={store} navigate={navigate} IntervensiNilaiModal={K.IntervensiNilaiModal} MateriManagerModal={K.MateriManagerModal} /></Lama>;
-    case 'buat-tugas': return <Lama><K.BuatTugas store={store} navigate={navigate} presetAssignedTo={p.presetAssignedTo} presetJenjang={p.presetJenjang} /></Lama>;
-    case 'edit-tugas': return <Lama><K.BuatTugas store={store} navigate={navigate} editId={p.tugasId} /></Lama>;
+    case 'tugas-guru': return <TugasGuru {...u} />;
+    case 'buat-tugas': return <BuatTugas {...u} {...p} />;
+    case 'edit-tugas': return <BuatTugas {...u} key={p.tugasId} editId={p.tugasId} />;
     case 'leaderboard': return <Lama judul="Peringkat"><L.RankingScreen user={user} store={store} /></Lama>;
     case 'chat': return p.openChat ? <Obrolan user={user} store={store} navigate={navigate} id={p.openChat} /> : <DaftarPesan user={user} store={store} navigate={navigate} />;
     case 'obrolan': return <Obrolan user={user} store={store} navigate={navigate} id={p.id} />;
@@ -132,13 +135,13 @@ function layarGuru(r, p, { user, store, navigate, K, keluar, push }) {
     case 'kelas': return <DaftarSiswa {...u} />;
     case 'satu-siswa': return <SatuSiswa {...u} id={p.id} />;
     case 'jawaban-siswa': return <Bahasan {...u} tugasId={p.tugasId} siswaId={p.siswaId} />;
-    case 'analisis-tugas': return <Lama judul="Analisis"><L.AnalisisTugasV2 store={store} tugasId={p.tugasId} navigate={navigate} NilaiEssayModal={K.NilaiEssayModal} IntervensiNilaiModal={K.IntervensiNilaiModal} /></Lama>;
+    case 'analisis-tugas': return <AnalisisTugas {...u} tugasId={p.tugasId} />;
     case 'badge-manager': return <LencanaGuru store={store} />;
     case 'nilai-esai': return <Koreksi {...u} tugasId={p.tugasId} />;
     case 'arsip-tugas': case 'bank-soal': return <Lama judul="Arsip tugas"><L.ArsipTugas store={store} navigate={navigate} /></Lama>;
     case 'manajemen-siswa': return <Lama judul="Akun siswa"><L.ManajemenSiswaV2 store={store} TambahSiswaModal={K.TambahSiswaModal} ImportSiswaModal={K.ImportSiswaModal} AuditPoinGanda={K.AuditPoinGanda} withTimeout={K.withTimeout} cetakKartu={K.cetakKartu} /></Lama>;
     case 'laporan-guru': return <Lama judul="Laporan siswa"><L.LaporanGuruV2 store={store} LaporanDetailModal={K.LaporanDetailModal} /></Lama>;
-    case 'nilai-akhir': return <Lama judul="Nilai akhir"><K.NilaiAkhirPage store={store} /></Lama>;
+    case 'nilai-akhir': return <NilaiAkhir key={JSON.stringify(p)} store={store} {...p} />;
     case 'profil-guru': return <Lama judul="Profil"><L.ProfilGuruV2 user={user} store={store} navigate={navigate} ResetModal={K.HapusJawabanModal} /></Lama>;
     case 'materi-manager': return <Lama judul="Materi"><L.MateriGuruV2 store={store} /></Lama>;
     case 'mission-guru': return <Lama judul="Misi"><L.MisiGuruV2 store={store} /></Lama>;

@@ -80,6 +80,8 @@
 .a-tabel-soal th b{color:var(--tinta);font-size:.9375rem}
 .a-tabel-soal .a-angka{text-align:right;font-variant-numeric:tabular-nums}
 .a-tabel-soal .a-kepala-tabel{font-weight:700}
+.a-polos-tabel :is(td,.a-angka){text-align:center}
+.a-polos-tabel .a-kepala-tabel{background:var(--dasar);white-space:normal;line-height:1.3}
 .a-tabel-soal .a-sorot{background:var(--amber-l)}
 .a-opsi.a-banyak .a-huruf{border-radius:13px}
 .a-opsi>span:last-child{overflow-wrap:anywhere}

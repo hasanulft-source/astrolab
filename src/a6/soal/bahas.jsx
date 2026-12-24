@@ -51,4 +51,4 @@ function Nilaian({ r, q }) {
   if (r?.statusNilai !== 'dinilai') return null; const R = q.rubrik || [], ada = Array.isArray(r.rubrikOk) ? r.rubrikOk : null;
   return <>{R.length > 0 && ada && <ul className="a-rubrik-hasil">{R.map((x, i) => <li key={i} className={ada.includes(i) ? 'a-ya' : ''}><Ik n={ada.includes(i) ? 'cek' : 'minus'} u={17} />{x.teks}</li>)}</ul>}{r.komentarGuru && <Jawab label="Catatan guru" w="amber"><Tulisan>{r.komentarGuru}</Tulisan></Jawab>}</>;
 }
-export const Pelengkap = ({ q }) => <>{q.tabel && <Tabel isi={q.tabel} />}{q.gambar && <Foto src={q.gambar} />}</>;
+export const Pelengkap = ({ q }) => <>{q.tabel && <Tabel isi={q.tabel} huruf={!q.tabelPolos} />}{q.gambar && <Foto src={q.gambar} />}</>;
