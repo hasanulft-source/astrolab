@@ -111,7 +111,7 @@ function Coba({ q }) {
   return <div className="a-coba-soal"><div className="a-soal"><Soal q={S} j={j} ubah={v => { setJ(v); setH(null); }} benih="coba" poin={q.poin} /></div>{h !== null && <div className="a-kotak-info" data-w={h ? 'petrol' : 'karang'} ref={el} role="status"><Ik n={h ? 'cek' : 'info'} u={22} /><div><b>{h ? `Benar, ${q.poin} poin` : 'Belum benar'}</b>{q.pembahasan && <Uraian>{q.pembahasan}</Uraian>}</div></div>}{isManual(S) ? <p className="a-kecil-abu a-tengah">Soal ini dinilai olehmu di layar Koreksi.</p> : S.type !== 'sandbox' && <Tmb gaya="lembut lebar" disabled={!terjawab(S, j)} onClick={cek}>Cek jawaban ini</Tmb>}</div>;
 }
 
-export function LembarSoal({ q, ke, up, onSalin, onHapus, onTutup }) {
+export function LembarSoal({ q, ke, up, tanpaPoin, onSalin, onHapus, onTutup }) {
   const [sisi, setSisi] = useState(0), [arah, setArah] = useState(1), [sibuk, setSibuk] = useState(false), R = useRangka(), Isi = ISI[q.type], kurang = kurangSoal(q), tetap = q.type === 'sandbox';
   const gambar = async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (f.size > 12 * 1024 * 1024) { R.kabari('Gambarnya terlalu besar', { sub: 'Paling besar 12 MB.', ikon: 'seru', w: 'karang' }); return; } setSibuk(true); try { up({ gambar: await compressImage(f, 900, .72) }); } catch { R.kabari('Gambarnya tidak bisa dibaca', { ikon: 'seru', w: 'karang' }); } finally { setSibuk(false); } };
   const poin = d => { getar(6); up({ poin: Math.min(100, Math.max(1, (Number(q.poin) || 0) + d)) }); };
@@ -122,7 +122,7 @@ export function LembarSoal({ q, ke, up, onSalin, onHapus, onTutup }) {
       {q.tabel?.length > 0 && !tetap && <div className="a-gambar-sunting"><Tabel isi={q.tabel} huruf={!q.tabelPolos} /><Tmb gaya="polos kecil" i="sampah" onClick={() => up({ tabel: undefined, tabelPolos: undefined })}>Hapus tabel</Tmb></div>}
       {Isi && <Isi q={q} up={up} />}
       {!isManual(q) && !tetap && <Medan judul="Pembahasan" ket="Muncul sesudah siswa mengumpulkan. Rumus di satu baris, angkanya di baris berikutnya."><Tumbuh baris={3} nilai={q.pembahasan || ''} ubah={v => up({ pembahasan: v })} placeholder={'v = s ÷ t\nv = 100 m ÷ 20 s = 5 m/s'} /></Medan>}
-      {!tetap && <BarisSetelan i="bintang" w="amber" judul="Poin" ket={q.type === 'essay' && rubrikSah(q.rubrik).length ? 'Mengikuti jumlah rubriknya' : undefined}><span className="a-tambah-kurang"><Bulat n="minus" label="Kurangi poin" className="a-isi-lembut" onClick={() => poin(-5)} /><b aria-live="polite">{q.poin}</b><Bulat n="plus" label="Tambah poin" className="a-isi-lembut" onClick={() => poin(5)} /></span></BarisSetelan>}
+      {!tetap && !tanpaPoin && <BarisSetelan i="bintang" w="amber" judul="Poin" ket={q.type === 'essay' && rubrikSah(q.rubrik).length ? 'Mengikuti jumlah rubriknya' : undefined}><span className="a-tambah-kurang"><Bulat n="minus" label="Kurangi poin" className="a-isi-lembut" onClick={() => poin(-5)} /><b aria-live="polite">{q.poin}</b><Bulat n="plus" label="Tambah poin" className="a-isi-lembut" onClick={() => poin(5)} /></span></BarisSetelan>}
       <div className="a-deret-tombol a-tengah-deret"><Tmb gaya="polos kecil" i="salin" onClick={() => { onSalin(); tutup(); }}>Salin soal</Tmb><Tmb gaya="polos kecil merah" i="sampah" onClick={() => tutup().then(onHapus)}>Hapus soal</Tmb></div>
     </div>}</Ganti>
     <div className="a-isi-kaki a-kaki-lengket">{kurang && !sisi && <p className="a-kecil-abu a-tengah">{kurang}.</p>}<Tmb gaya="utama lebar" onClick={() => tutup()}>Selesai</Tmb></div></>}</Lembar>;

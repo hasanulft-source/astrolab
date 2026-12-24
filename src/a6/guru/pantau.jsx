@@ -2,8 +2,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { B, Nilai, getar, jepit, tenang } from '../pegas';
-import { Lembar, Tanya, useLebar, useRangka } from '../rangka';
-import { Bagian, Baris, BarisSetelan, Bulat, KepalaPulang, Lajur, Muka, Saklar, Senyap, Tmb, Ubin, aset, useKini } from '../dasar';
+import { Lembar, Tanya, useLayar, useLebar, useRangka } from '../rangka';
+import { Bagian, Baris, BarisSetelan, Bulat, Cap, KepalaPulang, Lajur, Muka, Saklar, Senyap, Tmb, Ubin, aset, useKini } from '../dasar';
 import { Ik } from '../ikon';
 import { LAB_GAMBAR } from '../isi/gambar';
 import { angkatTangan, bahanDiskusi, cariLab, kelompokLab, labelLangkah, sesiTerbuka } from '../../utils/lab-store';
@@ -13,7 +13,17 @@ import { Waktu, tulisSisa, useWaktu } from './waktu';
 import { depan, kata, sapaanGuru } from './bersama';
 
 const nama = g => g.anggota.map(depan).join(' dan ');
-export function PantauLab({ store, navigate, materiId }) {
+export const PantauLab = p => (p.materiId ? <SatuLab {...p} /> : <DaftarLab {...p} />);
+
+// Semua lab yang terpasang. Yang sedang dibuka di kelas ada di atas.
+function DaftarLab({ store, navigate }) {
+  const { dorong } = useLayar(), now = store.waktuServer(), L = store.getMateriList().filter(m => m.tipe === 'lab' && cariLab(m.labId)).map(m => ({ m, lab: cariLab(m.labId), sesi: sesiTerbuka(m, now), S: store.getAllSiswa(m.jenjang), H: store.getLabHasil(m.labId) })).sort((a, b) => b.sesi - a.sesi || (b.m.createdAt || 0) - (a.m.createdAt || 0)), buka = L.filter(x => x.sesi).length;
+  return <div className="a-gulir"><div className="a-kolom a-luas">{dorong ? <KepalaPulang judul="Pantau lab" /> : <header className="a-kepala"><div><h1>Pantau lab</h1></div></header>}<div className="a-judul-besar a-rapat"><h1>{buka ? `${kata(buka)} lab sedang dibuka` : L.length ? `${kata(L.length)} lab terpasang` : 'Belum ada lab'}</h1><p>{L.length ? 'Pilih labnya untuk melihat kemajuan tiap kelompok.' : 'Pasang lab 3D dari layar Materi. Bab dan judulnya terisi sendiri.'}</p></div>
+    {L.map(({ m, lab, sesi, S, H }) => { const n = S.filter(s => H[s.id]).length, t = S.filter(s => H[s.id]?.tuntas).length; return <Baris key={m.id} sela={88} tumbuh kiri={<img className="a-gbr-lab" src={aset(LAB_GAMBAR[lab.id] || 'lab-troli')} alt="" />} judul={m.judul} ket={`${lab.topik}, kelas ${m.jenjang}. ${n ? `${n} dari ${S.length} siswa sudah masuk${t ? `, ${t} selesai` : ''}` : 'Belum ada yang masuk'}`} kanan={sesi ? <Cap w="amber">Dibuka</Cap> : undefined} onClick={() => navigate('pantau', { materiId: m.id })} />; })}
+    <div className="a-isi-kaki"><Tmb gaya={L.length ? 'lembut lebar' : 'utama lebar'} i="plus" onClick={() => navigate('materi-manager')}>Pasang lab lain</Tmb></div></div></div>;
+}
+
+function SatuLab({ store, navigate, materiId }) {
   const R = useRangka(), lebar = useLebar(), m = store.getMateriList().find(x => x.id === materiId), lab = m && cariLab(m.labId); useKini(15000); const now = store.waktuServer();
   const [buka, setBuka] = useState(null), [menu, setMenu] = useState(false), [coba, setCoba] = useState(false), [kosong, setKosong] = useState(false), [layar, setLayar] = useState(false), lalu = useRef(new Set());
   const siswa = lab ? store.getAllSiswa(m.jenjang) : [], hasil = lab ? store.getLabHasil(lab.id) : {}, K = lab ? kelompokLab(hasil, siswa, now, lab).map(g => ({ ...g, minta: angkatTangan(g.r, now) })).sort((a, b) => b.minta - a.minta) : [], minta = K.filter(g => g.minta), macet = K.filter(g => !g.minta && g.bantu), belum = siswa.filter(s => !hasil[s.id]), tuntas = K.filter(g => g.r.tuntas).length, sesi = m && sesiTerbuka(m, now);

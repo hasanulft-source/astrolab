@@ -144,6 +144,7 @@ export async function compressImage(file, maxWidth = 800, quality = 0.7) {
 
 export const SKIP_PREFIXES = new Set([
   "muhammad","muhamad","ahmad","ahmed","abdul","abdu","abd",
+  "muh","moh","mohd","mhd","muhd","mohammad","mochammad","achmad","cut","teuku","teungku","tengku","said","sayed","syarifah",
   "nur","noor","siti","sitti","st","hj","h","dra","dr","ir",
   "m","a","r","s","n","d","f","z","e","y","k","l","t","w","b","c","g","j","o","p","q","u","v","x"
 ]);

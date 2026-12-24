@@ -7,7 +7,7 @@ import { parseTabel } from "../components/ui";
 
 // Centralized ExcelJS loader — used for ALL Excel read/write operations.
 // SheetJS removed from public CDNs (403), ExcelJS 4.4.0 on cdnjs is the replacement.
-async function loadExcelJS() {
+export async function loadExcelJS() {
   if (window.ExcelJS) return window.ExcelJS;
   await new Promise((res, rej) => {
     const s = document.createElement("script");

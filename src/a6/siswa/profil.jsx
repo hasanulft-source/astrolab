@@ -45,7 +45,7 @@ export function RakLencana({ punya, semua = true, batas = 99, onPilih }) {
 
 // ─── Foto ───
 const WARNA = ['#0f7c8b', '#1c5f98', '#b86a00', '#2f7d5b', '#c04a32', '#8a4d6e', '#4a6572', '#07343d'];
-function LembarFoto({ user, store, foto, onTutup }) {
+export function LembarFoto({ user, store, foto, onTutup }) {
   const R = useRangka(), [sibuk, setSibuk] = useState(false), id = user.uid || user.id;
   const simpan = async (isi, tutup) => { setSibuk(true); try { await withTimeout(store.savePhoto(id, isi)); R.kabari(isi ? 'Foto diganti' : 'Foto dihapus', { ikon: 'foto' }); tutup(); } catch (e) { R.kabari('Foto belum tersimpan', { sub: e?.message || 'Coba lagi sebentar', ikon: 'seru', w: 'karang' }); } finally { setSibuk(false); } };
   const berkas = (e, tutup) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 8 * 1048576) return R.kabari('Fotonya terlalu besar', { sub: 'Paling besar 8 MB', ikon: 'seru', w: 'karang' }); const r = new FileReader(); r.onload = () => simpan(r.result, tutup); r.readAsDataURL(f); };

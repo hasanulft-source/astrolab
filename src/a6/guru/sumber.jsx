@@ -41,21 +41,21 @@ export async function bacaExcel(f) {
 }
 
 // ─── Tambah soal ───
-export function LembarTambah({ mapel, bab, nArsip, onTulis, onDraf, onArsip, onMasuk, onTutup }) {
+export function LembarTambah({ mapel, bab, nArsip, hanya, onTulis, onDraf, onArsip, onMasuk, onTutup }) {
   const [sibuk, setSibuk] = useState(false), R = useRangka(), inf = mapel === 'Informatika';
   const excel = async (e, tutup) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setSibuk(true); try { const { soal, catatan } = await bacaExcel(f); await tutup(); onMasuk(soal); R.kabari(`${soal.length} soal masuk`, { sub: catatan || f.name, ikon: 'excel', w: 'hijau' }); } catch (x) { R.kabari('Berkasnya belum terbaca', { sub: x?.message, ikon: 'seru', w: 'karang', lama: 6000 }); } finally { setSibuk(false); } };
   const kisi = (B_, tutup) => <div className="a-kisi-bentuk">{B_.map(b => <button type="button" key={b.id} onClick={() => tutup().then(() => onTulis(soalBaru(b.id)))}><Ik n={b.i} u={25} /><b>{NAMA_TIPE[b.id]}</b><small>{b.ket}</small></button>)}</div>;
   return <Lembar penuh besar judul="Tambah soal" onTutup={onTutup}>{({ tutup }) => <><Baris kiri={<Ubin n="ajaib" w="ungu" />} judul="Susun draf" ket={bab ? `Dari bahan ${bab}. Kamu yang memilih mana yang dipakai.` : 'Dari bahan bab. Kamu yang memilih mana yang dipakai.'} kanan={<Ik n="kanan" u={20} />} onClick={() => tutup().then(onDraf)} />
     <Baris kiri={<Ubin n="arsip" w="petrol" />} judul="Ambil dari arsip" ket={nArsip ? `${nArsip} tugas lama tersimpan` : 'Arsipnya masih kosong'} kanan={<Ik n="kanan" u={20} />} disabled={!nArsip} onClick={() => tutup().then(onArsip)} />
-    <label className="a-baris a-baris-berkas"><Ubin n="excel" w="hijau" /><span><b>{sibuk ? 'Membaca berkas' : 'Dari Excel'}</b><small>Soal biasa atau tabel latihan</small></span><Ik n="kanan" u={20} /><input type="file" accept=".xlsx" hidden disabled={sibuk} onChange={e => excel(e, tutup)} /></label><div className="a-dalam-baris"><Tmb gaya="polos kecil" i="unduh" onClick={() => downloadTemplateSoal()}>Contoh berkas Excel</Tmb></div>
-    <Bagian judul="Tulis sendiri" />{kisi(BENTUK_SOAL.filter(b => !b.inf || inf), tutup)}{!inf && <><Bagian judul="Untuk Informatika" />{kisi(BENTUK_SOAL.filter(b => b.inf), tutup)}</>}</>}</Lembar>;
+    <label className="a-baris a-baris-berkas"><Ubin n="excel" w="hijau" /><span><b>{sibuk ? 'Membaca berkas' : 'Dari Excel'}</b><small>{hanya ? 'Berkas soal Astrolab' : 'Soal biasa atau tabel latihan'}</small></span><Ik n="kanan" u={20} /><input type="file" accept=".xlsx" hidden disabled={sibuk} onChange={e => excel(e, tutup)} /></label><div className="a-dalam-baris"><Tmb gaya="polos kecil" i="unduh" onClick={() => downloadTemplateSoal()}>Contoh berkas Excel</Tmb></div>
+    <Bagian judul="Tulis sendiri" />{kisi(BENTUK_SOAL.filter(b => (hanya ? hanya.includes(b.id) : !b.inf || inf)), tutup)}{!inf && !hanya && <><Bagian judul="Untuk Informatika" />{kisi(BENTUK_SOAL.filter(b => b.inf), tutup)}</>}</>}</Lembar>;
 }
 
 // ─── Draf dari bahan bab ───
-export function LembarDraf({ mapel, jenjang, bab, onPakai, onTutup }) {
+export function LembarDraf({ mapel, jenjang, bab, hanya, onPakai, onTutup }) {
   const [topik, setTopik] = useState(() => bahanDraf(mapel, jenjang, bab).topik), [T, setT] = useState(() => new Set(['C3', 'C4'])), [N, setN] = useState(() => new Set(['Hitung', 'Gambar', 'Bandingkan'])), [banyak, setBanyak] = useState(6), [H, setH] = useState(null), [ambil, setAmbil] = useState(() => new Set()), el = useRef(null), lihat = useRef(new Set());
   const pilihan = (TOPIK[`${mapel}|${jenjang}`] || []).map(t => t[0]), balik = (S, set) => (x, e) => { const n = new Set(S); n.has(x) ? n.delete(x) : n.add(x); set(n); getar(7); B(e.currentTarget).set({ s: n.has(x) ? .9 : 1.06 }).ke({ s: 1 }, 'riang'); }, tk = balik(T, setT), nm = balik(N, setN);
-  const susun = n => susunDraf({ mapel, jenjang, bab, topik, tingkat: [...T], numerasi: [...N], n }).map(x => ({ ...x, k: uid() }));
+  const susun = n => susunDraf({ mapel, jenjang, bab, topik, tingkat: [...T], numerasi: [...N], bentuk: hanya, n }).map(x => ({ ...x, k: uid() }));
   const mulai = () => { const D = susun(banyak); setH(D); setAmbil(new Set()); lihat.current = new Set(D.map(d => d.soal.pertanyaan)); getar([8, 40, 8]); requestAnimationFrame(() => { if (!el.current) return; muncul([...el.current.children], { dari: { y: 34, o: 0 }, selang: 55 }); el.current.closest('.a-gulir-lembar')?.scrollTo({ top: el.current.offsetTop - 70, behavior: 'smooth' }); }); };
   const ganti = (i, e) => { const li = e.currentTarget.closest('.a-draf'), C = susun(16), baru = C.find(x => x.tingkat === H[i].tingkat && x.numerasi === H[i].numerasi && !lihat.current.has(x.soal.pertanyaan)) || C.find(x => !lihat.current.has(x.soal.pertanyaan)) || C[0]; if (!baru) return; lihat.current.add(baru.soal.pertanyaan); getar(9); setH(H.map((x, k) => (k === i ? { ...baru, k: x.k } : x))); B(li).set({ r: -1.5, s: .97 }).ke({ r: 0, s: 1 }, 'riang'); };
   const chip = (isi, aktif, f) => <div className="a-pilih-chip">{isi.map(([id, l]) => <button type="button" key={id} aria-pressed={aktif(id)} onClick={e => f(id, e)}>{l}</button>)}</div>;

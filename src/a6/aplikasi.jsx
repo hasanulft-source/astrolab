@@ -11,6 +11,15 @@ import { DaftarSiswa, LencanaGuru, SatuSiswa } from './guru/siswa';
 import { BuatTugas } from './guru/buat';
 import { AnalisisTugas, TugasGuru } from './guru/tugas';
 import { NilaiAkhir } from './guru/nilai';
+import { AbsensiGuru } from './guru/jadwal';
+import { MateriGuru } from './guru/rak';
+import { LaporanGuru } from './guru/lapor';
+import { ArsipTugas } from './guru/arsip';
+import { AkunSiswa } from './guru/akun';
+import { BuatUjian, RuangUjian, UjianGuru } from './guru/ujian';
+import { MisiGuru } from './guru/misi';
+import { PapanGuru } from './guru/papan';
+import { ProfilGuru } from './guru/profil';
 import { Beranda } from './siswa/beranda';
 import { DaftarTugas, DetailTugas } from './siswa/tugas';
 import { Kuis } from './siswa/kuis';
@@ -41,7 +50,7 @@ const TAB_SISWA = [{ id: 'home', gerak: 'beranda', l: 'Beranda', i: 'beranda' },
 const TAB_GURU = [{ id: 'home-guru', gerak: 'beranda', l: 'Hari ini', i: 'beranda' }, { id: 'nilai-esai', gerak: 'tugas', l: 'Koreksi', i: 'tugas' }, { id: 'kelas', gerak: 'siswa', l: 'Siswa', i: 'orang' }, { id: 'chat', gerak: 'pesan', l: 'Pesan', i: 'pesan' }, { id: 'lainnya', gerak: 'lainnya', l: 'Lainnya', i: 'kisi' }];
 const MENU_GURU = [
   { isi: [{ id: 'home-guru', l: 'Hari ini', i: 'beranda' }, { id: 'nilai-esai', l: 'Koreksi', i: 'tugas' }, { id: 'kelas', l: 'Siswa', i: 'orang' }, { id: 'chat', l: 'Pesan', i: 'pesan' }] },
-  { judul: 'Mengajar', isi: [{ id: 'absensi-guru', l: 'Absensi dan jadwal', i: 'kalender' }, { id: 'tugas-guru', l: 'Tugas', i: 'pena' }, { id: 'materi-manager', l: 'Materi', i: 'buku' }, { id: 'mission-guru', l: 'Misi', i: 'bendera' }, { id: 'ujian-guru', l: 'Mode ujian', i: 'sidik' }] },
+  { judul: 'Mengajar', isi: [{ id: 'absensi-guru', l: 'Absensi dan jadwal', i: 'kalender' }, { id: 'tugas-guru', l: 'Tugas', i: 'pena' }, { id: 'materi-manager', l: 'Materi', i: 'buku' }, { id: 'pantau', l: 'Pantau lab', i: 'lab' }, { id: 'mission-guru', l: 'Misi', i: 'bendera' }, { id: 'ujian-guru', l: 'Mode ujian', i: 'sidik' }] },
   { judul: 'Nilai', isi: [{ id: 'nilai-akhir', l: 'Nilai akhir', i: 'grafik' }, { id: 'leaderboard', l: 'Peringkat', i: 'ranking' }, { id: 'arsip-tugas', l: 'Arsip tugas', i: 'arsip' }] },
   { judul: 'Kelas', isi: [{ id: 'manajemen-siswa', l: 'Akun siswa', i: 'tambahorang' }, { id: 'badge-manager', l: 'Lencana', i: 'medali' }, { id: 'laporan-guru', l: 'Laporan siswa', i: 'bendera' }] }
 ];
@@ -49,7 +58,7 @@ const SET = { siswa: new Set(TAB_SISWA.map(t => t.id)), guru: new Set(TAB_GURU.m
 // Rute tab = lapisan dasar. Dengan parameter (mis. koreksi satu tugas) ia dibuka sebagai layar di atasnya.
 export const adalahTab = guru => (r, p) => !Object.keys(p || {}).length && (guru ? (lebarKini() ? SET.meja.has(r) : SET.guru.has(r)) : SET.siswa.has(r));
 // Layar dorong menyalakan tab asalnya di menu
-const INDUK = { materi: 'latihan-mandiri', latihan: 'latihan-mandiri', kartu: 'latihan-mandiri', bot: 'latihan-mandiri', lab: 'latihan-mandiri', 'tugas-detail': 'tugas', 'review-tugas': 'tugas', kerjakan: 'tugas', hasil: 'tugas', rapor: 'profil', persiapan: 'latihan-mandiri', mission: 'home', ujian: 'home', obrolan: 'chat', 'buat-tugas': 'tugas-guru', 'edit-tugas': 'tugas-guru', 'analisis-tugas': 'tugas-guru', 'profil-guru': 'lainnya', sesi: 'home-guru', pantau: 'home-guru', 'satu-siswa': 'kelas', 'jawaban-siswa': 'kelas' };
+const INDUK = { materi: 'latihan-mandiri', latihan: 'latihan-mandiri', kartu: 'latihan-mandiri', bot: 'latihan-mandiri', lab: 'latihan-mandiri', 'tugas-detail': 'tugas', 'review-tugas': 'tugas', kerjakan: 'tugas', hasil: 'tugas', rapor: 'profil', persiapan: 'latihan-mandiri', mission: 'home', ujian: 'home', obrolan: 'chat', 'buat-tugas': 'tugas-guru', 'edit-tugas': 'tugas-guru', 'analisis-tugas': 'tugas-guru', 'profil-guru': 'lainnya', sesi: 'home-guru', jadwal: 'absensi-guru', 'satu-siswa': 'kelas', 'jawaban-siswa': 'kelas', 'buat-ujian': 'ujian-guru', 'ruang-ujian': 'ujian-guru' };
 
 // Kabar dari kait notifikasi lama ditampilkan sebagai butir di atas
 function Kabar({ notifs, dismiss, navigate, guru, atas }) {
@@ -120,14 +129,14 @@ function layarSiswa(r, p, { user, store, navigate, keluar, push }) {
   }
 }
 
-function layarGuru(r, p, { user, store, navigate, K, keluar, push }) {
+function layarGuru(r, p, { user, store, navigate, keluar, push }) {
   const u = { user, store, navigate };
   switch (r) {
-    case 'absensi-guru': return <Lama judul="Absensi dan jadwal"><L.AbsensiGuru key={JSON.stringify(p)} store={store} params={p} /></Lama>;
+    case 'absensi-guru': case 'jadwal': return <AbsensiGuru key={r + JSON.stringify(p)} store={store} navigate={navigate} tab={r === 'jadwal' ? 'jadwal' : p.tab} />;
     case 'tugas-guru': return <TugasGuru {...u} />;
     case 'buat-tugas': return <BuatTugas {...u} {...p} />;
     case 'edit-tugas': return <BuatTugas {...u} key={p.tugasId} editId={p.tugasId} />;
-    case 'leaderboard': return <Lama judul="Peringkat"><L.RankingScreen user={user} store={store} /></Lama>;
+    case 'leaderboard': return <PapanGuru store={store} navigate={navigate} />;
     case 'chat': return p.openChat ? <Obrolan user={user} store={store} navigate={navigate} id={p.openChat} /> : <DaftarPesan user={user} store={store} navigate={navigate} />;
     case 'obrolan': return <Obrolan user={user} store={store} navigate={navigate} id={p.id} />;
     case 'materi': return <Materi user={user} store={store} navigate={navigate} materiId={p.materiId} />;
@@ -138,14 +147,16 @@ function layarGuru(r, p, { user, store, navigate, K, keluar, push }) {
     case 'analisis-tugas': return <AnalisisTugas {...u} tugasId={p.tugasId} />;
     case 'badge-manager': return <LencanaGuru store={store} />;
     case 'nilai-esai': return <Koreksi {...u} tugasId={p.tugasId} />;
-    case 'arsip-tugas': case 'bank-soal': return <Lama judul="Arsip tugas"><L.ArsipTugas store={store} navigate={navigate} /></Lama>;
-    case 'manajemen-siswa': return <Lama judul="Akun siswa"><L.ManajemenSiswaV2 store={store} TambahSiswaModal={K.TambahSiswaModal} ImportSiswaModal={K.ImportSiswaModal} AuditPoinGanda={K.AuditPoinGanda} withTimeout={K.withTimeout} cetakKartu={K.cetakKartu} /></Lama>;
-    case 'laporan-guru': return <Lama judul="Laporan siswa"><L.LaporanGuruV2 store={store} LaporanDetailModal={K.LaporanDetailModal} /></Lama>;
+    case 'arsip-tugas': case 'bank-soal': return <ArsipTugas store={store} navigate={navigate} />;
+    case 'manajemen-siswa': return <AkunSiswa store={store} navigate={navigate} />;
+    case 'laporan-guru': return <LaporanGuru {...u} />;
     case 'nilai-akhir': return <NilaiAkhir key={JSON.stringify(p)} store={store} {...p} />;
-    case 'profil-guru': return <Lama judul="Profil"><L.ProfilGuruV2 user={user} store={store} navigate={navigate} ResetModal={K.HapusJawabanModal} /></Lama>;
-    case 'materi-manager': return <Lama judul="Materi"><L.MateriGuruV2 store={store} /></Lama>;
-    case 'mission-guru': return <Lama judul="Misi"><L.MisiGuruV2 store={store} /></Lama>;
-    case 'ujian-guru': return <Lama judul="Mode ujian"><L.UjianGuru store={store} /></Lama>;
+    case 'profil-guru': return <ProfilGuru {...u} keluar={keluar} push={push} />;
+    case 'materi-manager': return <MateriGuru store={store} navigate={navigate} {...p} />;
+    case 'mission-guru': return <MisiGuru {...u} />;
+    case 'ujian-guru': return <UjianGuru store={store} navigate={navigate} />;
+    case 'buat-ujian': return <BuatUjian store={store} navigate={navigate} {...p} />;
+    case 'ruang-ujian': return <RuangUjian {...u} id={p.id} />;
     case 'sesi': return <Sesi {...u} {...p} />;
     case 'pantau': return <PantauLab {...u} materiId={p.materiId} />;
     case 'lainnya': return <Lainnya store={store} navigate={navigate} />;

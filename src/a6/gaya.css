@@ -681,7 +681,7 @@ select.a-isian{padding-right:44px;background:var(--dasar) url("data:image/svg+xm
 .a-lebaran .a-gulir{padding-bottom:48px;scrollbar-width:thin;scrollbar-color:var(--alur) transparent}
 .a-lebaran .a-gulir::-webkit-scrollbar{display:block;width:10px}
 .a-lebaran .a-gulir::-webkit-scrollbar-thumb{background:var(--alur);border-radius:5px;border:2px solid var(--latar)}
-.a-lebaran .a-dorong .a-gulir.a-ada-kaki{padding-bottom:120px}
+.a-lebaran .a-gulir.a-ada-kaki,.a-lebaran .a-dorong .a-gulir.a-ada-kaki{padding-bottom:120px}
 .a-lebaran .a-kolom{max-width:720px;margin-inline:auto}
 .a-lebaran .a-kolom.a-luas{max-width:1180px}
 .a-lebaran .a-kolom.a-penuh-lebar{max-width:none}
