@@ -1,6 +1,7 @@
 // Astrolab — Lab 3D (Des 2026). Lab dibuka penuh layar dalam iframe, kemajuannya masuk ke labHasil (utils/lab-store.js).
 //   LabViewer : dipakai siswa (tersimpan) dan guru (pratinjau, tidak tersimpan)
 //   KartuLab  : kartu di Beranda siswa, satu untuk tiap lab yang sesinya sedang dibuka guru
+//   BarisLab  : lab di kartu bab menu Mandiri siswa
 //   LabPantau : layar guru, kemajuan tiap komputer secara langsung + bahan diskusi
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -86,6 +87,25 @@ export function KartuLab({ user, store }) {
     })}
     {dibuka && <LabViewer materi={dibuka} store={store} user={user} onBack={() => setBuka(null)} />}
   </>;
+}
+
+// Lab di kartu bab menu Mandiri siswa
+export function BarisLab({ labs, store, onBuka }) {
+  return (
+    <div className="lb-bab">
+      {labs.map(m => {
+        const lab = cariLab(m.labId), r = store.getLabSaya(m.labId);
+        const ket = store.isMateriDone(m.id) ? "Selesai" : r?.data ? `${r.data} dari ${lab?.data || r.data} data sudah terisi` : lab?.topik || "Lab 3D";
+        return (
+          <button key={m.id} type="button" onClick={() => onBuka(m)}>
+            <span className="lb-bab-ic" aria-hidden="true"><I n="flask" s={18} /></span>
+            <span><b>{m.judul}</b><small>{ket}</small></span>
+            <I n="chevR" s={16} />
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 // Pilihan lab di modal "Tambah materi"

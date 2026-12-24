@@ -7,8 +7,8 @@ import { shuffle } from '../utils/helpers';
 import { ConfettiRain } from '../components/visual';
 import { TabelSoal } from "../components/ui";
 import { Angkasa } from "./siswa";
-import { LabViewer, LabPantau, PilihLab } from "./lab";
-import { DAFTAR_LAB, cariLab, sesiTerbuka, nomorDariBab } from "../utils/lab-store";
+import { LabViewer, LabPantau, PilihLab, BarisLab } from "./lab";
+import { DAFTAR_LAB, cariLab, sesiTerbuka, babCocok } from "../utils/lab-store";
 
 // Key STABIL untuk progress latihan: hash teks pertanyaan.
 // Soal dari tugas lama sering TIDAK punya `id` (codebase pakai origIdx sebagai fallback),
@@ -787,7 +787,8 @@ export function LatihanMandiri({ user, store, navigate, PersiapanSlot = null }) 
       {daftarBab.length === 0 && <section className="ui-card center"><div className="ui-empty"><I n="book" s={28} /><div className="ui-title">Belum ada materi {aktif}</div><p className="ui-text">Materi dan latihan dari guru akan muncul di sini.</p></div></section>}
 
       {daftarBab.map((bab, i) => {
-        const items = (materiBab[bab] || []).slice().sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
+        const semuaItem = (materiBab[bab] || []).slice().sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
+        const labs = semuaItem.filter(m => m.tipe === "lab"), items = semuaItem.filter(m => m.tipe !== "lab"); // lab langsung terlihat di kartunya, tidak di balik tombol Materi
         const pool = dedupSoal(latihanBab[bab] || []);
         const seenSet = store.getLatihanSeen(aktif, bab);
         const total = pool.length;
@@ -802,9 +803,10 @@ export function LatihanMandiri({ user, store, navigate, PersiapanSlot = null }) 
             <div className="md2-bab-top">
               <span className="md2-no">{nomorBab(bab, i)}</span>
               <div className="md2-bab-t"><span className="md2-ey">BAB {nomorBab(bab, i)}</span><strong>{namaBab(bab)}</strong></div>
-              {nilai != null ? <span className={`md2-chip${nilai < 70 ? " low" : ""}`}>{nilai}</span> : <span className="md2-chip abu">{total ? "baru" : "materi"}</span>}
+              {nilai != null ? <span className={`md2-chip${nilai < 70 ? " low" : ""}`}>{nilai}</span> : <span className="md2-chip abu">{total ? "baru" : items.length ? "materi" : "lab"}</span>}
             </div>
             {total > 0 && <div className="md2-prog"><div className="md2-bar"><i style={{ width: `${pct}%` }} /></div><span>{seen}/{total} soal dilatih</span></div>}
+            {labs.length > 0 && <BarisLab labs={labs} store={store} onBuka={setViewMateri} />}
             <div className="md2-aksi">
               <button type="button" className="md2-btn o" disabled={!items.length} aria-expanded={buka} onClick={() => setBukaMateri(buka ? null : bab)}><I n="fileText" s={15} /> Materi · {items.length}</button>
               {selesai
@@ -970,7 +972,7 @@ function TambahMateriModal({ store, jenjang, daftar, onClose, onDone }) {
   // Pilih lab: judul, mapel, kelas, dan bab langsung terisi. Bab yang sudah ada (di materi atau tugas) dipakai supaya tidak jadi bab ganda.
   const pilihLab = l => {
     const sama = x => x.jenjang === l.jenjang && x.mapel === l.mapel;
-    const bab = [...daftar.filter(sama).map(m => m.bab), ...store.getTugas().filter(sama).map(t => t.materi)].find(b => nomorDariBab(b) === l.nomorBab);
+    const bab = [...daftar.filter(sama).map(m => m.bab), ...store.getTugas().filter(sama).map(t => t.materi)].find(b => babCocok(b, l));
     setLabId(l.id); setForm({ judul: l.judul, mapel: l.mapel, jenjang: l.jenjang, bab: bab ? bab.trim() : l.bab });
   };
   async function simpan() {

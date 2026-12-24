@@ -196,6 +196,10 @@ export const sesiTerbuka = (m, now) => !!m.sesi && now - m.sesi < 12 * 3600000;
 // "Bab 4 — …", "BAB IV: …" → 4. Dipakai supaya lab masuk ke bab yang sudah ada walau penulisannya berbeda.
 const ROMAWI = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"];
 export const nomorDariBab = b => { const m = /bab\s*(\d+|[ivx]+)\b/i.exec(String(b || "")); return m ? Number(m[1]) || Math.max(0, ROMAWI.indexOf(m[1].toLowerCase())) : 0; };
+// Nomor bab saja tidak cukup: data lama punya "Bab 6 — Hakikat Ilmu Sains", sedangkan Bab 6 untuk lab adalah Ekologi.
+// Bab yang sudah ada baru dipakai kalau nomornya sama dan judulnya kosong ("BAB 06") atau memang serupa.
+const kataBab = b => String(b || "").toLowerCase().replace(/bab\s*(\d+|[ivx]+)\b/, "").match(/[a-z]{4,}/g) || [];
+export const babCocok = (b, l) => nomorDariBab(b) === l.nomorBab && (!kataBab(b).length || kataBab(b).some(k => kataBab(l.bab).includes(k)));
 
 const UMUM = { buka: "Baru masuk", selesai: "Rangkuman", bebas: "Main bebas" };
 export const labelLangkah = (r, lab) => { const l = lab.langkah[r.fase] || UMUM[r.fase] || "Berjalan"; return typeof l === "function" ? l(r) : l; };
