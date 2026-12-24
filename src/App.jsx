@@ -27,6 +27,7 @@ import { DashboardGuruV2, AnalisisTugasV2, TugasGuruV2, LaporanGuruV2, Manajemen
 import { SandboxPlayer, SandboxEditor, validasiSandbox, nilaiSandbox, jumlahButir, sandboxSelesai } from './components/sandbox';
 import { useUjianStore } from './utils/ujian-store';
 import { useAbsensiStore } from './utils/absensi-store';
+import { useLabStore } from './utils/lab-store';
 import { AbsensiGuru, JadwalHariIni } from './pages/absensi';
 import { UjianGuru, UjianSiswa, BannerUjianSiswa } from './pages/ujian';
 import { PersiapanKartu, PersiapanSAS } from './pages/persiapan';
@@ -1883,6 +1884,12 @@ function useStore() {
     await set(newRef, { ...meta, tipe: "web", embedUrl, pageCount: 0, createdAt: Date.now() });
     return newRef.key;
   };
+  // Materi tipe LAB — lab 3D bawaan Astrolab (public/lab/{labId}.html). Hasil siswa di labHasil/{labId}, lihat utils/lab-store.js.
+  const addMateriLab = async (meta, labId) => {
+    const newRef = push(ref(db, "materiLatihan"));
+    await set(newRef, { ...meta, tipe: "lab", labId, pageCount: 0, createdAt: Date.now() });
+    return newRef.key;
+  };
   const deleteMateri = async (id) => {
     await remove(ref(db, `materiLatihan/${id}`));
     await remove(ref(db, `materiPages/${id}`));
@@ -2029,6 +2036,11 @@ function useStore() {
     await update(ref(db, `missionMode/${jenjang}`), { ...patch, sessionId, updatedAt: Date.now() });
   };
 
+  // ─── LAB 3D (utils/lab-store.js) ───
+  const labStore = useLabStore({ db, ref, get, onValue, update, serverTimestamp }, currentUser);
+  // Materi lab dianggap selesai dari hasil labnya, jadi teman sekomputer ikut tercatat walau tidak login
+  const labTuntasUntuk = (siswaId, materiId) => { const m = materiList.find(x => x.id === materiId); return m?.tipe === "lab" && labStore.isLabTuntas(siswaId, m.labId); };
+
   // Penanda materi selesai ditonton (misi nonton) — milik currentUser (siswa).
   const [missionMateriDone, setMissionMateriDone] = useState({});
   useEffect(() => {
@@ -2037,7 +2049,7 @@ function useStore() {
     const unsub = onValue(dRef, snap => setMissionMateriDone(snap.val() || {}), () => setMissionMateriDone({}));
     return () => unsub();
   }, [currentUser?.id]);
-  const isMateriDone = (materiId) => !!missionMateriDone[materiId];
+  const isMateriDone = (materiId) => !!missionMateriDone[materiId] || labTuntasUntuk(currentUser?.id, materiId);
   const markMateriDone = async (materiId) => {
     if (!currentUser?.id || !materiId) return;
     await set(ref(db, `missionMateriDone/${currentUser.id}/${materiId}`), true);
@@ -2050,7 +2062,7 @@ function useStore() {
     const unsub = onValue(dRef, snap => setMissionMateriDoneAll(snap.val() || {}), () => setMissionMateriDoneAll({}));
     return () => unsub();
   }, [currentUser?.role]);
-  const isMateriDoneFor = (siswaId, materiId) => !!(missionMateriDoneAll[siswaId] && missionMateriDoneAll[siswaId][materiId]);
+  const isMateriDoneFor = (siswaId, materiId) => !!(missionMateriDoneAll[siswaId] && missionMateriDoneAll[siswaId][materiId]) || labTuntasUntuk(siswaId, materiId);
 
   // ─── REKAP SEMESTER ───
   // rekap/{siswaId}/{kunciPeriode} = snapshot beku (dibuat guru saat Terbitkan, lihat utils/rekap-hitung.js).
@@ -2151,7 +2163,7 @@ function useStore() {
   // ─── ABSENSI & JADWAL MENGAJAR (utils/absensi-store.js, pindahan AstroLog) ───
   const absensiStore = useAbsensiStore({ db, ref, onValue, update }, currentUser, { getActivePeriode });
 
-  return { ...ujianStore, ...absensiStore, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPeriodeSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
+  return { ...ujianStore, ...absensiStore, ...labStore, addMateriLab, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPeriodeSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
 }
 
 // ─── LOGIN ───

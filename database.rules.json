@@ -230,6 +230,17 @@
       ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
       ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
     },
+    "labHasil": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$labId": {
+        "$siswaId": {
+          ".read": "auth != null && root.child('users').child(auth.uid).child('id').val() === $siswaId",
+          ".write": "auth != null && (root.child('users').child(auth.uid).child('id').val() === $siswaId || (!data.exists() && newData.child('oleh').val() === root.child('users').child(auth.uid).child('id').val()) || (data.child('oleh').val() === root.child('users').child(auth.uid).child('id').val() && (!newData.exists() || newData.child('oleh').val() === root.child('users').child(auth.uid).child('id').val())))",
+          "keadaan": { ".validate": "newData.isString() && newData.val().length < 8000" }
+        }
+      }
+    },
     "jadwalMengajar": {
       ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
       ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"

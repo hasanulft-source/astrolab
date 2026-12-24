@@ -12,6 +12,7 @@ import { KKTP, Page, TopBar, PageHeader, Card, Tabs, StatusChip, ActionCallout, 
 import { Medal, LevelStrip, StreakValue, Orbit } from "../components/seru";
 import { SandboxReview } from "../components/sandbox";
 import { KartuPasang } from "../components/pasang";
+import { KartuLab } from "./lab";
 import "../styles/siswa.css";
 
 // ─── Aturan bersama (murni) ───
@@ -201,6 +202,7 @@ export function BerandaSiswa({ user, store, navigate, MissionModal }) {
       <Page size="wide">
         <div className="sw-home">
           <div className="sw-b">
+            <KartuLab user={user} store={store} />
             {perlu.length > 0 ? (
               <section className="sw-kartu sw-tugas" aria-labelledby="sw-tugas-j">
                 <div className="sw-kartu-head"><h2 id="sw-tugas-j">Tugas</h2><button type="button" className="ui-link" onClick={() => navigate("tugas")}>Semua <I n="chevR" s={12} /></button></div>

@@ -1,0 +1,292 @@
+// Astrolab — Lab 3D: daftar lab bawaan, hitungan untuk layar Pantau, dan bagian store (dipanggil dari useStore di App.jsx).
+// Firebase dikirim lewat parameter `fb` supaya file ini tidak meng-import App.jsx (hindari import melingkar).
+//
+// Lab = satu berkas HTML mandiri di public/lab/{id}.html, dibuka dalam iframe (pages/lab.jsx) dan mengirim kemajuan lewat postMessage.
+//
+// Node Firebase (rules lihat database.rules.json):
+//   materiLatihan/{id}                { tipe:"lab", labId, judul, mapel, jenjang, bab, sesi? }  sesi = waktu guru membuka sesi
+//   labHasil/{labId}/{siswaId}        { oleh, pasangan, fase, baris, data, coba, dugaan:{d1,d2}, salah:{jenis:n}, kotak,
+//                                       mulai, t, tuntas, keadaan }
+//     `kotak` = hasil tantangan akhir. Troli: {x,M,F} (ukuran, massa asli, gaya). Labi-labi: {tingkat,skor}.
+//               Lab Bab 6 dan 7: angka utama siswa, ditambah `skor` (atau `sehat` & `biaya`) setelah tantangannya selesai.
+//     Ditulis akun yang login (`oleh`) untuk dirinya DAN teman sekomputernya. Guru membaca semua, siswa hanya miliknya.
+//     `keadaan` = seluruh keadaan lab (JSON), supaya bisa dilanjutkan di perangkat lain.
+import { useState, useEffect } from "react";
+import { withTimeout } from "./helpers";
+
+// Menambah lab baru: taruh berkasnya di public/lab/, lalu tambah satu entri di sini. Layar siswa dan Pantau ikut dengan sendirinya.
+//   url         : satu berkas boleh memuat dua bagian (?bagian=1 dan ?bagian=2), masing-masing punya id dan catatan sendiri
+//   data & sela : jumlah data yang dihitung siswa, dan jeda gambar kemajuan setelah data ke-berapa
+//   langkah     : nama tahap di layar Pantau, teks atau fungsi (r) => teks
+//   sabar       : menit tanpa kemajuan yang masih wajar di tahap yang dikerjakan di kertas (bawaan 5)
+//   dugaan      : kunci d1 dan d2, `benar` = indeks pilihan yang terbukti dari data
+//   tantangan   : cara mengurutkan dan menulis hasil tantangan akhir (`kotak`). `ada` = tantangannya sudah dikerjakan (bawaan: selalu)
+const kg = x => `${String(Math.round(x * 100) / 100).replace(".", ",")} kg`;
+const TINGKAT = { a: "Mudah", b: "Sedang", c: "Sulit" };
+const satuDesimal = x => String(Math.round(x * 10) / 10).replace(".", ",");
+const HITUNG = { tukar: "Nilai awal dan akhir tertukar", baca: "Salah mengambil angka dari tabel", pembagi: "Dibagi nilai akhir, seharusnya nilai awal", tanda: "Tanda plus dan minus tertukar", hitung: "Hitungannya belum tepat" };
+const LAB_BAB_6_7 = [
+  {
+    id: "rumput", judul: "Lab Sawah bagian 1", topik: "Kompetisi dua rumput", lkpd: "LKPD 6.3 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 6, bab: "Bab 6 — Ekologi dan Pelestarian Lingkungan",
+    url: "/lab/sawah.html?bagian=1", mb: 3, data: 10, sela: 8, temuan: "arti kompetisi", isi: "hasil hitung rumpun, dugaan, dan poin detektif",
+    langkah: {
+      dugaan1: "Menebak dulu", rancang: "Merancang tiga petak", hitung: r => `Menghitung rumpun, ${Math.min(4, (r.baris || 0) + 1)} dari 4`, grafik: "Menggambar grafik", persen: "Menghitung persen perubahan",
+      dugaan2: "Menebak lagi, P untung?", pembanding: r => `Menghitung petak ${r.baris ? "Q" : "P"} saja`, banding: "Membandingkan dengan petak pembanding", tantangan: r => `Detektif interaksi, kasus ${Math.min(5, (r.baris || 0) + 1)} dari 5`,
+    },
+    sabar: { hitung: 7, grafik: 12, pembanding: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "P dan Q ditanam di satu petak. Empat bulan kemudian…", opsi: ["P dan Q sama-sama bertambah", "Yang satu bertambah, yang lain berkurang", "Jumlahnya tetap"], benar: 1 },
+      { kunci: "d2", tanya: "P bertambah selama tumbuh bersama Q. Apakah P untung?", opsi: ["Ya, P untung", "Tidak, P juga rugi", "Belum bisa dijawab"], benar: 1 },
+    ],
+    salah: {
+      pembanding: "Lupa membuat petak pembanding", untung: "Mengira P untung karena jumlahnya bertambah", jenis: "Rumput P dan Q tertukar saat dihitung", lewat: "Ada rumpun yang terlewat",
+      bacagrafik: "Belum bisa membaca \"dua kali lipat\" di grafik", ...HITUNG, istilah: "Kompetisi tertukar dengan interaksi lain", jenis_interaksi: "Detektif: jenis interaksi tidak cocok dengan datanya",
+    },
+    tantangan: { judul: "Detektif interaksi, poin terbaik", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 15`, asli: () => "" },
+  },
+  {
+    id: "sawah", judul: "Lab Sawah bagian 2", topik: "Jaring makanan dan hilangnya ular", lkpd: "LKPD 6.4 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 6, bab: "Bab 6 — Ekologi dan Pelestarian Lingkungan",
+    url: "/lab/sawah.html?bagian=2", mb: 3, data: 14, sela: 8, temuan: "akibat ular hilang", isi: "jaring makanan, hasil ukur dua sawah, dugaan, dan rancangan",
+    langkah: {
+      jaring: r => `Membuat jaring makanan, foto ${Math.min(8, (r.data || 0) + 1)} dari 8`, peran: "Menentukan tingkat konsumen", duga: "Menebak akibat ular diburu",
+      ukur: r => `Mengukur Sawah ${(r.baris || 0) < 3 ? "A" : "B"}, data ${(r.baris || 0) % 3 + 1} dari 3`, persen: "Menghitung persen perubahan", banding: "Mencocokkan tebakan dan data",
+      dugaan2: "Menebak: tangkap semua tikus?", cara: "Menguji tiga cara", rancang: "Merancang pengendalian tikus",
+    },
+    sabar: { peran: 8, cara: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Ular diburu sampai tinggal 20%. Jumlah tikus akan…", opsi: ["Naik", "Turun", "Tetap"], benar: 0 },
+      { kunci: "d2", tanya: "Semua tikus ditangkap malam ini, ular tetap diburu. Setahun lagi…", opsi: ["Tikusnya habis selamanya", "Tikusnya banyak lagi", "Tikusnya tetap sedikit"], benar: 1 },
+    ],
+    salah: {
+      arah: "Panah terbalik, dari pemakan ke yang dimakan", pasangan: "Salah membaca foto kamera jebak", tingkat: "Salah menghitung tingkat konsumen", hitungekor: "Salah menghitung tikus atau elang", timbang: "Salah membaca jarum timbangan",
+      satuan: "Hasil timbangan tidak ditulis dalam kg", ...HITUNG, tukar: "Sawah A dan B tertukar", pembagi: "Dibagi nilai Sawah B, seharusnya Sawah A", sebab: "Katak naik belum dihubungkan dengan ular", kenapabanyak: "Tikus naik lagi belum dihubungkan dengan pemangsa",
+    },
+    tantangan: { judul: "Pengendalian tikus, panen terbanyak", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${satuDesimal(k.skor)} ton/ha`, asli: () => "Sawah A 16,8 ton/ha" },
+  },
+  {
+    id: "sungai", judul: "Lab Sungai", topik: "Kualitas air dan pencemaran", lkpd: "LKPD 6.7 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 6, bab: "Bab 6 — Ekologi dan Pelestarian Lingkungan",
+    url: "/lab/sungai.html", mb: 2, data: 16, sela: 12, temuan: "penyebab oksigen habis", isi: "data empat titik, dugaan, dan usulan solusi",
+    langkah: {
+      dugaan1: "Menebak dulu", ukur: r => `Titik ${Math.min(4, Math.floor((r.data || 0) / 3) + 1)}, ${["mengukur pH", "mengukur oksigen", "menghitung jenis ikan"][r.baris || 0] || "mengukur"}`, bod: "Mengukur BOD di Lab IPA", kriteria: "Memilih titik yang airnya baik",
+      persen: r => (r.baris ? "Membaca grafik oksigen dan BOD" : "Menghitung persen turunnya oksigen"), dugaan2: "Menebak yang menghabiskan oksigen", coba: "Percobaan tiga akuarium", solusi: "Memilih solusi",
+    },
+    sabar: {},
+    dugaan: [
+      { kunci: "d1", tanya: "Kenapa ikan di dekat pasar bisa mati?", opsi: ["Airnya keruh, jadi ikan tidak bisa melihat", "Oksigen di dalam air berkurang", "Sampahnya melukai badan ikan"], benar: 1 },
+      { kunci: "d2", tanya: "Di titik yang banyak sampah, yang memakai oksigennya…", opsi: ["Sampahnya", "Bakteri yang menguraikan sampah", "Cahaya matahari"], benar: 1 },
+    ],
+    salah: {
+      cocokwarna: "Warna pH belum cocok dengan kartu", tunggu: "Oksigen dicatat sebelum tulisan STABIL", lewat: "Ada jenis ikan yang terlewat", encer: "BOD pasar belum dikali 2", ...HITUNG,
+      syarat: "Titik yang tidak memenuhi syarat ikut dipilih", batas: "BOD ≤ 3 dikira harus kurang dari 3", selisih: "Salah membandingkan penurunan di grafik", pembanding: "Belum paham guna akuarium C", penyebab: "Mengira sampahnya langsung menghabiskan oksigen",
+    },
+    tantangan: { judul: "Sungai paling sehat, biaya paling hemat", ada: k => k.sehat != null, jarak: k => (k.biaya || 0) - 1000 * k.sehat, hasil: k => `${k.sehat} dari 4 titik`, asli: k => `Rp${k.biaya} juta` },
+  },
+  {
+    id: "waktu", judul: "Lab Bumi bagian 1", topik: "Rotasi dan zona waktu", lkpd: "LKPD 7.3 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 7, bab: "Bab 7 — Bumi dan Tata Surya",
+    url: "/lab/bumi.html?bagian=1", mb: 2, data: 11, sela: 2, temuan: "15° setiap jam", isi: "hasil ukur, tabel jam, dugaan, dan jam rapat",
+    langkah: {
+      dugaan1: "Menebak dulu", urut: "Mengurutkan kota yang pagi dulu", ukur: "Mengukur laju putaran Bumi", zona: r => `Mengisi tabel jam, baris ${Math.min(3, (r.baris || 0) + 1)} dari 3`, bujur: "Menghitung waktu dari bujur",
+      dugaan2: "Menebak: Jakarta atau Banda Aceh dulu?", wib: "Beda pagi di zona yang sama", rapat: "Tantangan rapat empat kota",
+    },
+    sabar: {},
+    dugaan: [
+      { kunci: "d1", tanya: "Pukul 09.00 WIB. Di London sekarang…", opsi: ["Pukul 09.00 juga", "Pukul 16.00 sore", "Pukul 02.00 dini hari"], benar: 2 },
+      { kunci: "d2", tanya: "Banda Aceh dan Jakarta sama-sama WIB. Matahari terbit lebih dulu di…", opsi: ["Banda Aceh", "Jakarta", "Bersamaan, karena sama-sama WIB"], benar: 1 },
+    ],
+    salah: {
+      arahwaktu: "Kota di timur dikurangi, seharusnya ditambah", arahputar: "Arah putaran Bumi terbalik", urutan: "Urutan kota yang pagi dulu belum tepat", zona: "Selisih zona waktu belum tepat", bacabujur: "Salah membaca skala bujur", jam: "Membaca bujur sebelum jamnya tepat",
+      selisih: "Selisih bujur belum tepat", lama: "Lama waktu belum tepat", ...HITUNG, tukar: "Bujur dua kapal tertukar", baca: "Salah mengambil bujur dari soal", rapat: "Rapat di jam tidur salah satu kota",
+    },
+    tantangan: { judul: "Rapat empat kota, poin terbaik", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 10`, asli: k => `mulai ${k.jam} WIB` },
+  },
+  {
+    id: "musim", judul: "Lab Bumi bagian 2", topik: "Revolusi dan musim", lkpd: "LKPD 7.4 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 7, bab: "Bab 7 — Bumi dan Tata Surya",
+    url: "/lab/bumi.html?bagian=2", mb: 2, data: 12, sela: 9, temuan: "penyebab musim", isi: "lama siang tiap kota, dugaan, dan poin kota misterius",
+    langkah: {
+      dugaan1: "Menebak dulu", ukur: r => `Mengukur lama siang, ${["Oslo Juni", "Oslo Desember", "Banda Aceh Juni"][r.baris || 0] || "Banda Aceh"}`, tabel: "Menghitung selisih lama siang", jarak: "Menguji dugaan jarak",
+      dugaan2: "Menebak: sumbu Bumi tegak", miring: "Menguji kemiringan sumbu", grafik: "Menggambar dan membaca grafik", tantangan: "Tantangan kota misterius",
+    },
+    sabar: { grafik: 12 },
+    dugaan: [
+      { kunci: "d1", tanya: "Siang di Oslo 19 jam di bulan Juni, 6 jam di Desember. Penyebabnya…", opsi: ["Jarak Bumi ke Matahari berubah", "Sumbu Bumi miring", "Panas Matahari berubah-ubah"], benar: 1 },
+      { kunci: "d2", tanya: "Kalau sumbu Bumi tegak, siang di Oslo bulan Juni…", opsi: ["Tetap 18,8 jam", "Sekitar 12 jam", "Hampir 24 jam"], benar: 1 },
+    ],
+    salah: {
+      musim: "Mengira dekat Matahari berarti musim panas", penyebab: "Penyebab musim belum dihubungkan dengan sumbu miring", desimal: "Menit ditulis sebagai desimal tanpa dibagi 60", waktu: "Salah mengurangkan jam dan menit", tanda: "Terbit atau terbenam ditandai terlalu jauh",
+      urut: "Terbenam ditandai sebelum terbit", hitung: "Hitungannya belum tepat", bacatabel: "Selisih terkecil belum ditemukan", bacajarak: "Salah mencari jarak terdekat", interpolasi: "Belum bisa membaca di antara dua titik grafik", belahan: "Belahan utara dan selatan tertukar", lintang: "Tebakan lintangnya jauh",
+    },
+    tantangan: { judul: "Kota misterius, poin terbaik", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 9`, asli: () => "" },
+  },
+  {
+    id: "bulan", judul: "Lab Bulan", topik: "Fase, gerhana, dan pasang surut", lkpd: "LKPD 7.5 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 7, bab: "Bab 7 — Bumi dan Tata Surya",
+    url: "/lab/bulan.html", mb: 1, data: 14, sela: 6, temuan: "waktu pasang tertinggi", isi: "posisi fase dan gerhana, bacaan papan duga, dugaan, dan skor jam melaut",
+    langkah: {
+      dugaan1: "Menebak dulu", fase: r => ((r.data || 0) < 4 ? `Membuat fase ${(r.data || 0) + 1} dari 4` : "Melihat fase dari atas"), gerhana: r => ["Membuat gerhana matahari", "Membuat gerhana bulan", "Menyalin tabel gerhana"][r.baris || 0] || "Membuat gerhana",
+      setahun: "Menghitung gerhana selama 2027", siklus: "Menghitung siklus dan tanggal purnama", laut: r => `Membaca papan duga, ${Math.min(4, (r.baris || 0) + 1)} dari 4`, grafik: "Menggambar dan membaca grafik pasang surut",
+      dugaan2: "Menebak pasang paling tinggi", purnama: "Mengukur pasang di empat fase", tantangan: "Tantangan jam melaut",
+    },
+    sabar: { gerhana: 7, grafik: 12, tantangan: 8 },
+    dugaan: [
+      { kunci: "d1", tanya: "Kenapa bentuk Bulan berubah-ubah?", opsi: ["Tertutup bayangan Bumi", "Bagian terangnya terlihat dari arah berbeda", "Tertutup awan"], benar: 1 },
+      { kunci: "d2", tanya: "Dalam sebulan, pasang paling tinggi terjadi saat…", opsi: ["Purnama saja", "Bulan baru dan purnama", "Bulan separuh"], benar: 1 },
+    ],
+    salah: {
+      bayangan: "Fase masih dihubungkan dengan bayangan Bumi", terang: "Mengira bagian Bulan yang kena sinar berubah-ubah", posisi: "Posisi Bulan belum cocok dengan fasenya", segaris: "Gerhana dibuat sebelum segaris", urutan: "Urutan Matahari, Bumi, Bulan tertukar", fasegerhana: "Fase Bulan saat gerhana tertukar",
+      miring: "Gerhana belum dihubungkan dengan orbit miring", hitungtitik: "Salah menghitung titik di grafik", persen: "Persennya belum tepat", siklus: "Lama satu siklus belum tepat", tanggal: "Lupa jumlah hari di bulan Mei", skala: "Papan duga salah dibaca", selisih: "Pasang tertinggi atau surut terendah salah dipilih",
+      jarakpasang: "Pasang ke surut dikira pasang ke pasang", interpolasi: "Belum bisa membaca titik potong grafik", hitung: "Hitungannya belum tepat", jadwal: "Jam pulang kapal sebelum berangkat", kandas: "Kapal kandas karena airnya kurang",
+    },
+    tantangan: { judul: "Jam melaut, terlama", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${satuDesimal(k.skor)} jam`, asli: () => "dari 50 jam" },
+  },
+];
+export const DAFTAR_LAB = [
+  {
+    id: "labi", judul: "Lab Labi-labi", topik: "Percepatan dan grafik v–t", lkpd: "LKPD 4.3 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 4, bab: "Bab 4 — Gerak dan Gaya",
+    url: "/lab/labi.html", mb: 3, data: 4, sela: 3, temuan: "arti percepatan", isi: "data perjalanan, dugaan, dan skor tiru grafik",
+    langkah: {
+      dugaan1: "Menebak dulu", jalan1: "Menyetir, Perjalanan 1", baca: r => `Membaca speedometer, foto ${(r.baris || 0) + 1}`, ubah: "Mengubah km/jam ke m/s", salin: "Menyalin ke LKPD",
+      grafik: "Menggambar grafik v–t", hitung: r => `Menghitung percepatan, bagian ${Math.min(3, (r.baris || 0) + 1)} dari 3`, makna: "Mengartikan tanda minus", dugaan2: "Menebak lagi, gasnya diganti",
+      jalan2: "Menyetir, Perjalanan 2", baca2: "Membaca foto Perjalanan 2", hitung2: "Menghitung percepatan gas kedua", banding: "Membandingkan dua gas", tiru: "Tantangan tiru grafik",
+    },
+    sabar: { salin: 8, grafik: 12 },
+    dugaan: [
+      { kunci: "d1", tanya: "Jarum speedometer ditahan di 43 km/jam. Garis v–t-nya…", opsi: ["Naik, labi-labi terus melaju", "Mendatar, labi-labinya diam", "Mendatar, kecepatannya tetap"], benar: 2 },
+      { kunci: "d2", tanya: "GAS DALAM dibanding GAS PELAN, garis naiknya…", opsi: ["Lebih curam", "Sama curam", "Lebih landai"], benar: 0 },
+    ],
+    salah: {
+      diam: "Garis mendatar dikira labi-labi diam", mundur: "Tanda minus dikira mundur", tanda: "Tanda minus saat REM hilang", waktu: "Memakai waktu sejak berangkat, bukan lama bagiannya",
+      bagi: "Perubahan kecepatan belum dibagi waktu", awal: "v awal belum dikurangkan", tukar: "v awal dan v akhir tertukar", balik: "Pembagian terbalik", kali: "Dikali, padahal seharusnya dibagi",
+      satuan: "km/jam dan m/s tercampur", selang: "Salah menghitung lama bagiannya", ambil: "Kecepatan diambil dari foto lain", koma: "Letak koma bergeser", skala: "Satu garis kecil dibaca 5 km/jam",
+      ubah: "Mengubah km/jam ke m/s belum tepat", hitung: "Hasil bagi belum tepat", baca: "Jarum speedometer salah dibaca",
+    },
+    tantangan: { judul: "Tiru grafik, skor terbaik", jarak: k => -(k.skor + "abc".indexOf(k.tingkat) / 10), hasil: k => `${k.skor}%`, asli: k => TINGKAT[k.tingkat] || "" },
+  },
+  {
+    id: "troli", judul: "Lab Troli", topik: "Hukum Newton II", lkpd: "LKPD 4.4 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 4, bab: "Bab 4 — Gerak dan Gaya",
+    url: "/lab/troli.html", mb: 2, data: 8, sela: 4, temuan: "a = F ÷ m", isi: "hasil ukur, dugaan, dan kotak misteri",
+    langkah: {
+      dugaan1: "Menebak dulu", p1: r => `Percobaan 1, data ${Math.min(4, (r.baris || 0) + 1)} dari 4`, banding1: "Membandingkan data Percobaan 1", grafik1: "Menggambar grafik",
+      dugaan2: "Menebak lagi, massa diubah", p2: r => `Percobaan 2, data ${Math.min(4, (r.baris || 0) + 1)} dari 4`, banding2: "Membandingkan data Percobaan 2", simpul: "Menyimpulkan", misteri: "Kotak misteri",
+    },
+    sabar: { grafik1: 12 },
+    dugaan: [
+      { kunci: "d1", tanya: "Gaya tarik 2 kali lipat, percepatannya…", opsi: ["Tetap sama", "2 kali lipat", "4 kali lipat"], benar: 1 },
+      { kunci: "d2", tanya: "Massa 2 kali lipat, percepatannya…", opsi: ["2 kali lipat", "Tetap sama", "Jadi setengahnya"], benar: 2 },
+    ],
+    salah: {
+      balik: "Pembagian terbalik, waktu dibagi kecepatan", tukar: "Kecepatan dan waktu tertukar", kali: "Kecepatan dikali waktu",
+      jumlah: "Kecepatan dan waktu dijumlah atau dikurang", v: "Kecepatan akhir ditulis sebagai percepatan", t: "Waktu ditulis sebagai percepatan",
+      koma: "Letak koma bergeser", baca: "Salah membaca layar pencatat", hitung: "Hasil bagi belum tepat",
+    },
+    tantangan: { judul: "Kotak misteri, ukuran paling dekat", jarak: k => Math.abs(k.x - k.M), hasil: k => kg(k.x), asli: k => `sebenarnya ${kg(k.M)}` },
+  },
+  ...LAB_BAB_6_7,
+];
+export const cariLab = id => DAFTAR_LAB.find(l => l.id === id) || null;
+// Selama sesi, kartu lab tampil di Beranda siswa. Tertutup sendiri setelah 12 jam kalau guru lupa menutupnya.
+export const sesiTerbuka = (m, now) => !!m.sesi && now - m.sesi < 12 * 3600000;
+
+// "Bab 4 — …", "BAB IV: …" → 4. Dipakai supaya lab masuk ke bab yang sudah ada walau penulisannya berbeda.
+const ROMAWI = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"];
+export const nomorDariBab = b => { const m = /bab\s*(\d+|[ivx]+)\b/i.exec(String(b || "")); return m ? Number(m[1]) || Math.max(0, ROMAWI.indexOf(m[1].toLowerCase())) : 0; };
+
+const UMUM = { buka: "Baru masuk", selesai: "Rangkuman", bebas: "Main bebas" };
+export const labelLangkah = (r, lab) => { const l = lab.langkah[r.fase] || UMUM[r.fase] || "Berjalan"; return typeof l === "function" ? l(r) : l; };
+
+const MENIT = 60000;
+// Alasan sebuah komputer perlu didatangi guru, atau null. Lebih dari 3 jam diam = pelajarannya memang sudah selesai.
+export function perluBantuan(r, now, lab) {
+  if (r.tuntas) return null;
+  if ((r.coba || 0) >= 3) return `${r.coba} kali salah di langkah yang sama`;
+  const diam = Math.floor((now - (r.t || now)) / MENIT);
+  return diam >= (lab.sabar[r.fase] || 5) && diam < 180 ? `${diam} menit tidak ada kemajuan` : null;
+}
+
+// Satu komputer = satu kelompok (operator + pencatat). Siswa di luar `siswa` (kelas lain, akun terhapus) diabaikan.
+export function kelompokLab(hasil, siswa, now, lab) {
+  const akun = new Map(siswa.map(s => [s.id, s])), grup = new Map();
+  Object.entries(hasil || {}).forEach(([sid, r]) => {
+    if (!r || !akun.has(sid)) return;
+    const id = akun.has(r.oleh) ? r.oleh : sid, g = grup.get(id) || { id, anggota: [], r };
+    g.anggota.push(akun.get(sid));
+    if (sid === id) g.r = r;
+    grup.set(id, g);
+  });
+  const nilai = g => (g.bantu ? 0 : g.r.tuntas ? 2 : 1);
+  return [...grup.values()].map(g => ({ ...g, anggota: g.anggota.sort((a, b) => (b.id === g.id) - (a.id === g.id)), bantu: perluBantuan(g.r, now, lab) }))
+    .sort((a, b) => nilai(a) - nilai(b) || (a.r.data || 0) - (b.r.data || 0) || String(a.anggota[0].nama).localeCompare(String(b.anggota[0].nama), "id"));
+}
+
+// Bahan diskusi kelas: sebaran dugaan awal, kesalahan yang paling banyak muncul, dan hasil tantangan terbaik.
+export function bahanDiskusi(lab, kelompok) {
+  const dugaan = lab.dugaan.map(d => {
+    const n = d.opsi.map((_, i) => kelompok.filter(g => g.r.dugaan?.[d.kunci] === i).length);
+    return { ...d, n, total: n.reduce((a, b) => a + b, 0) };
+  }).filter(d => d.total > 0);
+  const salah = Object.entries(lab.salah).map(([jenis, label]) => ({ jenis, label, n: kelompok.filter(g => g.r.salah?.[jenis] > 0).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 4);
+  const terbaik = kelompok.filter(g => g.r.kotak && (lab.tantangan.ada?.(g.r.kotak) ?? true)).sort((a, b) => lab.tantangan.jarak(a.r.kotak) - lab.tantangan.jarak(b.r.kotak)).slice(0, 3);
+  return { dugaan, salah, terbaik };
+}
+
+export function useLabStore(fb, currentUser) {
+  const { db, ref, get, onValue, update, serverTimestamp } = fb;
+  const isGuru = currentUser?.role === "guru", myId = currentUser?.id || null;
+  const [semua, setSemua] = useState({});         // guru: { labId: { siswaId: catatan } }
+  const [milik, setMilik] = useState({});         // siswa: { labId: catatan }
+  const [labDitolak, setLabDitolak] = useState(false); // rules labHasil belum di-publish
+
+  useEffect(() => {
+    setSemua({}); setMilik({}); setLabDitolak(false);
+    if (!myId) return;
+    // Firebase membatalkan listener permanen saat ditolak, jadi dipasang ulang tiap 30 detik sampai rules di-publish
+    const dengar = (path, onData) => {
+      let lepas = () => {}, mati = false, t = null;
+      const pasang = () => { lepas = onValue(ref(db, path), s => { setLabDitolak(false); onData(s.val()); }, () => { setLabDitolak(true); if (!mati) t = setTimeout(pasang, 30000); }); };
+      pasang();
+      return () => { mati = true; clearTimeout(t); lepas(); };
+    };
+    const u = isGuru ? [dengar("labHasil", v => setSemua(v || {}))] : DAFTAR_LAB.map(l => dengar(`labHasil/${l.id}/${myId}`, v => setMilik(p => ({ ...p, [l.id]: v }))));
+    return () => u.forEach(f => f());
+  }, [myId, isGuru]);
+
+  const getLabHasil = labId => semua[labId] || {};
+  const getLabSaya = labId => milik[labId] || null;
+  const isLabTuntas = (siswaId, labId) => !!(isGuru ? semua[labId]?.[siswaId] : siswaId === myId ? milik[labId] : null)?.tuntas;
+
+  // Data terakhir langsung dari server saat lab dibuka. Internet putus → null, lab memakai salinan di perangkat.
+  const muatLab = async labId => {
+    if (!myId || isGuru) return null;
+    try { return (await withTimeout(get(ref(db, `labHasil/${labId}/${myId}`)), 6000)).val(); } catch { return getLabSaya(labId); }
+  };
+
+  // Dipanggil tiap ada kemajuan. Catatan sendiri wajib berhasil; catatan teman boleh gagal (mis. dia sudah punya data dari akunnya sendiri).
+  const simpanLab = async (labId, { keadaan, ringkas }) => {
+    if (!myId || isGuru) return;
+    const r = JSON.parse(JSON.stringify(ringkas)); // Firebase menolak seluruh catatan kalau ada satu nilai undefined
+    const lama = getLabSaya(labId), teman = r.pasangan && r.pasangan !== myId ? r.pasangan : null;
+    const isi = {
+      oleh: myId, pasangan: teman, fase: r.fase, baris: r.baris || 0, data: r.data || 0, coba: r.coba || 0,
+      dugaan: { d1: r.dugaan?.[0] ?? null, d2: r.dugaan?.[1] ?? null }, salah: r.salah || null, kotak: r.kotak || null, keadaan, t: serverTimestamp(),
+    };
+    if (r.fase === "dugaan1") isi.mulai = serverTimestamp();
+    if (!r.tuntas) isi.tuntas = null; else if (!lama?.tuntas) isi.tuntas = serverTimestamp();
+    await update(ref(db, `labHasil/${labId}/${myId}`), isi);
+    if (lama?.pasangan && lama.pasangan !== teman) update(ref(db), { [`labHasil/${labId}/${lama.pasangan}`]: null }).catch(() => {});
+    if (teman) update(ref(db, `labHasil/${labId}/${teman}`), { ...isi, pasangan: myId }).catch(() => {});
+  };
+
+  const kosongkanLab = async (labId, ids) => {
+    const patch = {};
+    ids.forEach(id => { if (semua[labId]?.[id]) patch[`labHasil/${labId}/${id}`] = null; });
+    if (Object.keys(patch).length) await update(ref(db), patch);
+  };
+
+  return { getLabHasil, getLabSaya, isLabTuntas, muatLab, simpanLab, kosongkanLab, isLabDitolak: () => labDitolak };
+}

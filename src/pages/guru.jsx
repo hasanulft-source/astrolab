@@ -2163,7 +2163,7 @@ function infoMisi(m, store) {
   }
   const x = store.getMateriList().find(y => y.id === m.refId);
   if (!x) return { judul: "(materi sudah dihapus)", meta: "Materi", hilang: true };
-  return { judul: x.judul, meta: `Materi · ${x.tipe === "youtube" ? "Video" : x.tipe === "web" ? "Web" : "PDF"}${x.bab ? " · " + x.bab : ""}` };
+  return { judul: x.judul, meta: `Materi · ${x.tipe === "youtube" ? "Video" : x.tipe === "web" ? "Web" : x.tipe === "lab" ? "Lab 3D" : "PDF"}${x.bab ? " · " + x.bab : ""}` };
 }
 
 export function hitungPantauMisi(store, jenjang) {
@@ -2208,7 +2208,7 @@ function PilihMisiModal({ store, jenjang, sudah, onTambah, onClose }) {
           {list.length === 0 ? <p className="gr-muted" style={{ padding: 16, textAlign: "center" }}>{q ? "Tidak ada yang cocok." : `Belum ada ${tipe} untuk Kelas ${jenjang}.`}</p>
             : list.map(x => {
               const ada = sudah.has(`${tipe}_${x.id}`);
-              const meta = tipe === "tugas" ? [x.mapel, `${(x.soal || []).length} soal`, x.materi].filter(Boolean).join(" · ") : [x.tipe === "youtube" ? "Video" : x.tipe === "web" ? "Web" : "PDF", x.bab].filter(Boolean).join(" · ");
+              const meta = tipe === "tugas" ? [x.mapel, `${(x.soal || []).length} soal`, x.materi].filter(Boolean).join(" · ") : [x.tipe === "youtube" ? "Video" : x.tipe === "web" ? "Web" : x.tipe === "lab" ? "Lab 3D" : "PDF", x.bab].filter(Boolean).join(" · ");
               return (
                 <button key={x.id} type="button" disabled={ada} className={ada ? "ada" : ""} onClick={() => onTambah({ tipe, refId: x.id })}>
                   <span><b>{x.judul}</b><small>{meta}</small></span>

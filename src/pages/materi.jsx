@@ -7,6 +7,8 @@ import { shuffle } from '../utils/helpers';
 import { ConfettiRain } from '../components/visual';
 import { TabelSoal } from "../components/ui";
 import { Angkasa } from "./siswa";
+import { LabViewer, LabPantau, PilihLab } from "./lab";
+import { DAFTAR_LAB, cariLab, sesiTerbuka, nomorDariBab } from "../utils/lab-store";
 
 // Key STABIL untuk progress latihan: hash teks pertanyaan.
 // Soal dari tugas lama sering TIDAK punya `id` (codebase pakai origIdx sebagai fallback),
@@ -135,6 +137,7 @@ function normalizeEmbedUrl(url) {
 function materiKind(m) {
   const t = m.tipe || "pdf";
   if (t === "youtube") return { icon: "play", color: "var(--accent)", bg: "var(--accent-tint)", label: "Video YouTube" };
+  if (t === "lab") return { icon: "flask", color: "#92400e", bg: "#fef3c7", label: "Lab 3D" };
   if (t === "web") return { icon: "link2", color: "var(--ink-2)", bg: "var(--line-soft)", label: "Tautan Web" };
   return { icon: "book", color: "var(--accent-2)", bg: "var(--accent-tint)", label: null };
 }
@@ -210,12 +213,12 @@ function MateriLainnya({ lainnya, kini, onBuka, md }) {
     <section className="mv2-kartu mv2-lain">
       <h2>Lainnya di {kini.bab ? kini.bab.split(" — ")[0] : "bab ini"}</h2>
       {lainnya.map(m => {
-        const k = m.tipe === "youtube" ? "vid" : m.tipe === "web" ? "web" : "pdf";
+        const k = m.tipe === "youtube" ? "vid" : m.tipe === "web" ? "web" : m.tipe === "lab" ? "lab" : "pdf";
         const sel = md.isSiswa && md.store?.isMateriDone?.(m.id);
         return (
           <button key={m.id} type="button" className="mv2-lain-row" disabled={m.id === kini.id} onClick={() => onBuka(m)}>
-            <span className={`mv2-lain-ic ${k}`}><I n={k === "vid" ? "play" : k === "web" ? "link2" : "fileText"} s={16} /></span>
-            <span className="mv2-lain-t"><b>{m.judul}</b><small>{m.id === kini.id ? "sedang dibuka" : k === "vid" ? "Video" : k === "web" ? "Tautan web" : `PDF${m.pageCount ? ` · ${m.pageCount} halaman` : ""}`}</small></span>
+            <span className={`mv2-lain-ic ${k}`}><I n={k === "vid" ? "play" : k === "web" ? "link2" : k === "lab" ? "flask" : "fileText"} s={16} /></span>
+            <span className="mv2-lain-t"><b>{m.judul}</b><small>{m.id === kini.id ? "sedang dibuka" : k === "vid" ? "Video" : k === "web" ? "Tautan web" : k === "lab" ? "Lab 3D" : `PDF${m.pageCount ? ` · ${m.pageCount} halaman` : ""}`}</small></span>
             {sel && <span className="tg2-chip ok">selesai</span>}
           </button>
         );
@@ -748,6 +751,7 @@ export function LatihanMandiri({ user, store, navigate, PersiapanSlot = null }) 
     const lainnya = materiList.filter(m => m.mapel === viewMateri.mapel && m.bab === viewMateri.bab);
     if (viewMateri.tipe === "youtube") return <YoutubeMateriViewer key={viewMateri.id} materi={viewMateri} store={store} user={user} onBack={() => setViewMateri(null)} lainnya={lainnya} onBuka={setViewMateri} />;
     if (viewMateri.tipe === "web") return <WebMateriViewer key={viewMateri.id} materi={viewMateri} store={store} user={user} onBack={() => setViewMateri(null)} />;
+    if (viewMateri.tipe === "lab") return <LabViewer key={viewMateri.id} materi={viewMateri} store={store} user={user} onBack={() => setViewMateri(null)} />;
     return <MateriViewer key={viewMateri.id} materi={viewMateri} store={store} user={user} onBack={() => setViewMateri(null)} lainnya={lainnya} onBuka={setViewMateri} />;
   }
 
@@ -934,7 +938,7 @@ function LatihanManualModal({ store, defaultJenjang, onClose, onSuccess }) {
 // styles/guru.css yang sudah dimuat global lewat pages/guru.jsx. Logika upload sama dengan
 // MateriPdfManager lama; versi lama tetap ada di route materi-manager-lama sampai cleanup.
 const tglPendek = ms => (ms ? new Date(ms).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "");
-const LABEL_TIPE = { pdf: "PDF", youtube: "Video", web: "Web" };
+const LABEL_TIPE = { pdf: "PDF", youtube: "Video", web: "Web", lab: "Lab 3D" };
 
 function SyaratSelesai({ sec, setSec, auto, setAuto, web }) {
   return (
@@ -954,13 +958,21 @@ function TambahMateriModal({ store, jenjang, daftar, onClose, onDone }) {
   const [url, setUrl] = useState("");
   const [sec, setSec] = useState(30);
   const [auto, setAuto] = useState(tipe === "web");
+  const [labId, setLabId] = useState(null);
   const [sibuk, setSibuk] = useState("");
   const [galat, setGalat] = useState("");
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const babAda = [...new Set(daftar.filter(m => m.jenjang === form.jenjang && m.mapel === form.mapel).map(m => m.bab).filter(Boolean))].sort();
   const ytId = tipe === "youtube" ? parseYoutubeId(url) : null;
   const webUrl = tipe === "web" ? normalizeEmbedUrl(url) : null;
-  const siap = form.judul.trim() && form.bab.trim() && (tipe === "pdf" ? !!pdf : tipe === "youtube" ? !!ytId : !!webUrl);
+  const labAda = (id, kelas) => daftar.some(m => m.tipe === "lab" && m.labId === id && m.jenjang === kelas);
+  const siap = form.judul.trim() && form.bab.trim() && (tipe === "pdf" ? !!pdf : tipe === "youtube" ? !!ytId : tipe === "lab" ? !!labId && !labAda(labId, form.jenjang) : !!webUrl);
+  // Pilih lab: judul, mapel, kelas, dan bab langsung terisi. Bab yang sudah ada (di materi atau tugas) dipakai supaya tidak jadi bab ganda.
+  const pilihLab = l => {
+    const sama = x => x.jenjang === l.jenjang && x.mapel === l.mapel;
+    const bab = [...daftar.filter(sama).map(m => m.bab), ...store.getTugas().filter(sama).map(t => t.materi)].find(b => nomorDariBab(b) === l.nomorBab);
+    setLabId(l.id); setForm({ judul: l.judul, mapel: l.mapel, jenjang: l.jenjang, bab: bab ? bab.trim() : l.bab });
+  };
   async function simpan() {
     const meta = { judul: form.judul.trim(), mapel: form.mapel, jenjang: form.jenjang, bab: form.bab.trim() };
     meta.urutan = daftar.filter(m => m.mapel === meta.mapel && m.jenjang === meta.jenjang && m.bab === meta.bab).length;
@@ -969,6 +981,7 @@ function TambahMateriModal({ store, jenjang, daftar, onClose, onDone }) {
     try {
       if (tipe === "youtube") { setSibuk("Menyimpan video…"); await store.addMateriYoutube({ ...meta, ...syarat }, ytId); }
       else if (tipe === "web") { setSibuk("Menyimpan tautan…"); await store.addMateriWeb({ ...meta, ...syarat }, webUrl); }
+      else if (tipe === "lab") { setSibuk("Menyimpan lab…"); await store.addMateriLab(meta, labId); }
       else {
         setSibuk("Memuat pembaca PDF…"); await loadPdfJs();
         const { hdPages, loPages, numPages } = await pdfToImagesDual(pdf, (i, n) => setSibuk(`Mengubah halaman ${i} dari ${n}…`));
@@ -978,15 +991,16 @@ function TambahMateriModal({ store, jenjang, daftar, onClose, onDone }) {
       onDone(`"${meta.judul}" ditambahkan ke ${meta.bab}.`);
     } catch (e) { setGalat("Gagal menyimpan: " + (e?.message || "coba lagi")); setSibuk(""); }
   }
-  const ganti = t => { setTipe(t); setUrl(""); setAuto(t === "web"); };
+  const ganti = t => { setTipe(t); setUrl(""); setAuto(t === "web"); if (t === "lab" && !labId) pilihLab(DAFTAR_LAB.find(l => !labAda(l.id, l.jenjang)) || DAFTAR_LAB[0]); };
   return (
     <div className="modal-overlay" onClick={() => !sibuk && onClose()}>
       <div className="modal gr-mt-modal" onClick={e => e.stopPropagation()} role="dialog" aria-labelledby="gr-mt-j">
         <h3 id="gr-mt-j">Tambah materi</h3>
         <div className="gr-seg gr-mt-tipe" role="tablist" aria-label="Jenis materi">
-          {[["pdf", "PDF"], ["youtube", "Video YouTube"], ["web", "Tautan web"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tipe === k} className={tipe === k ? "on" : ""} disabled={!!sibuk} onClick={() => ganti(k)}>{l}</button>)}
+          {[["pdf", "PDF"], ["youtube", "YouTube"], ["web", "Tautan web"], ["lab", "Lab 3D"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tipe === k} className={tipe === k ? "on" : ""} disabled={!!sibuk} onClick={() => ganti(k)}>{l}</button>)}
         </div>
         <div className="gr-mt-form">
+          {tipe === "lab" && <PilihLab labs={DAFTAR_LAB} nilai={labId} terpakai={l => labAda(l.id, l.jenjang)} onPilih={pilihLab} />}
           <label className="lebar"><span>Judul</span><input className="inp" value={form.judul} onChange={e => set("judul", e.target.value)} placeholder="Contoh: Massa jenis benda" /></label>
           <label><span>Mapel</span><select className="inp" value={form.mapel} onChange={e => set("mapel", e.target.value)}><option>IPA</option><option>Informatika</option></select></label>
           <label><span>Kelas</span><select className="inp" value={form.jenjang} onChange={e => set("jenjang", e.target.value)}><option value="VII">Kelas VII</option><option value="VIII">Kelas VIII</option></select></label>
@@ -994,7 +1008,9 @@ function TambahMateriModal({ store, jenjang, daftar, onClose, onDone }) {
             <datalist id="gr-mt-bab">{babAda.map(b => <option key={b} value={b} />)}</datalist>
             {babAda.length > 0 && !babAda.includes(form.bab.trim()) && form.bab.trim() && <small className="gr-muted">Bab baru. Pastikan penulisannya sama kalau maksudnya bab yang sudah ada.</small>}
           </label>
-          {tipe === "pdf" ? (
+          {tipe === "lab" ? (
+            <p className="lebar gr-muted">{labId && labAda(labId, form.jenjang) ? `Lab ini sudah ada di Kelas ${form.jenjang}.` : "Siswa dihitung selesai setelah menemukan kesimpulannya sendiri. Kemajuannya bisa dipantau langsung."}</p>
+          ) : tipe === "pdf" ? (
             <label className={`lebar gr-pf-unggah ${pdf ? "ada" : ""}`}>
               <span>{pdf ? pdf.name : "Pilih file PDF"}</span><small>{pdf ? `${(pdf.size / 1048576).toFixed(1)} MB · tiap halaman diubah jadi gambar` : "Tiap halaman diubah jadi gambar supaya ringan dibuka siswa"}</small>
               <input type="file" accept=".pdf" disabled={!!sibuk} onChange={e => e.target.files[0] && setPdf(e.target.files[0])} />
@@ -1007,7 +1023,7 @@ function TambahMateriModal({ store, jenjang, daftar, onClose, onDone }) {
           )}
           {ytId && <div className="lebar gr-mt-prev"><iframe src={`https://www.youtube-nocookie.com/embed/${ytId}`} title="Pratinjau video" allowFullScreen /></div>}
           {webUrl && <div className="lebar gr-mt-prev web"><iframe src={webUrl} title="Pratinjau halaman" /></div>}
-          {tipe !== "pdf" && <div className="lebar"><SyaratSelesai sec={sec} setSec={setSec} auto={auto} setAuto={setAuto} web={tipe === "web"} /></div>}
+          {(tipe === "youtube" || tipe === "web") && <div className="lebar"><SyaratSelesai sec={sec} setSec={setSec} auto={auto} setAuto={setAuto} web={tipe === "web"} /></div>}
         </div>
         {sibuk && <p className="gr-mt-proses" role="status"><span className="spinner" /> {sibuk}</p>}
         {galat && <p className="gr-warn" role="alert">{galat}</p>}
@@ -1045,14 +1061,14 @@ function DaftarMateriV2({ store, jenjang, onTambah, onLihat, onAtur, onHapus }) 
               const t = m.tipe || "pdf";
               const selesai = n ? siswa.filter(s => store.isMateriDoneFor && store.isMateriDoneFor(s.id, m.id)).length : 0;
               const baru = m.createdAt && Date.now() - m.createdAt < 7 * 864e5;
-              const meta = t === "pdf" ? `${m.pageCount || 0} halaman` : `selesai setelah ${Number(m.watchSeconds) > 0 ? m.watchSeconds : 30} dtk${m.autoDone ? ", otomatis" : ""}`;
+              const meta = t === "lab" ? cariLab(m.labId)?.topik || "lab" : t === "pdf" ? `${m.pageCount || 0} halaman` : `selesai setelah ${Number(m.watchSeconds) > 0 ? m.watchSeconds : 30} dtk${m.autoDone ? ", otomatis" : ""}`;
               return (
                 <div key={m.id} className="gr-mt-row">
-                  <button type="button" className="gr-mt-main" onClick={() => onLihat(m)} title="Pratinjau seperti yang dilihat siswa">
-                    <span className={`gr-mt-tipe-ic ${t}`}><I n={t === "youtube" ? "play" : t === "web" ? "link2" : "fileText"} s={16} /></span>
+                  <button type="button" className="gr-mt-main" onClick={() => onLihat(m)} title={t === "lab" ? "Pantau kemajuan siswa di lab ini" : "Pratinjau seperti yang dilihat siswa"}>
+                    <span className={`gr-mt-tipe-ic ${t}`}><I n={t === "youtube" ? "play" : t === "web" ? "link2" : t === "lab" ? "flask" : "fileText"} s={16} /></span>
                     <span className="gr-mt-txt">
                       <b>{m.judul}</b>
-                      <span>{LABEL_TIPE[t] || "PDF"} · {meta} · {tglPendek(m.createdAt)}{baru && <em> · baru</em>}</span>
+                      <span>{LABEL_TIPE[t] || "PDF"} · {meta} · {tglPendek(m.createdAt)}{baru && <em> · baru</em>}{t === "lab" && sesiTerbuka(m, store.waktuServer()) && <em> · sesi dibuka</em>}</span>
                     </span>
                   </button>
                   <div className="gr-mt-prog" title={`${selesai} dari ${n} siswa sudah menandai selesai`}>
@@ -1060,7 +1076,7 @@ function DaftarMateriV2({ store, jenjang, onTambah, onLihat, onAtur, onHapus }) 
                     <i><i style={{ width: `${n ? Math.round(selesai / n * 100) : 0}%` }} /></i>
                   </div>
                   <div className="gr-mt-act">
-                    {t !== "pdf" && <button type="button" className="gr-ib" onClick={() => onAtur(m)} aria-label={`Atur syarat selesai ${m.judul}`} title="Atur syarat selesai"><I n="clock" s={15} /></button>}
+                    {(t === "youtube" || t === "web") && <button type="button" className="gr-ib" onClick={() => onAtur(m)} aria-label={`Atur syarat selesai ${m.judul}`} title="Atur syarat selesai"><I n="clock" s={15} /></button>}
                     <button type="button" className="gr-ib" onClick={() => onHapus(m)} aria-label={`Hapus ${m.judul}`} title="Hapus"><I n="trash" s={15} /></button>
                   </div>
                 </div>
@@ -1143,6 +1159,7 @@ export function MateriGuruV2({ store }) {
     const back = () => setLihat(null);
     if (lihat.tipe === "youtube") return <YoutubeMateriViewer materi={lihat} store={store} user={null} onBack={back} />;
     if (lihat.tipe === "web") return <WebMateriViewer materi={lihat} store={store} user={null} onBack={back} />;
+    if (lihat.tipe === "lab") return <LabPantau materi={semua.find(m => m.id === lihat.id) || lihat} store={store} onBack={back} />;
     return <MateriViewer materi={lihat} store={store} user={null} onBack={back} />;
   }
   async function konfirmasiHapus() {
