@@ -8,7 +8,9 @@ import { ConfettiRain } from '../components/visual';
 import { TabelSoal } from "../components/ui";
 import { Angkasa } from "./siswa";
 import { LabViewer, LabPantau, PilihLab, BarisLab } from "./lab";
-import { DAFTAR_LAB, cariLab, sesiTerbuka, babCocok } from "../utils/lab-store";
+import { AturBabModal, UbahMateriModal, PilihanBab } from "./bab";
+import { DAFTAR_LAB, cariLab, sesiTerbuka } from "../utils/lab-store";
+import { babCocok, daftarBab, judulBab, nomorBab, urutBab } from "../utils/bab";
 
 // Key STABIL untuk progress latihan: hash teks pertanyaan.
 // Soal dari tugas lama sering TIDAK punya `id` (codebase pakai origIdx sebagai fallback),
@@ -771,9 +773,7 @@ export function LatihanMandiri({ user, store, navigate, PersiapanSlot = null }) 
   const aktif = mapelSaya.includes(mapelTab) ? mapelTab : mapelSaya[0];
   const materiBab = grouped[aktif] || {};
   const latihanBab = latihanGrouped[aktif] || {};
-  const daftarBab = [...new Set([...Object.keys(materiBab), ...Object.keys(latihanBab)])].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
-  const nomorBab = (b, i) => { const m = String(b).match(/\d+/); return m ? m[0] : String(i + 1); };
-  const namaBab = b => String(b).replace(/^\s*(bab|BAB|Bab)\s*\d+\s*[—–:.-]?\s*/, "") || b;
+  const semuaBab = [...new Set([...Object.keys(materiBab), ...Object.keys(latihanBab)])].sort(urutBab);
   return <div className="sw">
     <div className="ui-page mid md2">
       <header className="md2-judul"><h1>Mandiri</h1><p>Materi dan latihan per bab. Latihan tidak mengubah nilai rapor.</p></header>
@@ -784,9 +784,10 @@ export function LatihanMandiri({ user, store, navigate, PersiapanSlot = null }) 
       )}
       {PersiapanSlot && <PersiapanSlot user={user} store={store} navigate={navigate} mapel={aktif} />}
 
-      {daftarBab.length === 0 && <section className="ui-card center"><div className="ui-empty"><I n="book" s={28} /><div className="ui-title">Belum ada materi {aktif}</div><p className="ui-text">Materi dan latihan dari guru akan muncul di sini.</p></div></section>}
+      {semuaBab.length === 0 && <section className="ui-card center"><div className="ui-empty"><I n="book" s={28} /><div className="ui-title">Belum ada materi {aktif}</div><p className="ui-text">Materi dan latihan dari guru akan muncul di sini.</p></div></section>}
 
-      {daftarBab.map((bab, i) => {
+      {semuaBab.map(bab => {
+        const no = nomorBab(bab), judul = judulBab(bab); // nomor hanya dari nama babnya; bab tanpa nomor memakai ikon
         const semuaItem = (materiBab[bab] || []).slice().sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
         const labs = semuaItem.filter(m => m.tipe === "lab"), items = semuaItem.filter(m => m.tipe !== "lab"); // lab langsung terlihat di kartunya, tidak di balik tombol Materi
         const pool = dedupSoal(latihanBab[bab] || []);
@@ -801,8 +802,8 @@ export function LatihanMandiri({ user, store, navigate, PersiapanSlot = null }) 
         return (
           <section key={bab} className="md2-bab">
             <div className="md2-bab-top">
-              <span className="md2-no">{nomorBab(bab, i)}</span>
-              <div className="md2-bab-t"><span className="md2-ey">BAB {nomorBab(bab, i)}</span><strong>{namaBab(bab)}</strong></div>
+              <span className="md2-no" aria-hidden={!no}>{no || <I n="book" s={18} />}</span>
+              <div className="md2-bab-t">{no > 0 && judul && <span className="md2-ey">BAB {no}</span>}<strong>{judul || `Bab ${no}`}</strong></div>
               {nilai != null ? <span className={`md2-chip${nilai < 70 ? " low" : ""}`}>{nilai}</span> : <span className="md2-chip abu">{total ? "baru" : items.length ? "materi" : "lab"}</span>}
             </div>
             {total > 0 && <div className="md2-prog"><div className="md2-bar"><i style={{ width: `${pct}%` }} /></div><span>{seen}/{total} soal dilatih</span></div>}
@@ -868,7 +869,7 @@ function LatihanUploadModal({ store, defaultJenjang, onClose, onSuccess }) {
         <div className="fg" style={{ flex: 1 }}><label className="lbl">Mapel</label><select className="inp" value={mapel} onChange={e => setMapel(e.target.value)}><option>IPA</option><option>Informatika</option></select></div>
         <div className="fg" style={{ flex: 1 }}><label className="lbl">Kelas</label><select className="inp" value={jenjang} onChange={e => setJenjang(e.target.value)}><option value="VII">VII</option><option value="VIII">VIII</option></select></div>
       </div>
-      <div className="fg" style={{ marginBottom: 12 }}><label className="lbl">BAB</label><input className="inp" value={bab} onChange={e => setBab(e.target.value)} placeholder="Contoh: Bab 3 — Energi" /></div>
+      <div className="fg" style={{ marginBottom: 12 }}><label className="lbl">BAB</label><input className="inp" list="lt-bab" value={bab} onChange={e => setBab(e.target.value)} placeholder="Pilih bab yang ada atau ketik baru" /><PilihanBab id="lt-bab" store={store} jenjang={jenjang} mapel={mapel} /></div>
       <label style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", border: "2px dashed var(--line)", borderRadius: 8, cursor: "pointer", background: file ? "var(--accent-tint)" : "var(--surface)" }}>
         <I n="upload" s={16} style={{ color: "var(--accent-2)" }} />
         <span style={{ fontSize: 13, color: file ? "var(--accent-2)" : "var(--ink-2)" }}>{file ? file.name : "Pilih file Excel (.xlsx)"}</span>
@@ -914,7 +915,7 @@ function LatihanManualModal({ store, defaultJenjang, onClose, onSuccess }) {
           <div className="fg" style={{ flex: 1 }}><label className="lbl">Mapel</label><select className="inp" value={mapel} onChange={e => setMapel(e.target.value)}><option>IPA</option><option>Informatika</option></select></div>
           <div className="fg" style={{ flex: 1 }}><label className="lbl">Kelas</label><select className="inp" value={jenjang} onChange={e => setJenjang(e.target.value)}><option value="VII">VII</option><option value="VIII">VIII</option></select></div>
         </div>
-        <div className="fg"><label className="lbl">BAB</label><input className="inp" value={bab} onChange={e => setBab(e.target.value)} placeholder="Contoh: Bab 3 — Energi" /></div>
+        <div className="fg"><label className="lbl">BAB</label><input className="inp" list="lt-bab" value={bab} onChange={e => setBab(e.target.value)} placeholder="Pilih bab yang ada atau ketik baru" /><PilihanBab id="lt-bab" store={store} jenjang={jenjang} mapel={mapel} /></div>
         <div className="fg"><label className="lbl">Pertanyaan</label><textarea className="inp" rows={3} value={pertanyaan} onChange={e => setPertanyaan(e.target.value)} placeholder="Tulis pertanyaan..." /></div>
         <div className="fg"><label className="lbl">Opsi (pilih yang benar)</label>
           {opsi.map((o, i) => (
@@ -964,16 +965,15 @@ function TambahMateriModal({ store, jenjang, daftar, onClose, onDone }) {
   const [sibuk, setSibuk] = useState("");
   const [galat, setGalat] = useState("");
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const babAda = [...new Set(daftar.filter(m => m.jenjang === form.jenjang && m.mapel === form.mapel).map(m => m.bab).filter(Boolean))].sort();
+  const babAda = daftarBab(store, form.jenjang, form.mapel).map(b => b.nama);
   const ytId = tipe === "youtube" ? parseYoutubeId(url) : null;
   const webUrl = tipe === "web" ? normalizeEmbedUrl(url) : null;
   const labAda = (id, kelas) => daftar.some(m => m.tipe === "lab" && m.labId === id && m.jenjang === kelas);
   const siap = form.judul.trim() && form.bab.trim() && (tipe === "pdf" ? !!pdf : tipe === "youtube" ? !!ytId : tipe === "lab" ? !!labId && !labAda(labId, form.jenjang) : !!webUrl);
   // Pilih lab: judul, mapel, kelas, dan bab langsung terisi. Bab yang sudah ada (di materi atau tugas) dipakai supaya tidak jadi bab ganda.
   const pilihLab = l => {
-    const sama = x => x.jenjang === l.jenjang && x.mapel === l.mapel;
-    const bab = [...daftar.filter(sama).map(m => m.bab), ...store.getTugas().filter(sama).map(t => t.materi)].find(b => babCocok(b, l));
-    setLabId(l.id); setForm({ judul: l.judul, mapel: l.mapel, jenjang: l.jenjang, bab: bab ? bab.trim() : l.bab });
+    const bab = daftarBab(store, l.jenjang, l.mapel).find(b => babCocok(b.nama, l));
+    setLabId(l.id); setForm({ judul: l.judul, mapel: l.mapel, jenjang: l.jenjang, bab: bab ? bab.nama : l.bab });
   };
   async function simpan() {
     const meta = { judul: form.judul.trim(), mapel: form.mapel, jenjang: form.jenjang, bab: form.bab.trim() };
@@ -1007,7 +1007,7 @@ function TambahMateriModal({ store, jenjang, daftar, onClose, onDone }) {
           <label><span>Mapel</span><select className="inp" value={form.mapel} onChange={e => set("mapel", e.target.value)}><option>IPA</option><option>Informatika</option></select></label>
           <label><span>Kelas</span><select className="inp" value={form.jenjang} onChange={e => set("jenjang", e.target.value)}><option value="VII">Kelas VII</option><option value="VIII">Kelas VIII</option></select></label>
           <label className="lebar"><span>Bab</span><input className="inp" list="gr-mt-bab" value={form.bab} onChange={e => set("bab", e.target.value)} placeholder="Pilih bab yang ada atau ketik baru" />
-            <datalist id="gr-mt-bab">{babAda.map(b => <option key={b} value={b} />)}</datalist>
+            <PilihanBab id="gr-mt-bab" store={store} jenjang={form.jenjang} mapel={form.mapel} />
             {babAda.length > 0 && !babAda.includes(form.bab.trim()) && form.bab.trim() && <small className="gr-muted">Bab baru. Pastikan penulisannya sama kalau maksudnya bab yang sudah ada.</small>}
           </label>
           {tipe === "lab" ? (
@@ -1038,7 +1038,7 @@ function TambahMateriModal({ store, jenjang, daftar, onClose, onDone }) {
   );
 }
 
-function DaftarMateriV2({ store, jenjang, onTambah, onLihat, onAtur, onHapus }) {
+function DaftarMateriV2({ store, jenjang, onTambah, onLihat, onAtur, onUbah, onHapus }) {
   const semua = store.getMateriList();
   const daftar = semua.filter(m => m.jenjang === jenjang);
   const siswa = store.getAllSiswa(jenjang);
@@ -1056,7 +1056,7 @@ function DaftarMateriV2({ store, jenjang, onTambah, onLihat, onAtur, onHapus }) 
     <section key={mp} className="gr-mt-mapel">
       <div className="gr-sh"><h2>{mp}</h2><span className="gr-muted">{Object.values(grup[mp]).flat().length} materi · {Object.keys(grup[mp]).length} bab</span></div>
       <div className="gr-stack">
-        {Object.entries(grup[mp]).sort((a, b) => a[0].localeCompare(b[0], "id", { numeric: true })).map(([bab, items]) => (
+        {Object.entries(grup[mp]).sort((a, b) => urutBab(a[0], b[0])).map(([bab, items]) => (
           <div key={bab} className="gr-card list">
             <div className="gr-arsip-head"><b>{bab}</b><span className="gr-muted">{items.length} materi</span></div>
             {items.sort((a, b) => (a.urutan || 0) - (b.urutan || 0)).map(m => {
@@ -1079,6 +1079,7 @@ function DaftarMateriV2({ store, jenjang, onTambah, onLihat, onAtur, onHapus }) 
                   </div>
                   <div className="gr-mt-act">
                     {(t === "youtube" || t === "web") && <button type="button" className="gr-ib" onClick={() => onAtur(m)} aria-label={`Atur syarat selesai ${m.judul}`} title="Atur syarat selesai"><I n="clock" s={15} /></button>}
+                    <button type="button" className="gr-ib" onClick={() => onUbah(m)} aria-label={`Ubah judul atau bab ${m.judul}`} title="Ubah judul atau bab"><I n="edit" s={15} /></button>
                     <button type="button" className="gr-ib" onClick={() => onHapus(m)} aria-label={`Hapus ${m.judul}`} title="Hapus"><I n="trash" s={15} /></button>
                   </div>
                 </div>
@@ -1103,7 +1104,7 @@ function LatihanV2({ store, jenjang, onHapus, toast }) {
     </div>
   );
   return keys.map(mp => {
-    const babs = Object.entries(grup[mp]).sort((a, b) => a[0].localeCompare(b[0], "id", { numeric: true }));
+    const babs = Object.entries(grup[mp]).sort((a, b) => urutBab(a[0], b[0]));
     return (
       <section key={mp} className="gr-mt-mapel">
         <div className="gr-sh"><h2>{mp}</h2><span className="gr-muted">{babs.reduce((x, [, s]) => x + s.length, 0)} soal · {babs.length} bab</span></div>
@@ -1150,6 +1151,8 @@ export function MateriGuruV2({ store }) {
   const [tambah, setTambah] = useState(null); // "materi" | "manual" | "impor"
   const [lihat, setLihat] = useState(null);
   const [atur, setAtur] = useState(null);
+  const [ubah, setUbah] = useState(null); // materi yang judul/babnya sedang diubah
+  const [bab, setBab] = useState(false); // modal Atur bab
   const [hapus, setHapus] = useState(null); // { jenis: "materi"|"soal", item }
   const [pesan, setPesan] = useState("");
   const toast = m => { setPesan(m); setTimeout(() => setPesan(""), 2800); };
@@ -1180,6 +1183,7 @@ export function MateriGuruV2({ store }) {
           <h1>Materi & latihan</h1>
         </div>
         <div className="gr-actions">
+          <button type="button" className="gr-btn outline" onClick={() => setBab(true)}>Atur bab</button>
           {tab === "materi"
             ? <button type="button" className="gr-btn" onClick={() => setTambah("materi")}>Tambah materi</button>
             : <>
@@ -1203,13 +1207,15 @@ export function MateriGuruV2({ store }) {
       {tab === "latihan" && <p className="gr-muted gr-mt-info">Muncul di Latihan Mandiri siswa. Isinya soal pilihan ganda dari tugas yang tenggatnya sudah lewat, ditambah soal yang Anda masukkan sendiri. Soal dari tugas yang diarsipkan tidak ikut, supaya tidak bocor kalau tugasnya diterbitkan ulang.</p>}
 
       {tab === "materi"
-        ? <DaftarMateriV2 store={store} jenjang={jenjang} onTambah={() => setTambah("materi")} onLihat={setLihat} onAtur={setAtur} onHapus={m => setHapus({ jenis: "materi", item: m })} />
+        ? <DaftarMateriV2 store={store} jenjang={jenjang} onTambah={() => setTambah("materi")} onLihat={setLihat} onAtur={setAtur} onUbah={setUbah} onHapus={m => setHapus({ jenis: "materi", item: m })} />
         : <LatihanV2 store={store} jenjang={jenjang} toast={toast} onHapus={s => setHapus({ jenis: "soal", item: s })} />}
 
       {tambah === "materi" && <TambahMateriModal store={store} jenjang={jenjang} daftar={semua} onClose={() => setTambah(null)} onDone={m => { setTambah(null); toast(m); }} />}
       {tambah === "impor" && <LatihanUploadModal store={store} defaultJenjang={jenjang} onClose={() => setTambah(null)} onSuccess={m => { setTambah(null); toast(m); }} />}
       {tambah === "manual" && <LatihanManualModal store={store} defaultJenjang={jenjang} onClose={() => setTambah(null)} onSuccess={() => { setTambah(null); toast("Soal ditambahkan."); }} />}
       {atur && <WatchSettingsModal materi={atur} store={store} onClose={() => setAtur(null)} />}
+      {ubah && <UbahMateriModal materi={ubah} store={store} onClose={() => setUbah(null)} onDone={m => { setUbah(null); toast(m); }} />}
+      {bab && <AturBabModal store={store} jenjang={jenjang} onClose={() => setBab(false)} onDone={m => { setBab(false); toast(m); }} />}
       {hapus && (
         <div className="modal-overlay" onClick={() => setHapus(null)}>
           <div className="modal" onClick={e => e.stopPropagation()} role="dialog" aria-labelledby="gr-mt-h">

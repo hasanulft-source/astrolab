@@ -28,6 +28,7 @@ import { SandboxPlayer, SandboxEditor, validasiSandbox, nilaiSandbox, jumlahButi
 import { useUjianStore } from './utils/ujian-store';
 import { useAbsensiStore } from './utils/absensi-store';
 import { useLabStore } from './utils/lab-store';
+import { daftarBab, kunciLatihan, rencanaGantiBab } from './utils/bab';
 import { AbsensiGuru, JadwalHariIni } from './pages/absensi';
 import { UjianGuru, UjianSiswa, BannerUjianSiswa } from './pages/ujian';
 import { PersiapanKartu, PersiapanSAS } from './pages/persiapan';
@@ -1978,7 +1979,7 @@ function useStore() {
 
   // ─── PROGRESS LATIHAN (per siswa, anti-ulang) ───
   // Node: /latihanProgress/{siswaId}/{babKey}/{soalId} = true  (babKey = "mapel||bab" tersanitasi)
-  const latihanBabKey = (mapel, bab) => `${mapel}||${bab}`.replace(/[.#$/[\]]/g, "-");
+  const latihanBabKey = kunciLatihan;
   const [latihanProgress, setLatihanProgress] = useState({});
   useEffect(() => {
     if (!currentUser?.id) { setLatihanProgress({}); return; }
@@ -2015,6 +2016,17 @@ function useStore() {
   const resetLatihanProgress = async (mapel, bab) => {
     if (!currentUser?.id) return;
     await remove(ref(db, `latihanProgress/${currentUser.id}/${latihanBabKey(mapel, bab)}`));
+  };
+
+  // Guru: ganti nama bab sekaligus di materi, tugas (termasuk arsip), dan soal latihan; progres latihan siswa ikut pindah.
+  // ubah = [{ mapel, dari, ke }]. Satu update() di akar: semua berubah atau tidak sama sekali. Lihat utils/bab.js.
+  const gantiNamaBab = async (jenjang, ubah) => {
+    const baca = async p => (await withTimeout(get(ref(db, p)), 12000)).val() || {}; // internet putus → gagal di sini, sebelum ada yang ditulis
+    const soal = Object.entries(await baca("latihanSoal")).map(([id, v]) => ({ ...v, id }));
+    const progres = Object.fromEntries(await Promise.all(getAllSiswa(jenjang).map(async s => [s.id, await baca(`latihanProgress/${s.id}`)])));
+    const patch = rencanaGantiBab({ materi: materiList, tugas, soal, progres }, jenjang, ubah);
+    if (Object.keys(patch).length) await update(ref(db), patch);
+    fetchLatihanSoal();
   };
 
   // ─── MISSION MODE ───
@@ -2163,7 +2175,7 @@ function useStore() {
   // ─── ABSENSI & JADWAL MENGAJAR (utils/absensi-store.js, pindahan AstroLog) ───
   const absensiStore = useAbsensiStore({ db, ref, onValue, update }, currentUser, { getActivePeriode });
 
-  return { ...ujianStore, ...absensiStore, ...labStore, addMateriLab, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPeriodeSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
+  return { ...ujianStore, ...absensiStore, ...labStore, addMateriLab, gantiNamaBab, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPeriodeSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
 }
 
 // ─── LOGIN ───
@@ -3055,13 +3067,8 @@ function MateriSelect({ store, value, mapel, jenjang, onChange }) {
   const [adding, setAdding] = useState(false);
   const [newMateri, setNewMateri] = useState("");
 
-  // Kumpulkan materi unik dari semua tugas (filter by mapel & jenjang biar relevan)
-  const allMateri = [...new Set(
-    store.getTugas()
-      .filter(t => t.materi && t.materi.trim())
-      .filter(t => !mapel || t.mapel === mapel)
-      .map(t => t.materi.trim())
-  )].sort();
+  // Nama bab yang sudah dipakai di materi, tugas, dan soal latihan kelas ini, supaya penulisannya sama
+  const allMateri = daftarBab(store, jenjang, mapel).map(b => b.nama);
 
   function confirmAdd() {
     const m = newMateri.trim();
@@ -3270,7 +3277,7 @@ function BuatTugas({ store, navigate, editId = null, presetAssignedTo = null, pr
               <div className="fg">
                 <label className="lbl">Materi / Bab</label>
                 <MateriSelect store={store} value={form.materi} mapel={form.mapel} jenjang={form.jenjang} onChange={v => set("materi", v)} />
-                <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 4 }}>Tugas dengan materi sama akan dirata-rata di laporan</div>
+                <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 4 }}>Tugas dengan materi sama akan dirata-rata di laporan. Setelah tenggat, soal pilihan gandanya masuk Latihan Mandiri siswa di bab ini.</div>
               </div>
               <div className="g2">
                 <div className="fg">
@@ -3788,9 +3795,7 @@ function MateriManagerModal({ store, jenjang, onClose, onSuccess }) {
   const [bulkMateri, setBulkMateri] = useState("");
   const [selected, setSelected] = useState(new Set());
 
-  const allMateri = [...new Set(
-    tugasList.filter(t => t.materi && t.materi.trim()).map(t => t.materi.trim())
-  )].sort();
+  const allMateri = [...new Set(["IPA", "Informatika"].flatMap(m => daftarBab(store, jenjang, m).map(b => b.nama)))];
 
   function getMateri(t) {
     return edits[t.id] !== undefined ? edits[t.id] : (t.materi || "");

@@ -446,7 +446,7 @@
 .gr-mt-prog span b{color:var(--ink);font-size:13px}
 .gr-mt-prog>i{display:block;height:5px;border-radius:99px;background:var(--line-soft);overflow:hidden}
 .gr-mt-prog>i>i{display:block;height:100%;background:var(--accent);border-radius:99px}
-.gr-mt-act{display:flex;gap:2px;justify-content:flex-end;width:70px}
+.gr-mt-act{display:flex;gap:2px;justify-content:flex-end;width:106px}
 .gr-mt-bab+.gr-mt-bab{border-top:1px solid var(--line-soft)}
 .gr-mt-bab-head{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 0}
 .gr-mt-bab-btn{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px 14px 8px 38px;position:relative}
@@ -491,6 +491,20 @@
   .gr-mt-prog>i{flex:1}
   .gr-mt-form{grid-template-columns:1fr}
 }
+
+/* Atur bab */
+.modal.gr-bab-modal{max-width:560px;max-height:92vh;display:flex;flex-direction:column}
+.gr-bab-modal>p.gr-muted{margin:0 0 12px;line-height:1.5}
+.gr-bab-saran{align-self:flex-start;margin-bottom:10px}
+.gr-bab-daftar{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;border:1px solid var(--line-soft);border-radius:12px}
+.gr-bab-daftar>p{padding:14px}
+.gr-bab-daftar label{display:flex;flex-direction:column;gap:5px;padding:10px 12px}
+.gr-bab-daftar label+label{border-top:1px solid var(--line-soft)}
+.gr-bab-daftar label.beda{background:var(--accent-tint)}
+.gr-bab-daftar .inp{font-size:14px}
+.gr-bab-daftar small{font-size:12px;color:var(--ink-3);line-height:1.45}
+.gr-bab-daftar small em{font-style:normal;font-weight:700;color:var(--accent-2)}
+.gr-bab-daftar small strong{color:var(--bad)}
 
 /* Misi PJJ */
 @media(max-width:767px){.gr-mi-simpan.kotor{bottom:calc(var(--nav-h,64px) + 10px)}}
