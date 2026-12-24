@@ -6,11 +6,21 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { I } from "../components/icons";
+import { Ik } from "../a6/ikon";
 import { getFirstName, withTimeout } from "../utils/helpers";
-import { cariLab, sesiTerbuka, kelompokLab, labelLangkah, bahanDiskusi } from "../utils/lab-store";
+import { angkatTangan, cariLab, sesiTerbuka, kelompokLab, labelLangkah, bahanDiskusi } from "../utils/lab-store";
 import "../styles/lab.css";
 
 const panggil = s => s.namaDisplay || getFirstName(s.nama || "") || s.nama;
+
+// Siswa memanggil guru tanpa meninggalkan komputernya. Tandanya muncul di layar Pantau guru, dan jawabannya muncul di sini.
+function PanggilGuru({ lab, store }) {
+  const r = store.getLabSaya(lab.id), [sibuk, setSibuk] = useState(false);
+  if (!r?.oleh || r.tuntas || !store.panggilGuru) return null;
+  const now = store.waktuServer(), minta = angkatTangan(r, now), dijawab = !!r.tangan && r.dijawab >= r.tangan && now - r.dijawab < 4 * 60000, sapa = /^(bu|buk|ibu)\b/i.test(store.fbGuru?.namaDisplay || "") ? "Ibu" : "Bapak";
+  const alih = async () => { if (sibuk) return; setSibuk(true); try { await store.panggilGuru(lab.id, !minta); } catch { /* internet putus: tombolnya kembali seperti semula */ } setSibuk(false); };
+  return <button type="button" className={`lb-panggil${minta ? " on" : dijawab ? " dijawab" : ""}`} onClick={alih} aria-pressed={minta}><Ik n={dijawab && !minta ? "cek" : "lonceng"} u={19} />{minta ? "Menunggu guru" : dijawab ? `${sapa} ke situ` : "Panggil guru"}</button>;
+}
 
 export function LabViewer({ materi, store, user, onBack }) {
   const lab = cariLab(materi.labId), siswa = user?.role === "siswa" ? user : null;
@@ -56,6 +66,7 @@ export function LabViewer({ materi, store, user, onBack }) {
   return createPortal(
     <div className="lb-layar" role="dialog" aria-modal="true" aria-label={materi.judul}>
       {lab && <iframe key={ulang} ref={bingkai} src={`${lab.url}${lab.url.includes("?") ? "&" : "?"}astrolab=1`} title={materi.judul} allow="fullscreen; autoplay" allowFullScreen />}
+      {siap && siswa && <PanggilGuru lab={lab} store={store} />}
       {!siap && (
         <div className="lb-muat" role="status">
           <span className="lb-muat-ic"><I n="flask" s={30} /></span>

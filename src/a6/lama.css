@@ -1,0 +1,22 @@
+/* Halaman lama di dalam kerangka baru: warna, huruf, sudut, dan tombolnya disamakan. Tidak ada kelas a- di sini selain pembungkusnya. */
+.a-lama{
+  --accent:var(--petrol-6);--accent-2:var(--petrol-7);--accent-soft:var(--petrol-l);--accent-tint:var(--petrol-l);--accent-mid:var(--petrol-4);--accent-light:#7ab2b2;
+  --surface:var(--latar);--surface-alt:var(--dasar);--bg:var(--dasar);--line:var(--garis);--line-soft:var(--garis);
+  --ink:var(--tinta);--ink-2:var(--tinta-2);--ink-3:var(--tinta-3);--ink-4:#8ea3aa;
+  --warn:var(--amber-t);--warn-bg:var(--amber-l);--bad:var(--karang-t);--bad-bg:var(--karang-l);--good:var(--petrol-4);--good-bg:var(--petrol-l);
+  --shadow-sm:none;--shadow:none;--shadow-lift:none;--r:22px;--r-sm:16px;--r-xs:12px;--r-card:28px;
+  --font:var(--teks);--mono:var(--teks);--hdr-h:0px;--nav-h:0px;
+  zoom:var(--sk);font-size:14px;line-height:1.5;font-weight:400;touch-action:auto;background:var(--latar);min-height:100%;color:var(--ink);padding-top:env(safe-area-inset-top,0px)
+}
+.a-lama .main{padding-bottom:0}
+.a-lama :is(h1,h2,h3,h4,.ui-title,.ui-head h1){font-family:var(--judul);letter-spacing:-.01em}
+.a-lama .topbar{display:grid;grid-template-columns:46px 1fr 46px;padding:calc(var(--atas) - env(safe-area-inset-top,0px) - 4px) 12px 8px;background:var(--latar);border:0;box-shadow:none;top:0}
+.a-lama .topbar-back{width:46px;height:46px;border-radius:50%;background:none;color:var(--tinta)}
+.a-lama .topbar-title{font:700 17px/1.2 var(--judul)}
+.a-lama :is(.btn,.ui-btn,.gr-btn){font-family:var(--judul);border-radius:22px}
+.a-lama :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select){font-family:var(--teks)}
+/* lembar dan dialog lama */
+.modal-overlay{z-index:200}
+.a-belakang:has(.a-layar:not([inert]) :is(.modal-overlay,.bn-sheet-bg)) .a-bilah{opacity:0;pointer-events:none;translate:0 130%}
+.a-bilah{transition:translate .3s var(--k-lembut),opacity .2s}
+.a-belakang:has(.a-layar:not([inert]) .modal-overlay) .a-sisi::after{content:'';position:absolute;inset:0;background:rgb(4 23 28/.5)}

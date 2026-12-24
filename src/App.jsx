@@ -3,41 +3,41 @@
 // UI: Original (Plus Jakarta Sans + teal #0d6b7a)
 // Engine: Firebase Realtime Database + Firebase Authentication
 
-import { useState, useEffect, useLayoutEffect, useRef, useCallback, Component } from "react";
+import { useState, useEffect, useRef, useCallback, Component } from "react";
 import { initializeApp } from "firebase/app";
 import { getDatabase, ref, set, get, push, onValue, remove, update, onDisconnect, serverTimestamp } from "firebase/database";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "firebase/auth";
 import "./styles/main.css";
 import { I } from './components/icons';
 import { shuffle, fmtDl, uid, compressImage, getPeriodeAktif, getPeriodeSeasonBerakhir, getPeriodeOptions, withTimeout, fuzzyMatchText, genSiswaId, getFirstName, genPassword } from './utils/helpers';
-import { Avatar, Confirm, LogoBold, Card, MapelIcon } from './components/visual';
+import { Confirm, Card, MapelIcon } from './components/visual';
 import { ALL_BADGES, checkAutoBadges, getLevel, TIERS } from './components/gamification';
-import { hitungRekapKelas, kunciPeriode } from './utils/rekap-hitung';
-import { RekapStory, RekapGuruPanel, RekapOtomatis } from './pages/rekap';
+import { hitungRekapKelas } from './utils/rekap-hitung';
+import { RekapStory, RekapGuruPanel } from './pages/rekap';
 import { downloadTemplateSandbox, importSandboxFromExcel, downloadTemplateSoal, downloadTemplateNilaiAkhir, exportRekapNilaiAkhir, importSoalFromExcel, parseNilaiAkhirExcel, exportLatihanSoal } from './utils/excel';
-import { ChatScreen } from './pages/chat';
-import { LatihanMandiri, MateriGuruV2 } from './pages/materi';
-import { Welcome } from './pages/welcome';
-import { RaporSiswaV2 } from './pages/rapor';
-import { BerandaSiswa, DaftarTugasSiswa, DetailTugasSiswa, ReviewTugasSiswa, HasilTugas } from './pages/siswa';
+import { HasilTugas } from './pages/siswa';
 import { RankingScreen } from './pages/ranking';
-import { ProfilSiswaV2 } from './pages/profil';
-import { MisiSiswa, MisiModal } from './pages/misi';
-import { DashboardGuruV2, AnalisisTugasV2, TugasGuruV2, LaporanGuruV2, ManajemenSiswaV2, ArsipTugas, PilihDariArsipModal, NilaiEsaiCepat, KelasV2, BadgeGuruV2, ProfilGuruV2, MisiGuruV2, TempelNilaiModal } from './pages/guru';
+import { PilihDariArsipModal, TempelNilaiModal } from './pages/guru';
 import { SandboxPlayer, SandboxEditor, validasiSandbox, nilaiSandbox, jumlahButir, sandboxSelesai } from './components/sandbox';
 import { useUjianStore } from './utils/ujian-store';
 import { useAbsensiStore } from './utils/absensi-store';
 import { useLabStore } from './utils/lab-store';
 import { daftarBab, kunciLatihan, rencanaGantiBab } from './utils/bab';
-import { AbsensiGuru, JadwalHariIni } from './pages/absensi';
-import { UjianGuru, UjianSiswa, BannerUjianSiswa } from './pages/ujian';
-import { PersiapanKartu, PersiapanSAS } from './pages/persiapan';
 import "./styles/redesign.css"; // lapisan redesign "E · halus"
 import "./styles/v4.css"; // v4 tenang (Des 2026): navbar kaca ala tab bar iOS, Beranda & Ranking dipoles — dimuat setelah redesign
 import "./styles/gerak.css"; // animasi klik/layar + menu tombol — dimuat paling akhir
-import { gerakLayar, pasangGerak } from './utils/gerak';
 import { MenuAksi } from './components/menu';
 import { TabelSoal } from './components/ui';
+import { evalExcelFormula } from './utils/rumus-coba';
+import './a6/gaya.css'; // tampilan baru (Des 2026), dimuat setelah semua gaya lama
+import './a6/isi.css';
+import './a6/guru.css';
+import './a6/lama.css';
+import { useJejak } from './a6/rangka';
+import { Aplikasi, adalahTab } from './a6/aplikasi';
+import { Gerhana, Masuk, Pembuka } from './a6/masuk';
+import { muatSetelan } from './a6/setelan';
+muatSetelan();
 
 // ─── FIREBASE CONFIG ───
 const firebaseConfig = {
@@ -139,111 +139,6 @@ const ACCOUNTS = [];
 
 // ─── STORE (Firebase) ───
 
-// ─── EXCEL FORMULA EVALUATOR ───
-// Support: SUM, AVERAGE/AVG/MEAN, COUNT, COUNTA, MAX, MIN, IF, ROUND
-// Range: A1:A5, A1:C3 (cell refs)
-function evalExcelFormula(formula, tableData) {
-  if (!formula || !formula.startsWith("=")) return { error: "Rumus harus diawali dengan =" };
-  try {
-    const expr = formula.slice(1).trim();
-    // Build cell map: A1 -> value, B2 -> value, dst
-    const cellMap = {};
-    tableData.forEach((row, ri) => {
-      row.forEach((cell, ci) => {
-        const col = String.fromCharCode(65 + ci); // A, B, C...
-        cellMap[`${col}${ri + 1}`] = cell;
-      });
-    });
-
-    // Resolve range like A1:B3
-    function resolveRange(rangeStr) {
-      const m = rangeStr.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);
-      if (!m) {
-        // single cell
-        const val = cellMap[rangeStr];
-        return val !== undefined ? [val] : [];
-      }
-      const c1 = m[1].charCodeAt(0) - 65, r1 = parseInt(m[2]) - 1;
-      const c2 = m[3].charCodeAt(0) - 65, r2 = parseInt(m[4]) - 1;
-      const vals = [];
-      for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
-        for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) {
-          const col = String.fromCharCode(65 + c);
-          const v = cellMap[`${col}${r + 1}`];
-          if (v !== undefined) vals.push(v);
-        }
-      }
-      return vals;
-    }
-
-    function toNum(v) {
-      const n = parseFloat(v);
-      return isNaN(n) ? 0 : n;
-    }
-
-    // Functions
-    const FUNCS = {
-      SUM: args => args.reduce((s, v) => s + toNum(v), 0),
-      AVERAGE: args => args.length ? args.reduce((s, v) => s + toNum(v), 0) / args.length : 0,
-      AVG: args => args.length ? args.reduce((s, v) => s + toNum(v), 0) / args.length : 0,
-      MEAN: args => args.length ? args.reduce((s, v) => s + toNum(v), 0) / args.length : 0,
-      COUNT: args => args.filter(v => !isNaN(parseFloat(v))).length,
-      COUNTA: args => args.filter(v => v !== "" && v !== undefined && v !== null).length,
-      MAX: args => Math.max(...args.map(toNum)),
-      MIN: args => Math.min(...args.map(toNum)),
-      ROUND: args => Math.round(toNum(args[0]) * Math.pow(10, toNum(args[1] || 0))) / Math.pow(10, toNum(args[1] || 0)),
-    };
-
-    // Parse function call: FN(ARG1, ARG2, ...)
-    const fnMatch = expr.match(/^([A-Z]+)\((.+)\)$/i);
-    if (fnMatch) {
-      const fnName = fnMatch[1].toUpperCase();
-      const argsStr = fnMatch[2];
-      if (!FUNCS[fnName]) return { error: `Fungsi ${fnName} belum didukung` };
-
-      // Split args (simple split by comma, considering ranges)
-      const argParts = argsStr.split(",").map(s => s.trim());
-      let args = [];
-      argParts.forEach(part => {
-        if (/^[A-Z]+\d+:[A-Z]+\d+$/.test(part)) {
-          args = args.concat(resolveRange(part));
-        } else if (/^[A-Z]+\d+$/.test(part)) {
-          const v = cellMap[part];
-          if (v !== undefined) args.push(v);
-        } else if (!isNaN(parseFloat(part))) {
-          args.push(parseFloat(part));
-        } else {
-          // Try eval as expression (basic: number or string)
-          args.push(part.replace(/^["']|["']$/g, ""));
-        }
-      });
-
-      const result = FUNCS[fnName](args);
-      return { value: typeof result === "number" ? (Number.isInteger(result) ? result : Math.round(result * 100) / 100) : result };
-    }
-
-    // Simple cell reference: =A1
-    if (/^[A-Z]+\d+$/.test(expr)) {
-      const v = cellMap[expr];
-      return v !== undefined ? { value: v } : { error: `Cell ${expr} kosong` };
-    }
-
-    // Simple arithmetic: =A1+B1*2
-    let arithExpr = expr.replace(/[A-Z]+\d+/g, (match) => {
-      const v = cellMap[match];
-      return v !== undefined ? toNum(v) : 0;
-    });
-    // Only allow safe characters
-    if (!/^[\d+\-*/().\s]+$/.test(arithExpr)) {
-      return { error: "Rumus tidak dikenali atau mengandung karakter tidak valid" };
-    }
-    // eslint-disable-next-line no-new-func
-    const result = Function(`"use strict"; return (${arithExpr})`)();
-    return { value: typeof result === "number" ? (Number.isInteger(result) ? result : Math.round(result * 100) / 100) : result };
-  } catch (e) {
-    return { error: "Error: " + e.message };
-  }
-}
 
 function useStore() {
   const [tugas, setTugas] = useState([]);
@@ -338,6 +233,12 @@ function useStore() {
   };
   const deleteTugas = async (id) => { await remove(ref(db, `tugas/${id}`)); };
   const updateTugas = async (id, patch) => { await update(ref(db, `tugas/${id}`), patch); };
+  // Rubrik satu soal esai. Ditulis sempit ke soalnya saja, jadi tidak mengganggu siswa yang sedang mengerjakan.
+  const simpanRubrik = async (tugasId, idx, soalId, rubrik) => {
+    const t = [...tugas].find(x => x.id === tugasId), q = (Array.isArray(t?.soal) ? t.soal : Object.values(t?.soal || {}))[idx];
+    if (!q || (soalId && q.id !== soalId)) throw new Error("Soalnya sudah berubah. Buka lagi layar ini.");
+    await update(ref(db, `tugas/${tugasId}/soal/${idx}`), { rubrik: rubrik?.length ? rubrik.map(r => ({ teks: String(r.teks).trim(), poin: Number(r.poin) || 0 })) : null });
+  };
   const duplicateTugas = async (t) => {
     const newRef = push(ref(db, "tugas"));
     // Salinan dibuat sebagai DRAF (status scheduled tanpa jadwal): tidak terlihat siswa sampai guru
@@ -428,7 +329,8 @@ function useStore() {
   // Rumus sama dengan NilaiEssayModal lama: esai dinilai → poin proporsional, nilai ≥ 60 dihitung benar;
   // penyebut = total butir saat siswa submit; batas nilai susulan & poin 20% latihan khusus tetap berlaku.
   // Semua submission + stats yang terdampak ditulis dalam SATU multi-path update.
-  const nilaiJawabanManual = async (items, nilai, komentar = "") => {
+  // ekstra.rubrikOk: nomor butir rubrik yang terpenuhi (opsional), supaya siswa melihat dari mana nilainya datang
+  const nilaiJawabanManual = async (items, nilai, komentar = "", ekstra = {}) => {
     const v = Number(nilai);
     if (!Number.isFinite(v) || v < 0 || v > 100) throw new Error("Nilai harus 0–100");
     const bySub = {};
@@ -441,7 +343,7 @@ function useStore() {
       if (!sub) throw new Error("Submission tidak ditemukan");
       const t = tugas.find(x => x.id === sub.tugasId) || {};
       const kena = r => its.some(it => (it.soalId ? r.soalId === it.soalId : (!r.soalId && r.origIdx === it.origIdx)));
-      const results = (sub.soalResults || []).map(r => (kena(r) && r.statusNilai ? { ...r, statusNilai: "dinilai", nilaiEssay: v, komentarGuru: komentar || "" } : r));
+      const results = (sub.soalResults || []).map(r => (kena(r) && r.statusNilai ? { ...r, statusNilai: "dinilai", nilaiEssay: v, komentarGuru: komentar || "", rubrikOk: Array.isArray(ekstra.rubrikOk) ? ekstra.rubrikOk : null } : r));
       let poin = 0, benar = 0;
       results.forEach(r => {
         if (r.correct === true) { poin += Number(r.poinSoal) || 0; benar++; }
@@ -535,6 +437,8 @@ function useStore() {
 
   // STATS
   const getStats = (sid) => statsLive.current[sid] || stats[sid] || { poin: 0, poinHistory: [], tugasSelesai: 0, nilaiList: [], nilaiRata: 0, streak: 0, streakResetFor: {} };
+  // Pilihan siswa soal apa yang terlihat teman sekelas. Hanya yang dimatikan yang ditulis.
+  const simpanPrivasi = (sid, kunci, nyala) => set(ref(db, `stats/${sid}/privasi/${kunci}`), nyala ? null : false);
   const updateStats = async (sid, nilai, poinDapat, ontime = true) => {
     const s = getStats(sid);
     const newPoin = s.poin + poinDapat;
@@ -709,6 +613,8 @@ function useStore() {
     });
     if (Object.keys(updates).length > 0) await update(ref(db), updates);
   };
+  // Reaksi dari penerima pesan. Rules mengizinkan penerima mengubah pesannya selama isi dan pengirimnya tetap.
+  const reaksiPesan = (id1, id2, key, reaksi) => set(ref(db, `messages/${getThreadId(id1, id2)}/${key}/reaksi`), reaksi || null);
   const getContacts = (myId, myJenjang, myRole) => {
     const allSiswa = getAllAccounts().filter(a => a.role === "siswa");
     const guru = fbGuru || { id: "fata", uid: GURU_UID, role: "guru", nama: "M. Hasanul Fatta", namaDisplay: "Pak Fatta", mapel: "IPA & Informatika" };
@@ -861,6 +767,10 @@ function useStore() {
   const getTindakLanjut = () => tindakLanjut;
   const setTindakLanjut = async (siswaId, tipe) => { await set(ref(db, `tindakLanjut/${siswaId}`), { ts: Date.now(), tipe: [...new Set(tipe)] }); };
   const hapusTindakLanjut = async (siswaId) => { await remove(ref(db, `tindakLanjut/${siswaId}`)); };
+  // Catatan guru tentang satu siswa: tindakLanjut/_catatan/{siswaId}/{kunci} = { teks, t }. Hanya guru yang bisa membaca node ini.
+  const getCatatan = siswaId => Object.entries(tindakLanjut._catatan?.[siswaId] || {}).map(([id, c]) => ({ ...c, id })).sort((a, b) => (b.t || 0) - (a.t || 0));
+  const tambahCatatan = async (siswaId, teks) => { const r = push(ref(db, `tindakLanjut/_catatan/${siswaId}`)); await set(r, { teks: String(teks).trim().slice(0, 1000), t: Date.now() }); return r.key; };
+  const hapusCatatan = async (siswaId, id) => { await remove(ref(db, `tindakLanjut/_catatan/${siswaId}/${id}`)); };
 
   // ─── AKSES REQUEST (siswa minta akses tugas yang sudah lewat deadline) ───
   // Key: `${tugasId}_${siswaId}`. Status: "pending" | "approved" | "rejected"
@@ -2175,73 +2085,20 @@ function useStore() {
   // ─── ABSENSI & JADWAL MENGAJAR (utils/absensi-store.js, pindahan AstroLog) ───
   const absensiStore = useAbsensiStore({ db, ref, onValue, update }, currentUser, { getActivePeriode });
 
-  return { ...ujianStore, ...absensiStore, ...labStore, addMateriLab, gantiNamaBab, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPeriodeSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
+  return { ...ujianStore, ...absensiStore, ...labStore, addMateriLab, gantiNamaBab, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, simpanRubrik, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getCatatan, tambahCatatan, hapusCatatan, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPeriodeSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, simpanPrivasi, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, reaksiPesan, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
 }
 
-// ─── LOGIN ───
-function LoginScreen({ onLogin }) {
-  const [id, setId] = useState(""); const [pw, setPw] = useState(""); const [err, setErr] = useState(""); const [loading, setLoading] = useState(false);
-
-  async function submit() {
-    if (!id.trim()) { setErr("ID belum diisi."); return; }
-    if (!pw.trim()) { setErr("Password belum diisi."); return; }
-    setLoading(true); setErr("");
-    try {
-      const email = `${id.trim().toLowerCase()}@astrolab.id`;
-      const cred = await signInWithEmailAndPassword(auth, email, pw.trim());
-      const uid = cred.user.uid;
-      // Ambil profil dari /users/{uid}
-      const snap = await get(ref(db, `users/${uid}`));
-      if (!snap.exists()) throw new Error("Profil tidak ditemukan.");
-      const profile = snap.val();
-      onLogin({ ...profile, uid });
-    } catch (e) {
-      const msg = e.code === "auth/invalid-credential" || e.code === "auth/wrong-password" || e.code === "auth/user-not-found"
-        ? "ID atau password salah." : e.message || "Login gagal.";
-      setErr(msg);
-    }
-    setLoading(false);
+// ─── LOGIN ─── (tampilannya di a6/masuk.jsx)
+async function masukAkun(id, pw, tutupLangit) {
+  let cred;
+  try { cred = await signInWithEmailAndPassword(auth, `${id.trim().toLowerCase()}@astrolab.id`, pw.trim()); }
+  catch (e) {
+    const salah = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-email"].includes(e.code);
+    throw new Error(salah ? "ID atau kata sandi salah." : e.code === "auth/network-request-failed" ? "Internet terputus. Cek koneksimu lalu coba lagi." : e.code === "auth/too-many-requests" ? "Terlalu banyak percobaan. Tunggu beberapa menit." : "Belum bisa masuk. Coba lagi sebentar.");
   }
-  const bintang = [[10, 14, 3, 2.8, 0], [82, 21, 2, 3.4, .8, 1], [23, 62, 2, 2.2, 1.5], [77, 57, 3, 3.8, .4], [51, 9, 2, 3, 2, 1], [8, 43, 2, 2.6, 1.1], [90, 40, 2, 3.2, 2.4]];
-  return (
-    <div className="login-wrap">
-      <div className="login-shell">
-        {/* Pita petrol: bintang berkedip + orbit dengan satelit amber mengelilingi logo */}
-        <div className="login-hero">
-          <div className="login-stars" aria-hidden="true">
-            {bintang.map(([x, y, r, d, dl, amber], k) => <span key={k} className={amber ? "amber" : ""} style={{ left: `${x}%`, top: `${y}%`, width: r, height: r, animationDuration: `${d}s`, animationDelay: `${dl}s` }} />)}
-          </div>
-          <div className="login-mark">
-            <span className="login-ring" aria-hidden="true" />
-            <div className="login-ring-orbit" aria-hidden="true"><div><span /></div></div>
-            <LogoBold size={84} onDark />
-          </div>
-          <h1 className="login-brand">Astrolab</h1>
-          <p className="login-tagline">CLASSROOM · IPA &amp; INFORMATIKA SMP</p>
-        </div>
-
-        <form className="login-form" onSubmit={e => { e.preventDefault(); submit(); }} noValidate>
-          <h2 className="login-form-title">Masuk ke kelas</h2>
-          <label className="login-field">
-            <span className="login-lbl">ID siswa / guru</span>
-            <input className="login-inp" value={id} onChange={e => { setId(e.target.value); setErr(""); }}
-              placeholder="Contoh: fata" autoCapitalize="none" autoCorrect="off" autoComplete="username" />
-          </label>
-          <label className="login-field">
-            <span className="login-lbl">Kata sandi</span>
-            <input className="login-inp" type="password" value={pw} onChange={e => { setPw(e.target.value); setErr(""); }}
-              placeholder="••••••••" autoComplete="current-password" />
-          </label>
-
-          {err && <div className="login-err" role="alert"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>{err}</div>}
-
-          <button type="submit" className="login-btn" disabled={loading}>{loading ? "Memeriksa..." : "Masuk"}</button>
-          <p className="login-help">Lupa kata sandi? Minta reset ke guru kamu.</p>
-        </form>
-        <p className="login-foot">SMP Negeri 15 Banda Aceh · © 2026 M. Hasanul Fatta</p>
-      </div>
-    </div>
-  );
+  tutupLangit();
+  const snap = await get(ref(db, `users/${cred.user.uid}`));
+  if (!snap.exists()) throw new Error("Profil akun ini tidak ditemukan. Kabari gurumu.");
 }
 
 
@@ -5123,95 +4980,6 @@ function TambahSiswaModal({ store, onClose, onSuccess }) {
 }
 
 
-// ─── NAV ───
-const SNAV = [{ id: "home", l: "Beranda", ic: "home" }, { id: "leaderboard", l: "Ranking", ic: "trophy" }, { id: "tugas", l: "Tugas", ic: "book" }, { id: "latihan-mandiri", l: "Mandiri", ic: "layers" }, { id: "chat", l: "Pesan", ic: "chat" }, { id: "profil", l: "Profil", ic: "user" }];
-const GNAV = [{ id: "home-guru", l: "Dashboard", ic: "layers" }, { id: "absensi-guru", l: "Absensi", ic: "checkCircle" }, { id: "tugas-guru", l: "Tugas", ic: "book" }, { id: "arsip-tugas", l: "Arsip", ic: "fileText" }, { id: "leaderboard", l: "Ranking", ic: "trophy" }, { id: "chat", l: "Pesan", ic: "chat" }, { id: "kelas", l: "Siswa", ic: "user" }, { id: "laporan-guru", l: "Laporan", ic: "flag" }, { id: "nilai-akhir", l: "Nilai Akhir", ic: "award" }];
-
-function Sidebar({ user, route, navigate, onLogout, store }) {
-  const nav = user.role === "guru" ? GNAV : SNAV;
-  const unread = store.getUnreadCount(user.id);
-  const photo = store.getPhoto(user.uid || user.id);
-  return <aside className="sidebar">
-    {nav.map(item => <button key={item.id} className={`side-link ${route === item.id ? "active" : ""}`} onClick={() => navigate(item.id)}>
-      <div style={{ position: "relative" }}>
-        <I n={item.ic} s={16} />
-        {item.id === "chat" && unread > 0 && <div style={{ position: "absolute", top: -4, right: -4, width: 14, height: 14, borderRadius: "50%", background: "var(--accent)", color: "#fff", fontSize: 8, fontWeight: 700, display: "grid", placeItems: "center" }}>{unread > 9 ? "9+" : unread}</div>}
-        {item.id === "laporan-guru" && user.role === "guru" && store.getUnreadReportCount() > 0 && <div style={{ position: "absolute", top: -4, right: -4, minWidth: 14, height: 14, padding: "0 3px", borderRadius: 99, background: "var(--accent)", color: "#fff", fontSize: 8, fontWeight: 700, display: "grid", placeItems: "center" }}>{store.getUnreadReportCount() > 9 ? "9+" : store.getUnreadReportCount()}</div>}
-      </div>
-      <span>{item.l}</span>
-    </button>)}
-    <div className="side-foot">
-      {/* Klik seluruh area profil → halaman profil */}
-      <button onClick={() => navigate(user.role === "guru" ? "profil-guru" : "profil")}
-        style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 4px", width: "100%", background: "none", border: "none", cursor: "pointer", textAlign: "left", borderRadius: "var(--r-sm)", transition: "background .12s" }}
-        onMouseEnter={e => e.currentTarget.style.background = "var(--surface-alt)"}
-        onMouseLeave={e => e.currentTarget.style.background = "none"}>
-        <Avatar name={user.nama} size="md" photo={photo} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="side-user-name">{user.nama}</div>
-          <div className="side-user-meta">{user.role === "guru" ? user.mapel + " · Guru" : user.kelas}</div>
-        </div>
-        <I n="chevR" s={14} style={{ color: "var(--ink-3)", flexShrink: 0 }} />
-      </button>
-    </div>
-  </aside>;
-}
-// Nav bawah HP. Guru punya 8+ menu, jadi di HP cuma 4 utama + "Lainnya" (panel dari bawah).
-const GNAV_HP = ["home-guru", "tugas-guru", "chat", "kelas"];
-const GNAV_LAIN = [
-  { id: "absensi-guru", l: "Absensi", ic: "checkCircle" },
-  { id: "arsip-tugas", l: "Arsip", ic: "fileText" }, { id: "leaderboard", l: "Ranking", ic: "trophy" },
-  { id: "laporan-guru", l: "Laporan", ic: "flag" }, { id: "nilai-akhir", l: "Nilai Akhir", ic: "award" },
-  { id: "mission-guru", l: "Misi PJJ", ic: "rocket" }, { id: "ujian-guru", l: "Mode Ujian", ic: "clock" },
-  { id: "materi-manager", l: "Materi", ic: "book" }, { id: "badge-manager", l: "Badge", ic: "medal" },
-  { id: "profil-guru", l: "Profil", ic: "user" },
-];
-function BottomNav({ user, route, navigate, store }) {
-  const [lain, setLain] = useState(false);
-  const guru = user.role === "guru";
-  const nav = guru ? GNAV.filter(n => GNAV_HP.includes(n.id)) : SNAV;
-  const unread = store.getUnreadCount(user.id);
-  const nLapor = guru && store.getUnreadReportCount ? store.getUnreadReportCount() : 0;
-  const isActive = id => route === id || ((route === "tugas-detail" || route === "review-tugas") && id === "tugas") || (route === "kerjakan" && id === "tugas") || (["buat-tugas", "edit-tugas", "analisis-tugas", "nilai-esai"].includes(route) && id === "tugas-guru") || (route === "manajemen-siswa" && id === "kelas");
-  const lainAktif = guru && GNAV_LAIN.some(x => x.id === route);
-  const pergi = id => { setLain(false); navigate(id); };
-  return <>
-    {lain && (
-      <div className="bn-sheet-bg" onClick={() => setLain(false)}>
-        <div className="bn-sheet" role="dialog" aria-modal="true" aria-label="Menu lainnya" onClick={e => e.stopPropagation()}>
-          <span className="bn-sheet-grip" aria-hidden="true" />
-          <h2>Menu lainnya</h2>
-          <div className="bn-sheet-grid">
-            {GNAV_LAIN.map(x => (
-              <button type="button" key={x.id} className={route === x.id ? "on" : ""} onClick={() => pergi(x.id)}>
-                <span className="bn-sheet-ic"><I n={x.ic} s={18} /></span>{x.l}
-                {x.id === "laporan-guru" && nLapor > 0 && <span className="bn-dot">{nLapor > 9 ? "9+" : nLapor}</span>}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    )}
-    <nav className="bnav" aria-label="Navigasi">
-      {nav.map(item => {
-        const active = isActive(item.id);
-        return <button type="button" key={item.id} className={`bn ${active ? "active" : ""}`} aria-current={active ? "page" : undefined} onClick={() => pergi(item.id)}>
-          <div style={{ position: "relative" }}>
-            <I n={item.ic} s={20} />
-            {item.id === "chat" && unread > 0 && <span className="bn-dot" aria-label={`${unread} pesan belum dibaca`}>{unread > 9 ? "9+" : unread}</span>}
-          </div>
-          <span>{item.l}</span>
-        </button>;
-      })}
-      {guru && (
-        <button type="button" className={`bn ${lainAktif || lain ? "active" : ""}`} aria-expanded={lain} onClick={() => setLain(v => !v)}>
-          <div style={{ position: "relative" }}><I n="list" s={20} />{nLapor > 0 && <span className="bn-dot">{nLapor > 9 ? "9+" : nLapor}</span>}</div>
-          <span>Lainnya</span>
-        </button>
-      )}
-    </nav>
-  </>;
-}
 
 // ─── APP ───
 // ─── LAPORAN GURU (wali kelas view) ───
@@ -6226,37 +5994,6 @@ function useNotifications(user, store, route) {
   return { notifs, dismissNotif };
 }
 
-// ─── NOTIF TOAST CONTAINER ───
-function NotifToastContainer({ notifs, onDismiss }) {
-  if (notifs.length === 0) return null;
-  return (
-    <div className="notif-toasts" style={{
-      position: "fixed", bottom: 20, right: 20, zIndex: 9999,
-      display: "flex", flexDirection: "column-reverse", gap: 10,
-      maxWidth: 360, pointerEvents: "none",
-    }}>
-      {notifs.map(n => (
-        <div key={n.id} onClick={() => onDismiss(n.id)}
-          style={{
-            background: "#fff", border: "1px solid var(--line)",
-            borderLeft: `4px solid ${n.type === "submission" ? "#059669" : n.type === "badge" ? "#d97706" : n.type === "pesan" ? "#0d9488" : "#3b82f6"}`,
-            borderRadius: 10, padding: "12px 14px", boxShadow: "0 8px 24px rgba(0,0,0,.12)",
-            cursor: "pointer", pointerEvents: "auto",
-            animation: "slideIn .3s ease",
-            display: "flex", gap: 10, alignItems: "flex-start",
-          }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--ink)", marginBottom: 2 }}>{n.title}</div>
-            <div style={{ fontSize: 12, color: "var(--ink-2)", lineHeight: 1.4 }}>{n.message}</div>
-          </div>
-          <button onClick={(e) => { e.stopPropagation(); onDismiss(n.id); }}
-            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink-3)", fontSize: 14, padding: 0, lineHeight: 1 }}>×</button>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // ─── ERROR BOUNDARY ───
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -6301,16 +6038,18 @@ class ErrorBoundary extends Component {
 
 // Link khusus ujian (dipakai Safe Exam Browser di lab): ...vercel.app/?ujian → siswa langsung ke ruang ujian
 const ruteAwalSiswa = () => { try { return new URLSearchParams(window.location.search).has("ujian") ? "ujian" : "home"; } catch { return "home"; } };
+// Dialog dan halaman yang masih tinggal di berkas ini, dipakai layar baru di src/a6
+const cetakKartu = (list, j, win) => printKartuLogin(list.map(s => ({ ...s, password: s.password || "—" })), j, win);
+const K = { KerjakanTugas, LaporModal, BuatTugas, NilaiEssayModal, IntervensiNilaiModal, MateriManagerModal, TambahSiswaModal, ImportSiswaModal, AuditPoinGanda, LaporanDetailModal, NilaiAkhirPage, HapusJawabanModal, withTimeout, cetakKartu };
 
 function AppInner() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [route, setRoute] = useState("home");
-  const [params, setParams] = useState({});
   const store = useStore();
+  const perkakas = adalahTab(user?.role === "guru");
+  const { jejak, navigate, kembali, route } = useJejak("home", perkakas);
   const { notifs, dismissNotif } = useNotifications(user, store, route);
-  const { unsubscribePush, showPushPrompt, requestPushPermission, dismissPushPrompt } = usePushNotifications(user);
-  function navigate(r, p = {}) { setRoute(r); setParams(p); window.scrollTo(0, 0); }
+  const push = usePushNotifications(user);
 
   // Firebase Auth — session persist otomatis
   useEffect(() => {
@@ -6331,20 +6070,21 @@ function AppInner() {
               if (accId) update(ref(db, `accounts/${accId}`), { namaDisplay });
             }
             const u = { ...profile, uid: firebaseUser.uid, namaDisplay };
+            await Gerhana.janji; // datang dari layar masuk: tunggu langitnya tertutup dulu
             setUser(u);
             store.setCurrentUser(u);
-            setRoute(profile.role === "guru" ? "home-guru" : ruteAwalSiswa());
+            navigate(profile.role === "guru" ? "home-guru" : ruteAwalSiswa(), {}, { reset: true });
+            Gerhana.buka();
             setTimeout(() => setOnline(firebaseUser.uid), 500);
           } else {
             await signOut(auth);
-            setUser(null); setRoute("home");
+            setUser(null);
           }
         } else {
-          setUser(null); setRoute("home");
+          setUser(null);
         }
-      } catch (e) {
-        // Silently fail — fallback to login screen
-        setUser(null); setRoute("home");
+      } catch {
+        setUser(null); // gagal memuat profil: kembali ke layar masuk
       } finally {
         setAuthLoading(false);
       }
@@ -6352,16 +6092,10 @@ function AppInner() {
     return () => unsub();
   }, []);
 
-  function handleLogin(u) {
-    setUser(u);
-    setRoute(u.role === "guru" ? "home-guru" : ruteAwalSiswa());
-    setTimeout(() => setOnline(u.uid), 500);
-  }
-
   async function handleLogout() {
     if (user) setOffline(user.uid);
     // Unsubscribe push notifications for this device
-    await unsubscribePush();
+    await push.unsubscribePush();
     // Bersihkan cache localStorage, KECUALI autosave kuis (astrolab.quiz.*).
     // Autosave itu satu-satunya salinan jawaban siswa yang belum dikumpulkan — kalau ikut dihapus,
     // siswa yang logout di tengah pengerjaan (atau login ulang karena sesi bermasalah) kehilangan
@@ -6372,7 +6106,7 @@ function AppInner() {
       keys.forEach(k => localStorage.removeItem(k));
     } catch {}
     await signOut(auth);
-    setUser(null); setRoute("home"); setParams({});
+    setUser(null); navigate("home", {}, { reset: true });
   }
 
   // Presence
@@ -6392,109 +6126,11 @@ function AppInner() {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, [user]);
-  // Gerak: umpan balik klik dipasang sekali; perpindahan layar mengikuti rute
-  const mainRef = useRef(null), ruteLalu = useRef(null);
-  useEffect(() => pasangGerak(), []);
-  const siap = !!user && !store.loading && !authLoading;
-  useLayoutEffect(() => {
-    if (!siap || ruteLalu.current === route) return;
-    gerakLayar(mainRef.current, route, ruteLalu.current);
-    ruteLalu.current = route;
-  }, [route, siap]);
-  if (store.loading || authLoading) return <><div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "var(--band)", gap: 14 }}><LogoBold size={72} onDark /><div style={{ color: "#fff", fontSize: 20, fontWeight: 900, fontFamily: "Plus Jakarta Sans, sans-serif", letterSpacing: "-.02em" }}>Astrolab</div><div style={{ color: "rgba(255,255,255,.55)", fontSize: 12, fontFamily: "Plus Jakarta Sans, sans-serif", letterSpacing: ".04em" }}>Our Classroom</div></div></>;
-  const hideNav = route === "kerjakan" || route === "ujian";
-  let screen = null;
-  if (user) {
-    const isGuru = user.role === "guru";
-    if (isGuru) {
-      if (route === "home-guru") screen = <DashboardGuruV2 store={store} navigate={navigate} NilaiEssayModal={NilaiEssayModal} JadwalHariIni={JadwalHariIni} />;
-      else if (route === "absensi-guru") screen = <AbsensiGuru key={JSON.stringify(params)} store={store} params={params} />;
-      else if (route === "tugas-guru") screen = <TugasGuruV2 store={store} navigate={navigate} IntervensiNilaiModal={IntervensiNilaiModal} MateriManagerModal={MateriManagerModal} />;
-      else if (route === "buat-tugas") screen = <BuatTugas store={store} navigate={navigate} presetAssignedTo={params.presetAssignedTo} presetJenjang={params.presetJenjang} />;
-      else if (route === "edit-tugas") screen = <BuatTugas store={store} navigate={navigate} editId={params.tugasId} />;
-      else if (route === "leaderboard") screen = <RankingScreen user={user} store={store} />;
-      else if (route === "chat") screen = <ChatScreen user={user} store={store} params={params} navigate={navigate} />;
-      else if (route === "kelas") screen = <KelasV2 store={store} navigate={navigate} />;
-      else if (route === "analisis-tugas") screen = <AnalisisTugasV2 store={store} tugasId={params.tugasId} navigate={navigate} NilaiEssayModal={NilaiEssayModal} IntervensiNilaiModal={IntervensiNilaiModal} />;
-      else if (route === "badge-manager") screen = <BadgeGuruV2 store={store} />;
-      else if (route === "nilai-esai") screen = <NilaiEsaiCepat store={store} tugasId={params.tugasId} navigate={navigate} NilaiEssayModal={NilaiEssayModal} />;
-      else if (route === "arsip-tugas" || route === "bank-soal") screen = <ArsipTugas store={store} navigate={navigate} />;
-      else if (route === "manajemen-siswa") screen = <ManajemenSiswaV2 store={store} TambahSiswaModal={TambahSiswaModal} ImportSiswaModal={ImportSiswaModal} AuditPoinGanda={AuditPoinGanda} withTimeout={withTimeout} cetakKartu={(list, j, win) => printKartuLogin(list.map(s => ({ ...s, password: s.password || "—" })), j, win)} />;
-      else if (route === "laporan-guru") screen = <LaporanGuruV2 store={store} LaporanDetailModal={LaporanDetailModal} />;
-      else if (route === "nilai-akhir") screen = <NilaiAkhirPage store={store} />;
-      else if (route === "profil-guru") screen = <ProfilGuruV2 user={user} store={store} navigate={navigate} ResetModal={HapusJawabanModal} />;
-      else if (route === "materi-manager") screen = <MateriGuruV2 store={store} />;
-      else if (route === "mission-guru") screen = <MisiGuruV2 store={store} />;
-      else if (route === "ujian-guru") screen = <UjianGuru store={store} />;
-      else screen = <DashboardGuruV2 store={store} navigate={navigate} NilaiEssayModal={NilaiEssayModal} JadwalHariIni={JadwalHariIni} />;
-    } else {
-      if (route === "home") screen = <BerandaSiswa user={user} store={store} navigate={navigate} MissionModal={MisiModal} />;
-      else if (route === "leaderboard") screen = <RankingScreen user={user} store={store} />;
-      else if (route === "tugas") screen = <DaftarTugasSiswa user={user} store={store} navigate={navigate} />;
-      else if (route === "tugas-detail") screen = <DetailTugasSiswa user={user} store={store} tugasId={params.tugasId} navigate={navigate} />;
-      else if (route === "review-tugas") screen = <ReviewTugasSiswa user={user} store={store} tugasId={params.tugasId} navigate={navigate} />;
-      else if (route === "kerjakan") screen = <KerjakanTugas user={user} store={store} tugasId={params.tugasId} navigate={navigate} />;
-      else if (route === "profil") screen = <ProfilSiswaV2 user={user} store={store} navigate={navigate} LaporModal={LaporModal} />;
-      else if (route === "rapor") screen = <RaporSiswaV2 user={user} store={store} navigate={navigate} />;
-      else if (route === "latihan-mandiri") screen = <LatihanMandiri user={user} store={store} navigate={navigate} PersiapanSlot={PersiapanKartu} />;
-      else if (route === "persiapan") screen = <PersiapanSAS user={user} store={store} navigate={navigate} paketId={params.paketId} mapel={params.mapel} />;
-      else if (route === "mission") screen = <MisiSiswa user={user} store={store} navigate={navigate} />;
-      else if (route === "ujian") screen = <UjianSiswa user={user} store={store} navigate={navigate} />;
-      else if (route === "chat") screen = <ChatScreen user={user} store={store} params={params} navigate={navigate} />;
-      else screen = <BerandaSiswa user={user} store={store} navigate={navigate} MissionModal={MisiModal} />;
-    }
-  }
-  return <>
-    {!user ? <Welcome><LoginScreen onLogin={handleLogin} /></Welcome> :
-      <div className="shell">
-        <header className="hdr">
-          <div className="hdr-brand">
-            <div className="hdr-mark"><LogoBold size={30} /></div>
-            <div className="hdr-name"><b>Astrolab</b><small>OUR CLASSROOM</small></div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span className="hdr-role">{user.role === "guru" ? "Guru" : `Kelas ${user.jenjang}`}</span>
-            <button onClick={() => navigate(user.role === "guru" ? "profil-guru" : "profil")} style={{ background: "none", border: "none", cursor: "pointer", borderRadius: "50%", padding: 0, display: "flex" }}>
-              <Avatar name={user.nama} size="sm" photo={store.getPhoto(user.uid || user.id)} />
-            </button>
-            <button type="button" className="hdr-out" onClick={handleLogout}>Keluar</button>
-          </div>
-        </header>
-        <div className="body">
-          <Sidebar user={user} route={route} navigate={navigate} onLogout={handleLogout} store={store} />
-          <main className="main" ref={mainRef}>{user.role !== "guru" && <BannerUjianSiswa store={store} route={route} navigate={navigate} />}{screen}</main>
-        </div>
-        <footer className="footer">Our Classroom · <b>© 2026 M. Hasanul Fatta</b> — All rights reserved</footer>
-        {!hideNav && <BottomNav user={user} route={route} navigate={navigate} store={store} />}
-      </div>}
-    {user && user.role !== "guru" && <RekapOtomatis store={store} tahan={showPushPrompt || route === "kerjakan" || route === "ujian"} />}
-    <NotifToastContainer notifs={notifs} onDismiss={dismissNotif} />
-    {/* Push notification permission prompt — shows every login until allowed */}
-    {showPushPrompt && route !== "ujian" && (
-      <div className="modal-overlay" onClick={dismissPushPrompt} style={{ zIndex: 9999 }}>
-        <div className="modal" style={{ maxWidth: 360, textAlign: "center" }} onClick={e => e.stopPropagation()}>
-          <div style={{ width: 56, height: 56, borderRadius: "50%", background: "linear-gradient(135deg, #0d6b7a 0%, #0a8a7a 100%)", color: "#fff", display: "grid", placeItems: "center", margin: "0 auto 14px", fontSize: 28 }}>
-            🔔
-          </div>
-          <h3 style={{ fontSize: 17, margin: "0 0 8px" }}>Aktifkan Notifikasi</h3>
-          <p style={{ fontSize: 13, color: "var(--ink-3)", lineHeight: 1.6, marginBottom: 20 }}>
-            Dapatkan pengingat deadline tugas, pesan dari {user?.role === "guru" ? "siswa" : "guru"}, dan info penting lainnya langsung di HP kamu.
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <button onClick={requestPushPermission} style={{
-              width: "100%", padding: "12px 0", borderRadius: 12, border: "none",
-              background: "linear-gradient(135deg, #0d6b7a 0%, #0a8a7a 100%)",
-              color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer"
-            }}>Izinkan Notifikasi</button>
-            <button onClick={dismissPushPrompt} style={{
-              width: "100%", padding: "10px 0", borderRadius: 12, border: "none",
-              background: "transparent", color: "var(--ink-3)", fontSize: 13, cursor: "pointer"
-            }}>Nanti saja</button>
-          </div>
-        </div>
-      </div>
-    )}
-  </>;
+
+  useEffect(() => { document.documentElement.classList.add("a6"); }, []);
+  if (store.loading || authLoading) return <Pembuka />;
+  if (!user) return <Masuk masuk={masukAkun} />;
+  return <Aplikasi key={user.uid} user={user} store={store} jejak={jejak} navigate={navigate} kembali={kembali} onLogout={handleLogout} notifs={notifs} dismissNotif={dismissNotif} push={push} K={K} />;
 }
 
 export default function App() {

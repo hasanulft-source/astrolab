@@ -18,4 +18,12 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    // Tampilan baru: gerak dipegang mesin pegas lewat ref, jadi aturan khusus React Compiler tidak dipakai di sini
+    files: ['src/a6/**/*.{js,jsx}'],
+    rules: {
+      'react-hooks/refs': 'off', 'react-hooks/immutability': 'off', 'react-hooks/set-state-in-effect': 'off', 'react-hooks/purity': 'off',
+      'react-hooks/globals': 'off', 'react-hooks/preserve-manual-memoization': 'off', 'react-hooks/exhaustive-deps': 'off', 'react-hooks/use-memo': 'off', 'react-refresh/only-export-components': 'off',
+    },
+  },
 ])

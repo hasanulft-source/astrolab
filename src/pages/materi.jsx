@@ -11,65 +11,8 @@ import { LabViewer, LabPantau, PilihLab, BarisLab } from "./lab";
 import { AturBabModal, UbahMateriModal, PilihanBab } from "./bab";
 import { DAFTAR_LAB, cariLab, sesiTerbuka } from "../utils/lab-store";
 import { babCocok, daftarBab, judulBab, nomorBab, urutBab } from "../utils/bab";
-
-// Key STABIL untuk progress latihan: hash teks pertanyaan.
-// Soal dari tugas lama sering TIDAK punya `id` (codebase pakai origIdx sebagai fallback),
-// jadi tracking by id gagal diam-diam. Hash teks selalu ada untuk soal sistem & upload.
-function latihanSoalKey(pertanyaan) {
-  const str = (pertanyaan || "").trim().toLowerCase().replace(/\s+/g, " ");
-  let h = 5381;
-  for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
-  return "q" + h.toString(36);
-}
-
-// Dedup soal latihan by teks pertanyaan (soal sama bisa datang dari tugas & upload guru).
-function dedupSoal(arr) {
-  const seen = new Set();
-  const out = [];
-  for (const s of arr) {
-    const k = (s.pertanyaan || "").trim().toLowerCase();
-    if (!k || seen.has(k)) continue;
-    seen.add(k); out.push(s);
-  }
-  return out;
-}
-
-// Kolam soal Latihan Mandiri untuk 1 jenjang, SAMA PERSIS yang dilihat siswa:
-// gabungan soal SISTEM (PG dari tugas yang sudah lewat deadline) + soal UPLOAD guru (/latihanSoal),
-// dikelompokkan { mapel: { bab: soal[] } } dan sudah dedup. Tiap soal ditandai _sumber.
-function collectLatihanPool(store, jenjang) {
-  const map = {}; // "mapel||bab" -> soal[]
-  const now = Date.now();
-  store.getTugas().forEach(t => {
-    if (t.jenjang !== jenjang) return;
-    if (!t.materi?.trim() || !t.soal?.length || !t.deadline) return;
-    const dl = new Date(t.deadline).getTime();
-    if (isNaN(dl) || dl > now) return; // hanya tugas yang sudah lewat deadline
-    const pg = t.soal.filter(s => s.type === "pg" && s.pertanyaan?.trim() && s.opsi?.length >= 2 && s.jawaban !== undefined && s.jawaban !== null);
-    if (!pg.length) return;
-    const key = `${t.mapel || "Lainnya"}||${t.materi.trim()}`;
-    (map[key] = map[key] || []).push(...pg.map(s => ({ ...s, pembahasan: s.pembahasan || "", _sumber: "sistem" })));
-  });
-  store.getLatihanSoal().filter(s => s.jenjang === jenjang).forEach(s => {
-    const key = `${s.mapel || "Lainnya"}||${s.bab || "Umum"}`;
-    (map[key] = map[key] || []).push({ ...s, pembahasan: s.pembahasan || "", _sumber: "upload" });
-  });
-  const grouped = {};
-  Object.entries(map).forEach(([key, arr]) => {
-    const [mapel, bab] = key.split("||");
-    (grouped[mapel] = grouped[mapel] || {})[bab] = dedupSoal(arr);
-  });
-  return grouped;
-}
-
-// Ekstrak ID video YouTube dari berbagai bentuk URL (watch, youtu.be, embed, shorts, live) atau ID polos.
-function parseYoutubeId(url) {
-  if (!url) return null;
-  const u = url.toString().trim();
-  if (/^[a-zA-Z0-9_-]{11}$/.test(u)) return u;
-  const m = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|[?&]v=)([a-zA-Z0-9_-]{11})/);
-  return m ? m[1] : null;
-}
+import { loadJsPdf, loadPdfJs, pdfToImagesDual } from "../utils/pdf";
+import { collectLatihanPool, dedupSoal, latihanSoalKey, normalizeEmbedUrl, parseYoutubeId } from "../utils/latihan";
 
 // Viewer materi tipe VIDEO — overlay full-screen dengan embed YouTube 16:9.
 function YoutubeMateriViewer({ materi, onBack, store, user, lainnya = null, onBuka = null }) {
@@ -124,15 +67,6 @@ function YoutubeMateriViewer({ materi, onBack, store, user, lainnya = null, onBu
       {md.isSiswa && !materi.autoDone && !md.done && <footer className="mv2-foot"><MateriDoneBar md={md} label="Selesai nonton" /></footer>}
     </div>
   );
-}
-
-// Normalisasi URL embed web: tambahkan https:// kalau belum ada protokol.
-function normalizeEmbedUrl(url) {
-  if (!url) return null;
-  const s = url.toString().trim();
-  if (!s) return null;
-  const full = /^https?:\/\//i.test(s) ? s : `https://${s}`;
-  return /^https?:\/\/[^\s.]+\.[^\s]+/i.test(full) ? full : null;
 }
 
 // Metadata tampilan per tipe materi (ikon, warna, label).
@@ -292,73 +226,6 @@ function WebMateriViewer({ materi, onBack, store, user }) {
       )}
     </div>
   );
-}
-
-// Helper: convert PDF pages to compressed JPEG base64 array via pdf.js (loaded from CDN on demand)
-let _pdfjsLoaded = false;
-async function loadPdfJs() {
-  if (_pdfjsLoaded && window.pdfjsLib) return window.pdfjsLib;
-  return new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs";
-    s.type = "module";
-    // pdf.js ESM needs a different loading approach — use globalThis workaround
-    const s2 = document.createElement("script");
-    s2.type = "module";
-    s2.textContent = `import * as pdfjsLib from "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs";pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs";window.pdfjsLib=pdfjsLib;window.dispatchEvent(new Event("pdfjsReady"));`;
-    document.head.appendChild(s2);
-    const onReady = () => { _pdfjsLoaded = true; window.removeEventListener("pdfjsReady", onReady); resolve(window.pdfjsLib); };
-    window.addEventListener("pdfjsReady", onReady);
-    setTimeout(() => reject(new Error("Gagal memuat PDF library")), 15000);
-  });
-}
-
-
-// Dual quality: HD (7 hari pertama) + compressed (arsip setelahnya)
-// Render PDF sekali di resolusi tinggi, lalu downscale untuk versi arsip
-async function pdfToImagesDual(file, onProgress) {
-  const pdfjsLib = await loadPdfJs();
-  const arrayBuffer = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-  const hdPages = [];
-  const loPages = [];
-  for (let i = 1; i <= pdf.numPages; i++) {
-    if (onProgress) onProgress(i, pdf.numPages);
-    const page = await pdf.getPage(i);
-    const vp = page.getViewport({ scale: 1 });
-    // HD: render besar (max 1800px), quality 0.85
-    const hdScale = Math.min(3, 1800 / vp.width);
-    const hdVp = page.getViewport({ scale: hdScale });
-    const hdC = document.createElement("canvas");
-    hdC.width = Math.round(hdVp.width);
-    hdC.height = Math.round(hdVp.height);
-    await page.render({ canvasContext: hdC.getContext("2d"), viewport: hdVp }).promise;
-    hdPages.push(hdC.toDataURL("image/jpeg", 0.85));
-    // Arsip: downscale dari HD canvas (max 1200px, quality 0.6)
-    const loW = Math.min(hdC.width, 1200);
-    const loRatio = loW / hdC.width;
-    const loH = Math.round(hdC.height * loRatio);
-    const loC = document.createElement("canvas");
-    loC.width = loW;
-    loC.height = loH;
-    loC.getContext("2d").drawImage(hdC, 0, 0, loW, loH);
-    loPages.push(loC.toDataURL("image/jpeg", 0.6));
-  }
-  return { hdPages, loPages, numPages: pdf.numPages };
-}
-
-// Helper: load jspdf for PDF download from CDN
-let _jspdfLoaded = false;
-async function loadJsPdf() {
-  if (_jspdfLoaded && window.jspdf) return window.jspdf;
-  return new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js";
-    s.onload = () => { _jspdfLoaded = true; resolve(window.jspdf); };
-    s.onerror = () => reject(new Error("Gagal memuat jspdf"));
-    document.head.appendChild(s);
-    setTimeout(() => reject(new Error("Timeout memuat jspdf")), 15000);
-  });
 }
 
 function MateriViewer({ materi, store, onBack, user, lainnya = null, onBuka = null }) {

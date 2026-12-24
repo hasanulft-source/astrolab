@@ -1,0 +1,29 @@
+// Halaman pembuka satu lab 3D, lalu labnya sendiri dibuka penuh layar (LabViewer memegang simpan otomatis).
+import { useEffect, useRef, useState } from 'react';
+import { B, jepit, karet, seret, titik } from '../pegas';
+import { Bagian, Cap, Gulir, KepalaPulang, Lajur, Senyap, Tmb, aset } from '../dasar';
+import { Ik } from '../ikon';
+import { LAB_GAMBAR } from '../isi/gambar';
+import { LabViewer } from '../../pages/lab';
+import { cariLab, sesiTerbuka } from '../../utils/lab-store';
+import { judulBab } from '../../utils/bab';
+
+const LANGKAH = {
+  troli: ['Tarik troli dengan gaya 2, 4, 6, dan 8 N', 'Baca neraca pegas, hitung percepatannya', 'Bandingkan dua grafik, lalu simpulkan'], labi: ['Naik labi-labi menyusuri Banda Aceh', 'Ukur jarak dan waktunya, hitung kelajuannya', 'Baca grafik geraknya'],
+  rumput: ['Hitung rumpun di tiga petak', 'Gambar grafiknya, hitung persen perubahannya', 'Bedakan kompetisi dari interaksi lain'], sawah: ['Susun jaring makanan dari kamera jebak', 'Ukur dua sawah, dengan dan tanpa ular', 'Rancang pengendalian tikus'],
+  sungai: ['Ukur pH, oksigen, dan jenis ikan di empat titik', 'Cari yang menghabiskan oksigennya', 'Pilih solusi yang masuk anggaran'], waktu: ['Putar bola dunia, ukur berapa derajat tiap jam', 'Isi tabel jam empat kota', 'Atur jam rapat empat kota'],
+  musim: ['Ukur lama siang di Oslo dan Banda Aceh', 'Uji dugaan jarak dan kemiringan sumbu', 'Tebak kota misterius dari lama siangnya'], bulan: ['Buat empat fase Bulan', 'Buat gerhana, lalu hitung siklusnya', 'Baca pasang surut di dermaga Lampulo']
+};
+export function Lab({ store, user, materiId }) {
+  const m = store.getMateriList().find(x => x.id === materiId), l = m && cariLab(m.labId), [buka, setBuka] = useState(false), gbr = useRef(null), ph = useRef(null);
+  useEffect(() => { const p = ph.current; if (!p) return; return seret(p, { sumbu: 'x', akar: p, saring: e => titik(e, p).x > 34, gerak: d => B(gbr.current).set({ x: karet(d.dx, 46), ry: jepit(d.dx * .04, -7, 7) }), lepas: d => B(gbr.current).ke({ x: 0, ry: 0 }, 'lenting', { x: d.vx * .3 }) }); }, [!!l]);
+  if (!m || !l) return <Gulir><KepalaPulang judul="Lab 3D" /><Senyap judul="Lab ini belum bisa dibuka" raut="biasa">Tutup lalu buka lagi Astrolab untuk mengambil versi terbarunya.</Senyap></Gulir>;
+  const siswa = user.role === 'siswa', r = siswa ? store.getLabSaya(m.labId) : null, selesai = r?.tuntas || (siswa && store.isMateriDone(m.id)), sesi = sesiTerbuka(m, store.waktuServer?.() || Date.now());
+  return <><Gulir kaki={<Tmb gaya="utama" onClick={() => setBuka(true)}>{!siswa ? 'Coba lab ini' : selesai ? 'Buka lagi' : r?.data ? 'Lanjutkan' : 'Buka lab'}</Tmb>}><KepalaPulang gelap />
+    <div className="a-pahlawan a-tinggi" data-atas="gelap" data-tahan="" ref={ph}><img ref={gbr} src={aset(LAB_GAMBAR[m.labId] || 'lab-troli')} alt="" draggable="false" /></div>
+    <div className="a-judul-besar"><Cap w={sesi ? 'amber' : undefined}>{sesi ? 'Sedang dibuka gurumu' : judulBab(m.bab) || m.bab}</Cap><h1>{m.judul}</h1><p>{l.topik}. {l.lkpd}.</p></div>
+    {r && <div className="a-maju-lab"><b>{selesai ? 'Sudah selesai' : `${r.data || 0} dari ${l.data} data terisi`}</b><Lajur isi={selesai ? 1 : (r.data || 0) / l.data} />{r.pasangan && <small>Dikerjakan bersama {store.getAllSiswa(user.jenjang).find(s => s.id === r.pasangan)?.nama || r.pasangan}</small>}</div>}
+    <Bagian judul="Yang kamu lakukan" />{(LANGKAH[m.labId] || ['Menduga dulu sebelum mengukur', 'Mengukur dan mencatat datamu sendiri', 'Membandingkan, lalu menyimpulkan']).map((x, i) => <div key={i} className="a-baris" style={{ '--sela': '58px' }}><span className="a-ubin">{i + 1}</span><span>{x}</span><span /></div>)}
+    <div className="a-kotak-info"><Ik n="hp" u={20} /><p>Paling enak di laptop, satu komputer berdua. Di HP juga jalan, putar layarnya mendatar. Berkasnya sekitar {l.mb} MB, cukup sekali.</p></div>
+  </Gulir>{buka && <LabViewer materi={m} store={store} user={siswa ? user : null} onBack={() => setBuka(false)} />}</>;
+}

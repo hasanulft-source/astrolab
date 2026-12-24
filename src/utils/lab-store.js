@@ -197,6 +197,8 @@ const UMUM = { buka: "Baru masuk", selesai: "Rangkuman", bebas: "Main bebas" };
 export const labelLangkah = (r, lab) => { const l = lab.langkah[r.fase] || UMUM[r.fase] || "Berjalan"; return typeof l === "function" ? l(r) : l; };
 
 const MENIT = 60000;
+// Kelompok yang memanggil guru dan belum dijawab. Panggilan lebih dari 40 menit dianggap sudah lewat.
+export const angkatTangan = (r, now) => !!r?.tangan && !(r.dijawab >= r.tangan) && now - r.tangan < 40 * MENIT;
 // Alasan sebuah komputer perlu didatangi guru, atau null. Lebih dari 3 jam diam = pelajarannya memang sudah selesai.
 export function perluBantuan(r, now, lab) {
   if (r.tuntas) return null;
@@ -278,11 +280,15 @@ export function useLabStore(fb, currentUser) {
     if (teman) update(ref(db, `labHasil/${labId}/${teman}`), { ...isi, pasangan: myId }).catch(() => {});
   };
 
+  // Siswa menekan "Panggil guru" dari dalam lab; guru menjawabnya dari layar Pantau dan siswanya langsung melihat jawabannya.
+  const panggilGuru = async (labId, nyala) => { if (!myId || isGuru) return; await update(ref(db, `labHasil/${labId}/${myId}`), nyala ? { tangan: serverTimestamp(), dijawab: null } : { tangan: null, dijawab: null }); };
+  const jawabTangan = async (labId, siswaId) => { await update(ref(db, `labHasil/${labId}/${siswaId}`), { dijawab: serverTimestamp() }); };
+
   const kosongkanLab = async (labId, ids) => {
     const patch = {};
     ids.forEach(id => { if (semua[labId]?.[id]) patch[`labHasil/${labId}/${id}`] = null; });
     if (Object.keys(patch).length) await update(ref(db), patch);
   };
 
-  return { getLabHasil, getLabSaya, isLabTuntas, muatLab, simpanLab, kosongkanLab, isLabDitolak: () => labDitolak };
+  return { panggilGuru, jawabTangan, getLabHasil, getLabSaya, isLabTuntas, muatLab, simpanLab, kosongkanLab, isLabDitolak: () => labDitolak };
 }

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { I } from "../components/icons";
 import { shuffle } from "../utils/helpers";
 import { LatihanQuiz } from "./materi";
+import { latihanSoalKey as kunciSoal } from "../utils/latihan";
 import { PAKET_PERSIAPAN } from "../data/persiapan-sas";
 import "../styles/persiapan.css";
 
@@ -47,29 +48,21 @@ export function paketSemua(store) {
   return hasil;
 }
 
-function hMinus(p) {
+export function hMinus(p) {
   const hariIni = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); // tanggal WIB
   const d = Math.round((Date.parse(p.tgl) - Date.parse(hariIni)) / HARI);
   return d > 1 ? `H-${d}` : d === 1 ? "Besok" : d === 0 ? "Hari ini" : "Selesai";
 }
 
-function progresSub(store, p, s) {
+export function progresSub(store, p, s) {
   const seen = store.getLatihanSeen(p.id, s.id);
   const total = s.soal.length;
   const dilatih = s.soal.filter(q => seen.has(kunciSoal(q.pertanyaan))).length;
   const skor = store.getSkorLatihan ? store.getSkorLatihan(p.id, s.id) : null;
   return { total, dilatih, skor };
 }
-// HARUS sama dengan latihanSoalKey di materi.jsx (dipakai LatihanQuiz untuk menandai soal sudah dilatih)
-function kunciSoal(pertanyaan) {
-  const str = (pertanyaan || "").trim().toLowerCase().replace(/\s+/g, " ");
-  let h = 5381;
-  for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
-  return "q" + h.toString(36);
-}
-
 // ─── Kartu di halaman Mandiri (krem + tombol amber, mockup SiswaMandiri) ───
-function progresPaket(store, p) {
+export function progresPaket(store, p) {
   const tuntas = p.sub.filter(x => { const sk = progresSub(store, p, x).skor; return sk && sk.total && sk.terbaik / sk.total >= 0.7; }).length;
   const sim = store.getSkorLatihan ? store.getSkorLatihan(p.id, "simulasi") : null;
   return { tuntas, sim, pct: p.sub.length ? Math.round(tuntas / p.sub.length * 100) : sim && sim.total ? Math.round(sim.terbaik / sim.total * 100) : 0 };

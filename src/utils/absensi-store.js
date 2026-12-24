@@ -49,6 +49,9 @@ export function useAbsensiStore(fb, currentUser, ext = {}) {
     });
     await update(ref(db), { [`jadwalMengajar/${kunciPeriode(periode)}`]: { slot, diubahAt: Date.now() } });
   };
+  // Jam bel sekolah, dipakai semua semester. Disimpan di jadwalMengajar/_bel supaya tidak ikut tertimpa saat jadwal disimpan.
+  const getBel = () => { const b = jadwalSemua._bel; return b && Number(b.jp) >= 10 && Number(b.mulai) >= 0 ? b : null; };
+  const simpanBel = async bel => { await update(ref(db), { "jadwalMengajar/_bel": bel ? { mulai: Number(bel.mulai), jp: Number(bel.jp), jeda: bel.jeda || null } : null }); };
   // Kelas yang diajar semester ini (unik per jenjang+mapel), dengan label rombel dari jadwal
   const getKelasAjar = () => {
     const m = new Map();
@@ -77,5 +80,5 @@ export function useAbsensiStore(fb, currentUser, ext = {}) {
     return { ditulis: Object.keys(patch).length, dilewati };
   };
 
-  return { getJadwal, getJadwalTerakhirLain, simpanJadwal, getKelasAjar, getAbsensi, getAbsensiKelas, getSemuaKelasAbsensi, simpanAbsensi, hapusAbsensi, imporAbsensi, siapAbsensi };
+  return { getBel, simpanBel, getJadwal, getJadwalTerakhirLain, simpanJadwal, getKelasAjar, getAbsensi, getAbsensiKelas, getSemuaKelasAbsensi, simpanAbsensi, hapusAbsensi, imporAbsensi, siapAbsensi };
 }
