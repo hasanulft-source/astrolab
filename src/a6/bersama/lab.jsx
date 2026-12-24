@@ -1,10 +1,10 @@
-// Halaman pembuka satu lab 3D, lalu labnya sendiri dibuka penuh layar (LabViewer memegang simpan otomatis).
+// Halaman pembuka satu lab 3D, lalu labnya sendiri dibuka penuh layar (LabPenuh memegang simpan otomatis).
 import { useEffect, useRef, useState } from 'react';
 import { B, jepit, karet, seret, titik } from '../pegas';
 import { Bagian, Cap, Gulir, KepalaPulang, Lajur, Senyap, Tmb, aset } from '../dasar';
 import { Ik } from '../ikon';
 import { LAB_GAMBAR } from '../isi/gambar';
-import { LabViewer } from '../../pages/lab';
+import { LabPenuh } from './lab-layar';
 import { cariLab, sesiTerbuka } from '../../utils/lab-store';
 import { judulBab } from '../../utils/bab';
 
@@ -25,5 +25,5 @@ export function Lab({ store, user, materiId }) {
     {r && <div className="a-maju-lab"><b>{selesai ? 'Sudah selesai' : `${r.data || 0} dari ${l.data} data terisi`}</b><Lajur isi={selesai ? 1 : (r.data || 0) / l.data} />{r.pasangan && <small>Dikerjakan bersama {store.getAllSiswa(user.jenjang).find(s => s.id === r.pasangan)?.nama || r.pasangan}</small>}</div>}
     <Bagian judul="Yang kamu lakukan" />{(LANGKAH[m.labId] || ['Menduga dulu sebelum mengukur', 'Mengukur dan mencatat datamu sendiri', 'Membandingkan, lalu menyimpulkan']).map((x, i) => <div key={i} className="a-baris" style={{ '--sela': '58px' }}><span className="a-ubin">{i + 1}</span><span>{x}</span><span /></div>)}
     <div className="a-kotak-info"><Ik n="hp" u={20} /><p>Paling enak di laptop, satu komputer berdua. Di HP juga jalan, putar layarnya mendatar. Berkasnya sekitar {l.mb} MB, cukup sekali.</p></div>
-  </Gulir>{buka && <LabViewer materi={m} store={store} user={siswa ? user : null} onBack={() => setBuka(false)} />}</>;
+  </Gulir>{buka && <LabPenuh materi={m} store={store} user={siswa ? user : null} onBack={() => setBuka(false)} />}</>;
 }

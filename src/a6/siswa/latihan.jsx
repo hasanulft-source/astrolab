@@ -10,7 +10,7 @@ import { benarSoal, catatJawaban, terjawab } from '../../utils/kuis-nilai';
 import { collectLatihanPool, dedupSoal, latihanSoalKey } from '../../utils/latihan';
 import { shuffle } from '../../utils/helpers';
 import { cariTopik } from '../isi/topik';
-import { paketUntuk } from '../../pages/persiapan';
+import { paketUntuk } from '../../utils/persiapan';
 
 const LANGSUNG = ['pg', 'tf', 'excel']; // sekali sentuh langsung diperiksa
 const tipe = s => (s.type ? s : { ...s, type: 'pg' });

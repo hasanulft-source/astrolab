@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { Lembar } from '../rangka';
 import { Bagian, Baris, Cap, CincinIsi, Gulir, KepalaPulang, Senyap, Tmb, Ubin, bedaHari, tulisTgl } from '../dasar';
 import { Ik } from '../ikon';
-import { paketUntuk, progresPaket, progresSub } from '../../pages/persiapan';
+import { paketUntuk, progresPaket, progresSub, usePaket } from '../../utils/persiapan';
 
 const persen = s => (s?.total ? Math.round(s.terbaik / s.total * 100) : null);
 export function Persiapan({ user, store, navigate, paketId, mapel }) {
+  usePaket(store);
   const P = paketUntuk(store, user.jenjang), p = P.find(x => x.id === paketId) || P.find(x => x.mapel === mapel) || P[0], [sub, setSub] = useState(null);
   if (!p) return <Gulir><KepalaPulang judul="Persiapan ujian" /><Senyap judul="Belum ada ujian yang dijadwalkan" raut="biasa">Begitu gurumu mengisi tanggal SAS, persiapannya muncul di sini.</Senyap></Gulir>;
   const g = progresPaket(store, p), sim = persen(g.sim), nSim = p.simulasi.length || p.jumlahSAS || 0, n = bedaHari(p.tgl + 'T07:00'), lemah = p.sub.filter(x => { const s = persen(progresSub(store, p, x).skor); return s !== null && s < 70; });

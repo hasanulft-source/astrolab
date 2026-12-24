@@ -5,7 +5,7 @@ import { useLayar, useRangka } from '../rangka';
 import { Maskot, Tmb, aset } from '../dasar';
 import { Ik } from '../ikon';
 import { apiGambar, tingkat } from './bersama';
-import { TIERS, ALL_BADGES } from '../../components/gamification';
+import { TIERS, ALL_BADGES } from '../../utils/level';
 import { isLewat, kemajuanKelas } from '../../utils/tugas';
 
 // Benda dimiringkan jari, seperti memegang pin sungguhan

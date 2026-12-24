@@ -265,6 +265,8 @@ function pasangTekan(el) {
 const iOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 const penutup = []; // lembar yang sedang terbuka, paling atas di belakang
 const pendengarLembar = new Set();
+// Lapisan penuh layar di luar Lembar (lab, cerita rekap) ikut bisa ditutup tombol kembali HP dan Esc
+export function usePenutup(f) { const F = useRef(f); useEffect(() => { F.current = f; }); useEffect(() => daftarPenutup(() => F.current?.()), []); }
 function daftarPenutup(f) { penutup.push(f); pendengarLembar.forEach(x => x(penutup.length)); return () => { const i = penutup.indexOf(f); if (i >= 0) penutup.splice(i, 1); pendengarLembar.forEach(x => x(penutup.length)); }; }
 function useMundur(bisa, mundur) {
   const jaga = useRef(false), abaikan = useRef(false), [nLembar, setN] = useState(0), f = useRef(mundur); f.current = mundur;
@@ -310,7 +312,7 @@ export function Rangka({ jejak, navigate, kembali, tabs, menu, kakiSamping, tabD
   const mundur = () => { const J = jejakRef.current, atas = J[J.length - 1]; if (kunciRef.current(atas.route)) return; if (J.length > 1) kembaliRef.current(1); else mundurTab?.(); };
   useMundur(jejak.length > 1 || !!mundurTab, mundur);
   // Esc menutup lembar teratas, atau kembali satu layar kalau tidak ada lembar
-  useEffect(() => { const f = e => { if (e.key !== 'Escape' || e.defaultPrevented) return; if (penutup.length) { e.preventDefault(); return penutup[penutup.length - 1](); } if (jejakRef.current.length > 1 && !document.querySelector('.modal-overlay,.lb-layar,.rp-overlay')) mundur(); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
+  useEffect(() => { const f = e => { if (e.key !== 'Escape' || e.defaultPrevented) return; if (penutup.length) { e.preventDefault(); return penutup[penutup.length - 1](); } if (jejakRef.current.length > 1) mundur(); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
 
   // Papan ketik: aplikasinya menyusut ke atas papan ketik. Di iPhone tinggi halaman tidak ikut berubah, jadi diatur sendiri.
   useEffect(() => {

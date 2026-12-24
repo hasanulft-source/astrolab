@@ -6,7 +6,7 @@ import { Ik } from '../ikon';
 import { Lembar } from '../rangka';
 import { HURUF, bacaAngka } from '../../utils/kuis-nilai';
 import { evalExcelFormula } from '../../utils/rumus-coba';
-import { SandboxPlayer } from '../../components/sandbox';
+import { KerjakanTabel } from './tabel';
 
 const rapiAngka = (v, langkah = 1) => { const d = String(langkah).includes('.') ? String(langkah).split('.')[1].length : 0; return koma(v, d); };
 export const acakTetap = (n, benih) => { let h = 2166136261; for (const c of String(benih)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0) / 4294967296), a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } if (n > 1 && a.every((x, i) => x === i)) a.push(a.shift()); return a; };
@@ -174,7 +174,7 @@ function RumusTabel({ q, j, ubah, kunci }) {
     <form className="a-coba-rumus" onSubmit={e => { e.preventDefault(); hitung(); }}><input className="a-isian a-mono" value={r} onChange={e => setR(e.target.value)} placeholder="Coba rumus, misalnya =SUM(B1:B3)" aria-label="Coba rumus" autoCapitalize="characters" autoCorrect="off" spellCheck="false" /><button type="submit" className="a-tmb a-lembut" disabled={!r.trim()}>Hitung</button></form>
     {h && <p className={'a-hasil-rumus' + (h.error ? ' a-galat' : '')} role="status">{h.error || <>{h.r} menghasilkan <b>{String(h.value)}</b></>}</p>}<Pilih q={q} j={j} ubah={ubah} kunci={kunci} /></>;
 }
-function TabelLatihan({ q, j, ubah }) { return <div className="a-lama a-lama-sisip"><SandboxPlayer soal={q} value={j} onChange={ubah} /></div>; }
+const TabelLatihan = p => <KerjakanTabel {...p} Pilih={Pilih} />;
 
 const BENTUK = { pg: Pilih, tf: BenarSalah, komplex: Beberapa, pasang: Tali, urut: Urut, grafik: Grafik, angka: Angka, geser: Perkiraan, essay: Esai, refleksi: Refleksi, pseudocode: Algoritma, debug: CariSalah, excel: RumusTabel, sandbox: TabelLatihan };
 export const adaBentuk = t => !!BENTUK[t];

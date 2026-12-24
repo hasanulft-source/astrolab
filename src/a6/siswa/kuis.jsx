@@ -7,7 +7,7 @@ import { Soal, adaBentuk } from '../soal/main';
 import { adaIsi, isManual, nilaiTugas, sidikSoal, terjawab } from '../../utils/kuis-nilai';
 import { deadlineEnd } from '../../utils/tugas';
 import { fmtDl, shuffle, withTimeout } from '../../utils/helpers';
-import { checkAutoBadges } from '../../components/gamification';
+import { checkAutoBadges } from '../../utils/level';
 
 export const kunciSimpan = (uid, tid) => `astrolab.quiz.${uid}.${tid}`;
 export function bacaSimpan(uid, tid) { try { return JSON.parse(localStorage.getItem(kunciSimpan(uid, tid)) || 'null'); } catch { return null; } }

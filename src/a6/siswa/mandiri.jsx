@@ -11,13 +11,14 @@ import { cariTopik } from '../isi/topik';
 import { cariLab } from '../../utils/lab-store';
 import { judulBab, nomorBab, urutBab } from '../../utils/bab';
 import { collectLatihanPool, latihanSoalKey } from '../../utils/latihan';
-import { paketUntuk, progresPaket } from '../../pages/persiapan';
+import { paketUntuk, progresPaket, usePaket } from '../../utils/persiapan';
 
 export const JENIS = { pdf: ['buku', 'petrol', 'Bacaan'], youtube: ['tonton', 'karang', 'Video'], web: ['tautan', 'langit', 'Tautan web'], lab: ['lab', 'amber', 'Lab 3D'] };
 export const ketMateri = m => (m.tipe === 'youtube' ? 'Video' : m.tipe === 'web' ? 'Halaman interaktif' : m.tipe === 'lab' ? cariLab(m.labId)?.topik || 'Lab 3D' : m.pageCount ? `${m.pageCount} halaman` : 'Bacaan');
 const ketLab = (store, m) => { const l = cariLab(m.labId), r = store.getLabSaya(m.labId); return store.isMateriDone(m.id) || r?.tuntas ? 'Selesai' : r?.data ? `${r.data} dari ${l?.data || r.data} data terisi` : l?.topik || 'Lab 3D'; };
 
 export function Mandiri({ user, store, navigate }) {
+  usePaket(store);
   const mapels = user.jenjang === 'VII' ? ['IPA', 'Informatika'] : ['IPA'], [mi, setMi] = useState([0, 0]), mapel = mapels[mi[0]], [buka, setBuka] = useState(undefined), [lembar, setLembar] = useState(null), deret = useRef(null), daftar = useRef(null);
   const materi = store.getMateriList().filter(m => m.jenjang === user.jenjang), labs = materi.filter(m => m.tipe === 'lab' && cariLab(m.labId)).sort((a, b) => (b.sesi || 0) - (a.sesi || 0) || nomorBab(a.bab) - nomorBab(b.bab)), kolam = collectLatihanPool(store, user.jenjang, true)[mapel] || {}, paket = paketUntuk(store, user.jenjang, mapel);
   const babs = [...new Set([...materi.filter(m => m.mapel === mapel).map(m => m.bab || 'Umum'), ...Object.keys(kolam)])].sort(urutBab).map(bab => {

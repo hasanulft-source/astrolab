@@ -11,7 +11,7 @@ import { ringkasPersiapan } from '../../utils/persiapan-kelas';
 import { getPeriodeAktif, getPeriodeOptions, withTimeout } from '../../utils/helpers';
 import { dariIso, isoTgl } from '../../utils/jadwal';
 import { downloadTemplateSoal, importSoalFromExcel } from '../../utils/excel';
-import { paketSemua } from '../../pages/persiapan';
+import { paketSemua, usePaket } from '../../utils/persiapan';
 import { LembarFoto } from '../siswa/profil';
 import { JENJANG, kata, mapelJenjang } from './bersama';
 import { bacaDiri, nipRapi, simpanDiri } from './diri';
@@ -58,7 +58,7 @@ function LembarDiri({ diri, onSimpan, onTutup }) {
 
 // ─── Persiapan SAS satu pelajaran: tanggal, soal simulasi per kelas, dan siapa yang sudah berlatih ───
 function LembarPersiapan({ mapel, user, store, onTutup }) {
-  const R = useRangka(), c = (store.getPersiapan() || {})[mapel] || {}, K = kelasMapel(mapel), [mode, setMode] = useState(null), [sibuk, setSibuk] = useState(null), h = c.tanggal ? hariMenuju(c.tanggal) : null, paket = useMemo(() => paketSemua(store).filter(p => p.mapel === mapel), [JSON.stringify([c.tanggal, K.map(k => Object.keys(c.simulasi?.[k] || {}).length)]), mapel]), [data, setData] = useState(null), S = store.getAllSiswa(), ids = S.map(s => s.id).join();
+  const bank = usePaket(store), R = useRangka(), c = (store.getPersiapan() || {})[mapel] || {}, K = kelasMapel(mapel), [mode, setMode] = useState(null), [sibuk, setSibuk] = useState(null), h = c.tanggal ? hariMenuju(c.tanggal) : null, paket = useMemo(() => paketSemua(store).filter(p => p.mapel === mapel), [JSON.stringify([c.tanggal, K.map(k => Object.keys(c.simulasi?.[k] || {}).length)]), mapel, bank]), [data, setData] = useState(null), S = store.getAllSiswa(), ids = S.map(s => s.id).join();
   useEffect(() => { if (!paket.length || !store.getProgresLatihanSemua) return; let hidup = true; withTimeout(store.getProgresLatihanSemua(S.map(s => s.id)), 20000).then(d => hidup && setData(d)).catch(() => hidup && setData({})); return () => { hidup = false; }; }, [paket.length, ids]);
   const simpan = async (k, list, asal) => { const { ok, lewat } = keSoalLatihan(list); if (!ok.length) return R.kabari('Tidak ada yang bisa dipakai', { sub: 'Simulasi memakai pilihan ganda dan benar salah', ikon: 'info', w: 'amber' }); setSibuk(k); try { const lama = asal === 'excel' ? [] : Object.values(c.simulasi?.[k] || {}); await withTimeout(store.simpanSimulasi(mapel, k, [...lama, ...ok]), 20000); R.kabari(`${ok.length} soal simulasi masuk`, { sub: `${mapel} kelas ${k}${lewat ? `, ${lewat} dilewati` : ''}`, ikon: 'cek', w: 'hijau' }); } catch (e) { R.kabari('Belum tersimpan', { sub: e?.message, ikon: 'seru', w: 'karang' }); } finally { setSibuk(null); } };
   const excel = async (e, k) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setSibuk(k); try { await simpan(k, await importSoalFromExcel(f), 'excel'); } catch (x) { R.kabari('Berkasnya belum terbaca', { sub: x?.message, ikon: 'seru', w: 'karang' }); } finally { setSibuk(null); } };

@@ -1,41 +1,26 @@
-// Astrolab Classroom — Production LMS
+// Astrolab Classroom
 // © 2026 M. Hasanul Fatta
-// UI: Original (Plus Jakarta Sans + teal #0d6b7a)
-// Engine: Firebase Realtime Database + Firebase Authentication
+// Berkas ini memegang data (useStore, Firebase Realtime Database + Authentication), notifikasi, dan pintu masuk.
+// Semua layarnya ada di src/a6, hitungan murninya di src/utils.
 
 import { useState, useEffect, useRef, useCallback, Component } from "react";
 import { initializeApp } from "firebase/app";
-import { getDatabase, ref, set, get, push, onValue, remove, update, onDisconnect, serverTimestamp } from "firebase/database";
+import { getDatabase, ref, set, get, push, onValue, remove, update, onDisconnect, serverTimestamp, query, orderByChild, equalTo } from "firebase/database";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "firebase/auth";
-import "./styles/main.css";
-import { I } from './components/icons';
-import { shuffle, fmtDl, uid, compressImage, getPeriodeAktif, getPeriodeSeasonBerakhir, getPeriodeOptions, withTimeout, fuzzyMatchText, genSiswaId, getFirstName, genPassword } from './utils/helpers';
-import { Confirm, Card, MapelIcon } from './components/visual';
-import { ALL_BADGES, checkAutoBadges, getLevel, TIERS } from './components/gamification';
+import { fmtDl, getPeriodeAktif, getPeriodeSeasonBerakhir, withTimeout, genSiswaId, getFirstName, genPassword } from './utils/helpers';
+import { ALL_BADGES, getLevel, TIERS } from './utils/level';
 import { hitungRekapKelas } from './utils/rekap-hitung';
-import { RekapStory, RekapGuruPanel } from './pages/rekap';
-import { downloadTemplateSandbox, importSandboxFromExcel, downloadTemplateSoal, downloadTemplateNilaiAkhir, exportRekapNilaiAkhir, importSoalFromExcel, parseNilaiAkhirExcel, exportLatihanSoal } from './utils/excel';
-import { HasilTugas } from './pages/siswa';
-import { RankingScreen } from './pages/ranking';
-import { PilihDariArsipModal, TempelNilaiModal } from './pages/guru';
-import { SandboxPlayer, SandboxEditor, validasiSandbox, nilaiSandbox, jumlahButir, sandboxSelesai } from './components/sandbox';
 import { useUjianStore } from './utils/ujian-store';
 import { useAbsensiStore } from './utils/absensi-store';
 import { useLabStore } from './utils/lab-store';
-import { daftarBab, kunciLatihan, rencanaGantiBab } from './utils/bab';
-import "./styles/redesign.css"; // lapisan redesign "E · halus"
-import "./styles/v4.css"; // v4 tenang (Des 2026): navbar kaca ala tab bar iOS, Beranda & Ranking dipoles — dimuat setelah redesign
-import "./styles/gerak.css"; // animasi klik/layar + menu tombol — dimuat paling akhir
-import { MenuAksi } from './components/menu';
-import { TabelSoal } from './components/ui';
-import { evalExcelFormula } from './utils/rumus-coba';
-import './a6/gaya.css'; // tampilan baru (Des 2026), dimuat setelah semua gaya lama
+import { useOrtuGuru } from './utils/ortu-store';
+import { rataTugas, semesterTerbit, tugasSemester as saringSemester } from './utils/tugas';
+import { kunciLatihan, rencanaGantiBab } from './utils/bab';
+import './a6/gaya.css';
 import './a6/isi.css';
-import './a6/guru.css';
-import './a6/lama.css';
 import { useJejak } from './a6/rangka';
-import { Aplikasi, adalahTab } from './a6/aplikasi';
-import { Gerhana, Masuk, Pembuka } from './a6/masuk';
+import { adalahTab } from './a6/peta';
+import { Gerhana, Gangguan, Masuk, Pembuka } from './a6/masuk';
 import { muatSetelan } from './a6/setelan';
 muatSetelan();
 
@@ -132,11 +117,6 @@ async function delMCache(id) {
   } catch {}
 }
 
-// ─── ACCOUNTS ───
-// Hardcoded accounts removed — semua akun dikelola via Firebase Auth + /accounts/{id}
-// Data siswa diambil dari fbAccounts (Firebase Realtime DB)
-const ACCOUNTS = [];
-
 // ─── STORE (Firebase) ───
 
 
@@ -150,37 +130,45 @@ function useStore() {
   // menimpa poin dari tulisan pertama. Listener Firebase memanggil callback secara sinkron untuk
   // tulisan lokal, jadi statsLive langsung terbarui begitu update() dipanggil.
   const statsLive = useRef({});
-  const [loading, setLoading] = useState(true);
-
-  // Set loading false setelah max 2 detik — tidak bergantung pada Firebase response
+  // Firebase membatalkan pendengar SELAMANYA begitu ditolak, dan sebelum masuk semuanya ditolak. Jadi pendengar baru dipasang
+  // sesudah ada akun yang masuk, dan dipasang ulang kalau akunnya berganti. Orang tua memakai data sendiri (utils/ortu-store.js).
+  const [currentUser, setCurrentUser] = useState(null);
+  const akun = currentUser && currentUser.role !== "ortu" ? currentUser : null, masuk = akun ? akun.uid || akun.id : null;
+  const [fbAccounts, setFbAccounts] = useState([]), [fbGuru, setFbGuru] = useState(null);
+  const [sisaOrtu, setSisaOrtu] = useState({}); // akun orang tua yang pembuatannya terputus di tengah jalan
+  // Layar pertama menunggu data pokok datang supaya tidak sempat menulis "tidak ada tugas" yang keliru
+  const datang = useRef({}), [siap, setSiap] = useState(false), loading = !!masuk && !siap;
+  const tiba = k => { if (datang.current[k]) return; datang.current[k] = true; if (["tugas", "subs", "stats", "akun", "badges"].every(x => datang.current[x])) setSiap(true); };
   useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 500);
+    datang.current = {}; setSiap(false); if (!masuk) return;
+    const t = setTimeout(() => setSiap(true), 20000);
     return () => clearTimeout(t);
-  }, []);
+  }, [masuk]);
 
   // Realtime listeners
   useEffect(() => {
+    if (!masuk) return;
     const tugasRef = ref(db, "tugas");
     const subsRef = ref(db, "submissions");
     const statsRef = ref(db, "stats");
     const u1 = onValue(tugasRef, snap => {
       const data = snap.val();
       setTugas(data ? Object.entries(data).map(([id, v]) => ({ ...v, id })) : []);
-      setLoading(false);
-    }, () => setLoading(false)); // error handler
+      tiba("tugas");
+    }, () => tiba("tugas"));
     const u2 = onValue(subsRef, snap => {
       const data = snap.val();
       const list = data ? Object.entries(data).map(([id, v]) => ({ ...v, id })) : [];
       subsLive.current = list;
-      setSubs(list);
-    }, () => {});
+      setSubs(list); tiba("subs");
+    }, () => tiba("subs"));
     const u3 = onValue(statsRef, snap => {
       const v = snap.val() || {};
       statsLive.current = v; // dibaca getStats — lihat catatan di sana
-      setStats(v);
-    }, () => {});
+      setStats(v); tiba("stats");
+    }, () => tiba("stats"));
     return () => { u1(); u2(); u3(); };
-  }, []);
+  }, [masuk]);
 
   // TUGAS
   // Tugas yang diarsipkan (tugas tahun/semester lalu yang disimpan sebagai templat) disembunyikan dari
@@ -562,16 +550,26 @@ function useStore() {
   };
 
   const [messages, setMessages] = useState({});
-  const [currentUser, setCurrentUser] = useState(null);
 
+  // Guru membaca semua percakapan. Siswa hanya mendengar percakapannya sendiri (dengan guru dan tiap teman sekelas),
+  // jadi pesan dan foto milik orang lain tidak pernah ikut terunduh ke HP-nya.
+  const lawanBicara = currentUser?.role === "siswa" ? [fbGuru?.id || "fata", ...fbAccounts.filter(a => a.role === "siswa" && a.jenjang === currentUser.jenjang && a.id !== currentUser.id).map(a => a.id)].sort().join() : "";
+  const utas = useRef({ lepas: {}, tunggu: {}, t: null });
+  useEffect(() => { // akun berganti: mulai dari kosong
+    const U = utas.current;
+    return () => { Object.values(U.lepas).forEach(f => f()); U.lepas = {}; U.tunggu = {}; clearTimeout(U.t); setMessages({}); };
+  }, [masuk]);
   useEffect(() => {
-    if (!currentUser) return; // Tunggu user login dulu
-    const msgsRef = ref(db, "messages");
-    const u4 = onValue(msgsRef, snap => {
-      setMessages(snap.val() || {});
-    }, () => setMessages({}));
-    return () => u4();
-  }, [currentUser?.uid]);
+    if (!masuk) return;
+    if (currentUser.role === "guru") return onValue(ref(db, "messages"), snap => setMessages(snap.val() || {}), () => setMessages({}));
+    const U = utas.current, mau = new Set(lawanBicara.split(",").filter(Boolean).map(id => getThreadId(currentUser.id, id)));
+    Object.keys(U.lepas).forEach(tid => { if (!mau.has(tid)) { U.lepas[tid](); delete U.lepas[tid]; } });
+    mau.forEach(tid => {
+      if (U.lepas[tid]) return;
+      // Puluhan percakapan datang hampir bersamaan: dikumpulkan dulu supaya layar cukup digambar sekali
+      U.lepas[tid] = onValue(ref(db, `messages/${tid}`), snap => { U.tunggu[tid] = snap.val(); clearTimeout(U.t); U.t = setTimeout(() => { const B = U.tunggu; U.tunggu = {}; setMessages(m => { const n = { ...m }; Object.entries(B).forEach(([k, v]) => { if (v) n[k] = v; else delete n[k]; }); return n; }); }, 40); }, () => {});
+    });
+  }, [masuk, lawanBicara]);
 
   // CHAT — threadId = sorted pair of IDs e.g. "akhdan__fata"
   const getThreadId = (id1, id2) => [id1, id2].sort().join("__");
@@ -618,7 +616,7 @@ function useStore() {
   const getContacts = (myId, myJenjang, myRole) => {
     const allSiswa = getAllAccounts().filter(a => a.role === "siswa");
     const guru = fbGuru || { id: "fata", uid: GURU_UID, role: "guru", nama: "M. Hasanul Fatta", namaDisplay: "Pak Fatta", mapel: "IPA & Informatika" };
-    if (myRole === "guru") return allSiswa;
+    if (myRole === "guru") return [...allSiswa, ...ortuStore.kontakOrtu()];
     // Siswa bisa chat ke guru + sesama siswa sekelas
     const sekelas = allSiswa.filter(a => a.id !== myId && a.jenjang === myJenjang);
     return [guru, ...sekelas];
@@ -631,6 +629,7 @@ function useStore() {
   // BROADCAST
   const [broadcasts, setBroadcasts] = useState([]);
   useEffect(() => {
+    if (!masuk) return;
     const bcRef = ref(db, "broadcasts");
     const u5 = onValue(bcRef, snap => {
       const data = snap.val();
@@ -641,17 +640,19 @@ function useStore() {
         .filter(b => b.expiresAt > now)
         : [];
       setBroadcasts(list.sort((a, b) => b.createdAt - a.createdAt));
-    });
+    }, () => {});
     return () => u5();
-  }, []);
+  }, [masuk]);
 
+  // Akun orang tua di satu jenjang, untuk pemberitahuan
+  const idOrtuKelas = j => ortuStore.daftarOrtu().filter(o => j === "semua" || o.profil?.jenjang === j).map(o => o.akun.id);
   const addBroadcast = async (pesan, target, durasiHari) => {
     const now = Date.now();
     const newRef = push(ref(db, "broadcasts"));
     await set(newRef, { pesan, target, createdAt: now, expiresAt: now + durasiHari * 86400000, durasiHari });
     // Push notification ke siswa target
     try {
-      const siswaIds = getAllSiswa(target === "semua" ? undefined : target).map(s => s.id);
+      const siswaIds = [...getAllSiswa(target === "semua" ? undefined : target).map(s => s.id), ...idOrtuKelas(target)];
       if (siswaIds.length > 0) {
         callPush("sendBulk", {
           targetAccountIds: siswaIds,
@@ -677,16 +678,16 @@ function useStore() {
   // TODO: refactor kalau sistem mulai support kelas granular (VII-1, VII-2, dst).
   const [reports, setReports] = useState([]);
   useEffect(() => {
-    // Hanya guru yang boleh listen ke /reports (aturan Firebase Rules).
-    // Siswa akan dapet PERMISSION_DENIED dan list tetap kosong — itu memang expected.
+    // Hanya guru yang boleh membaca /reports (rules)
+    if (currentUser?.role !== "guru") { setReports([]); return; }
     const rRef = ref(db, "reports");
     const u7 = onValue(rRef, snap => {
       const data = snap.val();
       const list = data ? Object.entries(data).map(([id, v]) => ({ ...v, id })) : [];
       setReports(list.sort((a, b) => b.createdAt - a.createdAt));
-    }, () => setReports([])); // silent fail untuk siswa
+    }, () => setReports([]));
     return () => u7();
-  }, []);
+  }, [currentUser?.role]);
 
   const addReport = async ({ kategori, kategoriLain, deskripsi, pelaporId, pelaporNama, jenjang }) => {
     const now = Date.now();
@@ -728,11 +729,11 @@ function useStore() {
   // nilaiAkhir — guru only listener (siswa fetch langsung di RaporSiswa via get())
   const [nilaiAkhirData, setNilaiAkhirData] = useState({});
   useEffect(() => {
-    if (currentUser && currentUser.role !== "guru") return;
+    if (currentUser?.role !== "guru") { setNilaiAkhirData({}); return; }
     const naRef = ref(db, "nilaiAkhir");
     const u8 = onValue(naRef, snap => {
       setNilaiAkhirData(snap.val() || {});
-    });
+    }, () => {});
     return () => u8();
   }, [currentUser?.role]);
 
@@ -760,7 +761,7 @@ function useStore() {
   // sampai muncul pemicu yang belum pernah ditindaklanjuti. Rules: hanya guru yang bisa baca & tulis.
   const [tindakLanjut, setTindakLanjutData] = useState({});
   useEffect(() => {
-    if (currentUser && currentUser.role !== "guru") return;
+    if (currentUser?.role !== "guru") { setTindakLanjutData({}); return; }
     const u = onValue(ref(db, "tindakLanjut"), snap => setTindakLanjutData(snap.val() || {}), () => setTindakLanjutData({}));
     return () => u();
   }, [currentUser?.role]);
@@ -775,11 +776,11 @@ function useStore() {
   // ─── AKSES REQUEST (siswa minta akses tugas yang sudah lewat deadline) ───
   // Key: `${tugasId}_${siswaId}`. Status: "pending" | "approved" | "rejected"
   const [aksesRequests, setAksesRequests] = useState({});
-  useEffect(() => {
-    const arRef = ref(db, "aksesRequests");
-    const uAR = onValue(arRef, snap => setAksesRequests(snap.val() || {}));
-    return () => uAR();
-  }, []);
+  useEffect(() => { // guru: semua permintaan; siswa: miliknya saja
+    if (!masuk) { setAksesRequests({}); return; }
+    const semua = ref(db, "aksesRequests");
+    return onValue(currentUser.role === "guru" ? semua : query(semua, orderByChild("siswaId"), equalTo(currentUser.id)), snap => setAksesRequests(snap.val() || {}), () => {});
+  }, [masuk]);
 
   const getAksesRequest = (tugasId, siswaId) => aksesRequests[`${tugasId}_${siswaId}`] || null;
   const getAksesPending = () => Object.values(aksesRequests || {}).filter(r => r && r.status === "pending");
@@ -881,10 +882,11 @@ function useStore() {
   // Key: `${tugasId}_${siswaId}`. Guru WAJIB set deadlineBaru + alasan.
   const [susulanData, setSusulanData] = useState({});
   useEffect(() => {
+    if (!masuk) return;
     const suRef = ref(db, "susulan");
-    const u9 = onValue(suRef, snap => setSusulanData(snap.val() || {}));
+    const u9 = onValue(suRef, snap => setSusulanData(snap.val() || {}), () => {});
     return () => u9();
-  }, []);
+  }, [masuk]);
 
   const getSusulan = (tugasId, siswaId) => susulanData[`${tugasId}_${siswaId}`] || null;
 
@@ -992,9 +994,9 @@ function useStore() {
   // nilaiBoost — guru only listener (siswa fetch langsung di RaporSiswa via get())
   const [nilaiBoostData, setNilaiBoostData] = useState({});
   useEffect(() => {
-    if (currentUser && currentUser.role !== "guru") return;
+    if (currentUser?.role !== "guru") { setNilaiBoostData({}); return; }
     const nbRef = ref(db, "nilaiBoost");
-    const u10 = onValue(nbRef, snap => setNilaiBoostData(snap.val() || {}));
+    const u10 = onValue(nbRef, snap => setNilaiBoostData(snap.val() || {}), () => {});
     return () => u10();
   }, [currentUser?.role]);
 
@@ -1003,10 +1005,11 @@ function useStore() {
   // Mencegah siswa melihat nilai yang belum selesai diinput (partial data → bandingan sosial).
   const [nilaiPublishData, setNilaiPublishData] = useState({});
   useEffect(() => {
+    if (!masuk) return;
     const npRef = ref(db, "nilaiPublish");
-    const u11 = onValue(npRef, snap => setNilaiPublishData(snap.val() || {}));
+    const u11 = onValue(npRef, snap => setNilaiPublishData(snap.val() || {}), () => {});
     return () => u11();
-  }, []);
+  }, [masuk]);
 
   const nilaiPublishKey = (mapel, jenjang, periode) => `${mapel}_${jenjang}_${periode}`.replace(/[.#$/[\]]/g, "-");
 
@@ -1018,6 +1021,8 @@ function useStore() {
   const publishNilai = async (mapel, jenjang, periode) => {
     const key = nilaiPublishKey(mapel, jenjang, periode);
     await set(ref(db, `nilaiPublish/${key}`), { published: true, publishedAt: Date.now(), mapel, jenjang, periode });
+    const ke = [...getAllSiswa(jenjang).map(s => s.id), ...idOrtuKelas(jenjang)];
+    if (ke.length) callPush("sendBulk", { targetAccountIds: ke, title: `Nilai ${mapel} sudah terbit`, body: `${periode}. Buka Rapor untuk melihatnya.`, tag: `nilai-${key}` }).catch(() => {});
   };
 
   const unpublishNilai = async (mapel, jenjang, periode) => {
@@ -1105,30 +1110,10 @@ function useStore() {
   // TUGAS PERSONAL (Latihan Khusus): tugas dengan `graded: false` di-exclude total dari avg.
   //   Kalau `graded: true` tapi `assignedTo` array, hanya siswa yg di-assign yang dihitung —
   //   siswa lain gak di-vonis 0 karena tugas emang bukan buat mereka.
-  const getTugasAstrolabAvg = (siswaId, mapel, jenjang) => {
-    const relevantTugas = tugas.filter(t => {
-      if (t.arsip || t.mapel !== mapel || t.jenjang !== jenjang || t.status === "scheduled") return false;
-      // Tugas dengan graded: false gak masuk avg (biasanya tugas personal "Latihan Khusus")
-      if (t.graded === false) return false;
-      // Tugas personal (assignedTo array): cuma siswa yg di-assign yang dihitung
-      if (Array.isArray(t.assignedTo) && !t.assignedTo.includes(siswaId)) return false;
-      return true;
-    });
-    const vals = [];
-    relevantTugas.forEach(t => {
-      const sub = subs.find(s => s.siswaId === siswaId && s.tugasId === t.id);
-      if (sub && typeof sub.nilai === "number") { vals.push(sub.nilai); return; }
-      // Belum submit — cek apakah tugas ini sudah lewat deadline utama
-      const lewatUtama = fmtDl(t.deadline).tone === "bad";
-      if (!lewatUtama) return; // tugas masih aktif untuk semua siswa, belum wajib dihitung
-      // Deadline utama lewat — cek apakah siswa ini punya susulan personal yang masih aktif
-      if (isSusulanAktif(t.id, siswaId)) return; // masih dalam window susulan, jangan hitung dulu
-      // Beneran lewat (termasuk susulan kalau ada dan sudah habis juga) dan belum submit → 0
-      vals.push(0);
-    });
-    if (vals.length === 0) return null;
-    return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-  };
+  // Tugas yang menghitung nilai satu semester (utils/tugas.js)
+  const tugasSemester = (mapel, jenjang, periode = getActivePeriode()) => saringSemester(tugas, mapel, jenjang, periode, getActivePeriode(), nilaiPublishData[nilaiPublishKey(mapel, jenjang, periode)]);
+  const getSemesterTerbit = () => semesterTerbit(nilaiPublishData);
+  const getTugasAstrolabAvg = (siswaId, mapel, jenjang, periode) => rataTugas(tugasSemester(mapel, jenjang, periode), subs, isSusulanAktif, siswaId, mapel, jenjang);
 
   // Hitung Nilai Akhir lengkap (breakdown + total weighted) untuk 1 siswa
   const computeNilaiAkhir = (siswaId, mapel, jenjang, periode) => {
@@ -1137,7 +1122,7 @@ function useStore() {
     const sumatifAvg = sumatifVals.length ? sumatifVals.reduce((a, b) => a + b, 0) / sumatifVals.length : null;
     const kuisVals = Object.values(rec.kuis || {}).filter(v => typeof v === "number");
     const kuisAvg = kuisVals.length ? kuisVals.reduce((a, b) => a + b, 0) / kuisVals.length : null;
-    const tugasAvg = getTugasAstrolabAvg(siswaId, mapel, jenjang);
+    const tugasAvg = getTugasAstrolabAvg(siswaId, mapel, jenjang, periode);
 
     // Helper: apply boost ke komponen. Cap final di 100 supaya gak weird.
     // Kalau base null (belum diisi) tapi ada boost → tetep gak dihitung supaya guru harus isi base dulu.
@@ -1157,11 +1142,11 @@ function useStore() {
     const pBoost = applyBoost(rec.portofolio, "portofolio");
 
     const komponen = [
-      { label: "Sumatif per BAB", key: "sumatif", val: sBoost.finalVal, base: sBoost.base, boost: sBoost.boost, bobot: 0.10 },
+      { label: "Sumatif per bab", key: "sumatif", val: sBoost.finalVal, base: sBoost.base, boost: sBoost.boost, bobot: 0.10 },
       { label: "Tugas Astrolab", key: "tugasAstrolab", val: tBoost.finalVal, base: tBoost.base, boost: tBoost.boost, bobot: 0.20 },
       { label: "STS", key: "uts", val: utsBoost.finalVal, base: utsBoost.base, boost: utsBoost.boost, bobot: 0.20 },
       { label: "SAS", key: "uas", val: uasBoost.finalVal, base: uasBoost.base, boost: uasBoost.boost, bobot: 0.20 },
-      { label: "Kuis Harian", key: "kuis", val: kBoost.finalVal, base: kBoost.base, boost: kBoost.boost, bobot: 0.10 },
+      { label: "Kuis harian", key: "kuis", val: kBoost.finalVal, base: kBoost.base, boost: kBoost.boost, bobot: 0.10 },
       { label: "Portofolio", key: "portofolio", val: pBoost.finalVal, base: pBoost.base, boost: pBoost.boost, bobot: 0.20 },
     ];
 
@@ -1403,7 +1388,7 @@ function useStore() {
   const fetchPhotos = useCallback(() => {
     get(ref(db, "photos")).then(snap => setPhotos(snap.val() || {})).catch(() => {});
   }, []);
-  useEffect(() => { fetchPhotos(); }, [fetchPhotos]);
+  useEffect(() => { if (masuk) fetchPhotos(); }, [masuk, fetchPhotos]);
 
   // FOTO PROFIL — simpan base64 terkompresi ke Firebase
   const getPhoto = (userId) => {
@@ -1443,9 +1428,8 @@ function useStore() {
   };
 
   // ACCOUNTS (Firebase) — siswa baru di /accounts/{id}
-  const [fbAccounts, setFbAccounts] = useState([]);
-  const [fbGuru, setFbGuru] = useState(null);
   useEffect(() => {
+    if (!masuk) return;
     const accRef = ref(db, "accounts");
     const u8 = onValue(accRef, snap => {
       const data = snap.val();
@@ -1454,23 +1438,19 @@ function useStore() {
         const { password, ...safe } = v;
         return { ...safe, id };
       }) : [];
-      setFbAccounts(list.filter(a => a.role !== "guru"));
-    }, () => setFbAccounts([]));
+      setFbAccounts(list.filter(a => a.role !== "guru" && a.role !== "ortu" && a.jenjang !== "ORTU")); tiba("akun");
+      setSisaOrtu(Object.fromEntries(list.filter(a => a.jenjang === "ORTU").map(a => [a.id, a])));
+    }, () => { setFbAccounts([]); tiba("akun"); });
     // Load guru profile dari /users/{GURU_UID}
     const guruRef = ref(db, `users/${GURU_UID}`);
     const u9 = onValue(guruRef, snap => {
       if (snap.exists()) setFbGuru(snap.val());
       else setFbGuru({ id: "fata", uid: GURU_UID, role: "guru", nama: "M. Hasanul Fatta", namaDisplay: "Pak Fatta", mapel: "IPA & Informatika" });
-    });
+    }, () => {});
     return () => { u8(); u9(); };
-  }, []);
+  }, [masuk]);
 
-  // Merge: hardcoded siswa + Firebase siswa
-  const getAllAccounts = () => {
-    const fbIds = new Set(fbAccounts.map(a => a.id));
-    const hardcoded = ACCOUNTS.filter(a => !fbIds.has(a.id));
-    return [...hardcoded, ...fbAccounts];
-  };
+  const getAllAccounts = () => fbAccounts;
   const getAllSiswa = (jenjang) => {
     return getAllAccounts()
       .filter(a => a.role === "siswa" && (!jenjang || a.jenjang === jenjang))
@@ -1516,6 +1496,7 @@ function useStore() {
   const deleteSiswa = async (id) => {
     const acc = fbAccounts.find(a => a.id === id);
     await callServer("delete", { uid: acc?.uid, id });
+    try { await ortuStore.hapusOrtu(id); } catch (e) { console.warn("[hapus orang tua]", e.message); } // akun orang tuanya ikut dihapus
     // Cleanup messages thread yang involve siswa ini (format threadId: "id1__id2" sorted).
     // Non-fatal: kalau gagal, akun udah dihapus, thread orphan acceptable.
     try {
@@ -1530,6 +1511,22 @@ function useStore() {
     } catch (e) {
       console.warn("Cleanup thread chat gagal (non-fatal):", e?.message);
     }
+  };
+
+  // Permintaan orang tua: menghapus SEMUA data seorang siswa, bukan hanya akunnya. Satu tulisan atomik, tidak bisa dibatalkan.
+  const hapusDataSiswa = async (id) => {
+    const acc = fbAccounts.find(a => a.id === id), patch = {}, isi = async p => (await get(ref(db, p))).val() || {};
+    const [sub, na, nb, su, ak, lab, uj, ul, uh, ab, rp, ma, rk, sa] = await Promise.all(["submissions", "nilaiAkhir", "nilaiBoost", "susulan", "aksesRequests", "labHasil", "ujianJawaban", "ujianLog", "ujianHasil", "absensi", "reports", "missionAttendance", "rankSnapshots", "seasonArsip"].map(isi));
+    const pilih = (nama, data, cocok) => Object.entries(data).forEach(([k, v]) => { if (cocok(k, v || {})) patch[`${nama}/${k}`] = null; }), awal = k => k.startsWith(`${id}_`), akhir = k => k.endsWith(`_${id}`);
+    pilih("submissions", sub, (k, v) => v.siswaId === id || awal(k)); pilih("nilaiAkhir", na, (k, v) => v.siswaId === id); pilih("nilaiBoost", nb, awal); pilih("susulan", su, (k, v) => v.siswaId === id || akhir(k)); pilih("aksesRequests", ak, (k, v) => v.siswaId === id || akhir(k)); pilih("reports", rp, (k, v) => v.pelaporId === id);
+    [["labHasil", lab], ["ujianJawaban", uj], ["ujianLog", ul], ["ujianHasil", uh], ["rankSnapshots", rk], ["seasonArsip", sa]].forEach(([n, d]) => Object.entries(d).forEach(([k, v]) => { if (v?.[id] !== undefined) patch[`${n}/${k}/${id}`] = null; }));
+    Object.entries(ab).forEach(([k, T]) => Object.entries(T || {}).forEach(([t, r]) => { if (r?.st?.[id]) patch[`absensi/${k}/${t}/st/${id}`] = null; }));
+    Object.entries(ma).forEach(([j, S]) => Object.entries(S || {}).forEach(([s, r]) => { if (r?.[id]) patch[`missionAttendance/${j}/${s}/${id}`] = null; }));
+    ["stats", "badges", "latihanProgress", "missionMateriDone", "rekap", "tindakLanjut", "tindakLanjut/_catatan"].forEach(n => { patch[`${n}/${id}`] = null; }); [id, acc?.uid].filter(Boolean).forEach(k => { patch[`photos/${k}`] = null; });
+    await update(ref(db), patch);
+    if (acc?.uid) await Promise.allSettled([remove(ref(db, `presence/${acc.uid}`)), remove(ref(db, `fcmTokens/${acc.uid}`))]); // baru boleh sesudah rules terbaru dipasang
+    await deleteSiswa(id);
+    return Object.keys(patch).length;
   };
 
   const resetPassword = async (id, newPassword) => {
@@ -1566,10 +1563,11 @@ function useStore() {
   }, [tugas]);
   const [presenceData, setPresenceData] = useState({});
   useEffect(() => {
+    if (!masuk) return;
     const presRef = ref(db, "presence");
-    const unsub = onValue(presRef, snap => setPresenceData(snap.val() || {}));
+    const unsub = onValue(presRef, snap => setPresenceData(snap.val() || {}), () => {});
     return () => unsub();
-  }, []);
+  }, [masuk]);
   const isOnline = (userId) => {
     // userId bisa berupa id ("akhdan") atau uid — coba keduanya
     if (presenceData[userId]?.online) return true;
@@ -1589,19 +1587,21 @@ function useStore() {
   const getOnlineUsers = () => Object.entries(presenceData).filter(([, v]) => v?.online).map(([id]) => id);
   const [badgesData, setBadgesData] = useState({});
   useEffect(() => {
+    if (!masuk) return;
     const badgesRef = ref(db, "badges");
-    const u7 = onValue(badgesRef, snap => { setBadgesData(snap.val() || {}); });
+    const u7 = onValue(badgesRef, snap => { setBadgesData(snap.val() || {}); tiba("badges"); }, () => tiba("badges"));
     return () => u7();
-  }, []);
+  }, [masuk]);
   const getBadges = (sid) => Object.keys(badgesData[sid] || {});
 
   // ─── RANK SNAPSHOTS — untuk movement indicator ▲▼ ───
   const [rankSnapshots, setRankSnapshots] = useState({});
   useEffect(() => {
+    if (!masuk) return;
     const rsRef = ref(db, "rankSnapshots");
-    const u8 = onValue(rsRef, snap => { setRankSnapshots(snap.val() || {}); });
+    const u8 = onValue(rsRef, snap => { setRankSnapshots(snap.val() || {}); }, () => {});
     return () => u8();
-  }, []);
+  }, [masuk]);
   const getRankSnapshot = (jenjang) => rankSnapshots[jenjang] || {};
   const saveRankSnapshot = async (jenjang) => {
     const lb = getLeaderboard(jenjang);
@@ -1622,7 +1622,7 @@ function useStore() {
   // ─── SEMESTER SETTINGS ───
   // SEASON — poin & ranking direset tiap season, EXP (xpBawaan + poin) & badge tetap. settings/season {nomor, mulaiAt, periodeSebelum}
   const [season, setSeason] = useState({ nomor: 1, mulaiAt: 0 });
-  useEffect(() => onValue(ref(db, "settings/season"), snap => { const v = snap.val() || {}; setSeason({ nomor: Number(v.nomor) || 1, mulaiAt: Number(v.mulaiAt) || 0, periodeSebelum: v.periodeSebelum || null }); }, () => {}), []);
+  useEffect(() => { if (!masuk) return; return onValue(ref(db, "settings/season"), snap => { const v = snap.val() || {}; setSeason({ nomor: Number(v.nomor) || 1, mulaiAt: Number(v.mulaiAt) || 0, periodeSebelum: v.periodeSebelum || null }); }, () => {}); }, [masuk]);
   const getSeason = () => season;
   // Submission dari season sebelumnya: koreksi nilainya masuk ke EXP bawaan, bukan poin season berjalan
   const subLama = sub => season.nomor > 1 && new Date(sub?.submittedAt || 0).getTime() < season.mulaiAt;
@@ -1666,10 +1666,11 @@ function useStore() {
   };
   const [semesterSettings, setSemesterSettings] = useState({});
   useEffect(() => {
+    if (!masuk) return;
     const ssRef = ref(db, "settings/semester");
-    const u9 = onValue(ssRef, snap => { setSemesterSettings(snap.val() || {}); });
+    const u9 = onValue(ssRef, snap => { setSemesterSettings(snap.val() || {}); }, () => {});
     return () => u9();
-  }, []);
+  }, [masuk]);
   // Return semester aktif: pakai override guru kalau ada, kalau gak auto-detect
   const getActivePeriode = () => {
     if (semesterSettings.override) return semesterSettings.override;
@@ -1699,21 +1700,20 @@ function useStore() {
     }
   };
   // Tanggal SAS per periode (YYYY-MM-DD) — dipakai untuk default jenis laporan & info di rapor siswa
-  const kunciPeriode = p => String(p || "").replace(/[.#$/[\]\s]/g, "_");
-  const getTanggalSAS = (periode = getActivePeriode()) => (semesterSettings.tanggalSAS || {})[kunciPeriode(periode)] || null;
+  const getTanggalSAS = (periode = getActivePeriode()) => (semesterSettings.tanggalSAS || {})[kunciSAS(periode)] || null;
   const setTanggalSAS = async (periode, tanggal) => {
-    await update(ref(db, "settings/semester/tanggalSAS"), { [kunciPeriode(periode)]: tanggal || null });
+    await update(ref(db, "settings/semester/tanggalSAS"), { [kunciSAS(periode)]: tanggal || null });
   };
   // PERSIAPAN SAS per mapel — persiapan/{periode}/{mapel}: { tanggal, simulasi: { VII: [soal], VIII: [soal] }, simulasiAt }
   // Kartu Persiapan muncul di Mandiri siswa sejak guru mengisi tanggal SAS mapel itu sampai sehari setelah ujian.
   const [persiapanData, setPersiapanData] = useState({});
-  useEffect(() => onValue(ref(db, "persiapan"), snap => setPersiapanData(snap.val() || {}), () => {}), []);
-  const getPersiapan = (periode = getActivePeriode()) => persiapanData[kunciPeriode(periode)] || {};
+  useEffect(() => { if (!masuk) return; return onValue(ref(db, "persiapan"), snap => setPersiapanData(snap.val() || {}), () => {}); }, [masuk]);
+  const getPersiapan = (periode = getActivePeriode()) => persiapanData[kunciSAS(periode)] || {};
   const setTanggalPersiapan = async (mapel, tanggal, periode = getActivePeriode()) => {
-    await set(ref(db, `persiapan/${kunciPeriode(periode)}/${mapel}/tanggal`), tanggal || null);
+    await set(ref(db, `persiapan/${kunciSAS(periode)}/${mapel}/tanggal`), tanggal || null);
   };
   const simpanSimulasi = async (mapel, jenjang, soal, periode = getActivePeriode()) => {
-    const pk = `persiapan/${kunciPeriode(periode)}/${mapel}`;
+    const pk = `persiapan/${kunciSAS(periode)}/${mapel}`;
     await update(ref(db), { [`${pk}/simulasi/${jenjang}`]: soal && soal.length ? soal : null, [`${pk}/simulasiAt/${jenjang}`]: soal && soal.length ? Date.now() : null });
   };
   const isSemesterClosed = (periode) => {
@@ -1781,13 +1781,14 @@ function useStore() {
   // ─── MATERI LATIHAN MANDIRI ───
   const [materiList, setMateriList] = useState([]);
   useEffect(() => {
+    if (!masuk) return;
     const mRef = ref(db, "materiLatihan");
     const unsub = onValue(mRef, snap => {
       const data = snap.val() || {};
       setMateriList(Object.entries(data).map(([id, v]) => ({ ...v, id })));
     }, () => setMateriList([]));
     return () => unsub();
-  }, []);
+  }, [masuk]);
   const getMateriList = () => materiList;
   const addMateri = async (meta, hdPages, loPages) => {
     const newRef = push(ref(db, "materiLatihan"));
@@ -1873,7 +1874,7 @@ function useStore() {
       setLatihanSoalList(Object.entries(data).map(([id, v]) => ({ ...v, id })));
     }).catch(() => setLatihanSoalList([]));
   }, []);
-  useEffect(() => { fetchLatihanSoal(); }, [fetchLatihanSoal]);
+  useEffect(() => { if (masuk) fetchLatihanSoal(); }, [masuk, fetchLatihanSoal]);
   const getLatihanSoal = () => latihanSoalList;
   const addLatihanSoal = async (s) => {
     const newRef = push(ref(db, "latihanSoal"));
@@ -1890,7 +1891,7 @@ function useStore() {
   const deleteLatihanSoal = async (id) => { await remove(ref(db, `latihanSoal/${id}`)); fetchLatihanSoal(); };
   // Parse Excel pakai parser Bank Soal, ambil PG aja, assign mapel/jenjang/bab yang dipilih guru.
   const importLatihanFromExcel = async (file, mapel, jenjang, bab) => {
-    const parsed = await importSoalFromExcel(file);
+    const { importSoalFromExcel } = await import("./utils/excel"), parsed = await importSoalFromExcel(file);
     const pg = parsed.filter(s => s.type === "pg" && s.pertanyaan?.toString().trim() && Array.isArray(s.opsi) && s.opsi.length >= 2);
     const list = pg.map(s => ({
       mapel, jenjang, bab,
@@ -1908,11 +1909,11 @@ function useStore() {
   const latihanBabKey = kunciLatihan;
   const [latihanProgress, setLatihanProgress] = useState({});
   useEffect(() => {
-    if (!currentUser?.id) { setLatihanProgress({}); return; }
+    if (!akun?.id) { setLatihanProgress({}); return; }
     const lpRef = ref(db, `latihanProgress/${currentUser.id}`);
     const unsub = onValue(lpRef, snap => setLatihanProgress(snap.val() || {}), () => setLatihanProgress({}));
     return () => unsub();
-  }, [currentUser?.id]);
+  }, [akun?.id]);
   // Set berisi soalId yang SUDAH pernah dikerjakan siswa aktif untuk bab ini
   const getLatihanSeen = (mapel, bab) => {
     const node = latihanProgress[latihanBabKey(mapel, bab)] || {};
@@ -1960,10 +1961,11 @@ function useStore() {
   // sessionId dibuat sekali saat PERTAMA diaktifkan, tetap sama selama aktif (jadi kunci dedup kehadiran).
   const [missionData, setMissionData] = useState({});
   useEffect(() => {
+    if (!masuk) return;
     const mRef = ref(db, "missionMode");
     const unsub = onValue(mRef, snap => setMissionData(snap.val() || {}), () => setMissionData({}));
     return () => unsub();
-  }, []);
+  }, [masuk]);
   const getMission = (jenjang) => missionData[jenjang] || null;
   const isMissionActive = (jenjang) => !!(missionData[jenjang] && missionData[jenjang].active);
   const saveMissionConfig = async (jenjang, patch) => {
@@ -1975,18 +1977,18 @@ function useStore() {
   };
 
   // ─── LAB 3D (utils/lab-store.js) ───
-  const labStore = useLabStore({ db, ref, get, onValue, update, serverTimestamp }, currentUser);
+  const labStore = useLabStore({ db, ref, get, onValue, update, serverTimestamp }, akun);
   // Materi lab dianggap selesai dari hasil labnya, jadi teman sekomputer ikut tercatat walau tidak login
   const labTuntasUntuk = (siswaId, materiId) => { const m = materiList.find(x => x.id === materiId); return m?.tipe === "lab" && labStore.isLabTuntas(siswaId, m.labId); };
 
   // Penanda materi selesai ditonton (misi nonton) — milik currentUser (siswa).
   const [missionMateriDone, setMissionMateriDone] = useState({});
   useEffect(() => {
-    if (!currentUser?.id) { setMissionMateriDone({}); return; }
+    if (!akun?.id) { setMissionMateriDone({}); return; }
     const dRef = ref(db, `missionMateriDone/${currentUser.id}`);
     const unsub = onValue(dRef, snap => setMissionMateriDone(snap.val() || {}), () => setMissionMateriDone({}));
     return () => unsub();
-  }, [currentUser?.id]);
+  }, [akun?.id]);
   const isMateriDone = (materiId) => !!missionMateriDone[materiId] || labTuntasUntuk(currentUser?.id, materiId);
   const markMateriDone = async (materiId) => {
     if (!currentUser?.id || !materiId) return;
@@ -2007,11 +2009,11 @@ function useStore() {
   // Guru me-listen seluruh node, siswa hanya miliknya sendiri (rules). Siswa hanya boleh menulis dilihatAt.
   const [rekapData, setRekapData] = useState({});
   useEffect(() => {
-    if (!currentUser?.id) { setRekapData({}); return; }
+    if (!akun?.id) { setRekapData({}); return; }
     const path = currentUser.role === "guru" ? "rekap" : `rekap/${currentUser.id}`;
     const u = onValue(ref(db, path), snap => setRekapData(snap.val() || {}), () => setRekapData({}));
     return () => u();
-  }, [currentUser?.id, currentUser?.role]);
+  }, [akun?.id, akun?.role]);
   const getRekapSaya = () => (currentUser?.role === "guru" ? {} : rekapData);
   const getRekapSemua = () => (currentUser?.role === "guru" ? rekapData : {});
   const tandaiRekapDilihat = async (pk) => {
@@ -2039,7 +2041,7 @@ function useStore() {
   });
   // Status per kelas untuk panel guru di Nilai Akhir
   const statusRekap = (jenjang) => {
-    const periode = getActivePeriode(), pk = kunciPeriode(periode), list = getAllSiswa(jenjang);
+    const periode = getActivePeriode(), pk = kunciSAS(periode), list = getAllSiswa(jenjang);
     const mapel = MAPEL_JENJANG(jenjang);
     const kurang = list.filter(s => mapel.some(m => typeof getNilaiAkhirRecord(s.id, m, jenjang, periode).uas !== "number"));
     const snap = list.map(s => rekapData[s.id]?.[pk]).filter(Boolean);
@@ -2050,7 +2052,7 @@ function useStore() {
     };
   };
   const terbitkanRekap = async (jenjang, ulang = false) => {
-    const periode = getActivePeriode(), pk = kunciPeriode(periode);
+    const periode = getActivePeriode(), pk = kunciSAS(periode);
     const { hasil } = hitungRekap(jenjang, periode);
     const now = Date.now(), patch = {};
     for (const [sid, r] of Object.entries(hasil)) {
@@ -2063,7 +2065,7 @@ function useStore() {
     return Object.keys(hasil).length;
   };
   const tarikRekap = async (jenjang) => {
-    const pk = kunciPeriode(getActivePeriode()), patch = {};
+    const pk = kunciSAS(getActivePeriode()), patch = {};
     getAllSiswa(jenjang).forEach(s => { if (rekapData[s.id]?.[pk]) patch[`rekap/${s.id}/${pk}`] = null; });
     if (Object.keys(patch).length) await update(ref(db), patch);
   };
@@ -2071,10 +2073,11 @@ function useStore() {
   // Kehadiran: /missionAttendance/{jenjang}/{sessionId}/{siswaId} = { nama, selesaiWajib, totalWajib, lengkap, waktu }
   const [missionAttendance, setMissionAttendance] = useState({});
   useEffect(() => {
+    if (!masuk) return;
     const aRef = ref(db, "missionAttendance");
     const unsub = onValue(aRef, snap => setMissionAttendance(snap.val() || {}), () => setMissionAttendance({}));
     return () => unsub();
-  }, []);
+  }, [masuk]);
   const getAttendance = (jenjang, sessionId) => (missionAttendance[jenjang] && missionAttendance[jenjang][sessionId]) || {};
   const hasAttended = (jenjang, sessionId, siswaId) => !!getAttendance(jenjang, sessionId)[siswaId];
   // Semua sesi satu jenjang { sessionId: { siswaId: record } } — untuk riwayat kehadiran PJJ di layar guru
@@ -2097,17 +2100,23 @@ function useStore() {
   };
 
   // ─── MODE UJIAN (utils/ujian-store.js) ───
-  const ujianStore = useUjianStore({ db, ref, onValue, update, push, serverTimestamp }, currentUser, { callPush, guruId: () => fbGuru?.id || "fata" });
+  const ujianStore = useUjianStore({ db, ref, onValue, update, push, serverTimestamp }, akun, { callPush, guruId: () => fbGuru?.id || "fata" });
   // ─── ABSENSI & JADWAL MENGAJAR (utils/absensi-store.js, pindahan AstroLog) ───
-  const absensiStore = useAbsensiStore({ db, ref, onValue, update }, currentUser, { getActivePeriode });
+  const absensiStore = useAbsensiStore({ db, ref, onValue, update }, akun, { getActivePeriode });
+  // ─── ORANG TUA (utils/ortu-store.js) ───
+  const ortuStore = useOrtuGuru({ db, ref, onValue, update }, akun, {
+    callServer, callPush, getAllSiswa, akunSisa: id => sisaOrtu[id],
+    bahan: { tugas, siswa: fbAccounts, absensi: absensiStore._absensi, jadwal: absensiStore.getJadwal(), bel: absensiStore.getBel(), guru: fbGuru, siap: siap && absensiStore.siapAbsensi },
+  });
 
-  return { hapusSemuaJawaban, ...ujianStore, ...absensiStore, ...labStore, addMateriLab, gantiNamaBab, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, simpanRubrik, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getCatatan, tambahCatatan, hapusCatatan, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPeriodeSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, simpanPrivasi, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, reaksiPesan, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, downloadTemplateSoal, exportLatihanSoal, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
+  return { hapusSemuaJawaban, ...ujianStore, ...absensiStore, ...labStore, ...ortuStore, addMateriLab, gantiNamaBab, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, simpanRubrik, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getCatatan, tambahCatatan, hapusCatatan, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPeriodeSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, simpanPrivasi, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, hapusDataSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, reaksiPesan, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, tugasSemester, getSemesterTerbit, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
 }
 
 // ─── LOGIN ─── (tampilannya di a6/masuk.jsx)
 async function masukAkun(id, pw, tutupLangit) {
   let cred;
-  try { cred = await signInWithEmailAndPassword(auth, `${id.trim().toLowerCase()}@astrolab.id`, pw.trim()); }
+  // "ortu raka" dan "ortu-raka" sama saja dengan "orturaka"
+  try { cred = await signInWithEmailAndPassword(auth, `${id.trim().toLowerCase().replace(/^ortu[\s._-]+/, "ortu")}@astrolab.id`, pw.trim()); }
   catch (e) {
     const salah = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-email"].includes(e.code);
     throw new Error(salah ? "ID atau kata sandi salah." : e.code === "auth/network-request-failed" ? "Internet terputus. Cek koneksimu lalu coba lagi." : e.code === "auth/too-many-requests" ? "Terlalu banyak percobaan. Tunggu beberapa menit." : "Belum bisa masuk. Coba lagi sebentar.");
@@ -2117,3684 +2126,6 @@ async function masukAkun(id, pw, tutupLangit) {
   if (!snap.exists()) throw new Error("Profil akun ini tidak ditemukan. Kabari gurumu.");
 }
 
-
-// ─── QUIZ ENGINE ───
-// ─── EXCEL SANDBOX PLAYER (siswa view) ───
-function ExcelSandboxPlayer({ soal, answer, selected }) {
-  const [formula, setFormula] = useState("");
-  const [result, setResult] = useState(null);
-  const [history, setHistory] = useState([]); // simpan rumus & hasil yg sudah dicoba
-
-  function hitung() {
-    if (!formula.trim()) return;
-    const r = evalExcelFormula(formula, soal.table || []);
-    setResult(r);
-    if (!r.error) {
-      setHistory(h => [{ formula, value: r.value }, ...h.slice(0, 4)]);
-    }
-  }
-
-  return (
-    <div style={{ marginBottom: 16 }}>
-      {/* Table */}
-      <div style={{ overflowX: "auto", marginBottom: 12, border: "1px solid var(--line)", borderRadius: 8, background: "var(--surface)" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-          <thead>
-            <tr style={{ background: "var(--surface-alt)" }}>
-              <th style={{ padding: "6px 10px", fontSize: 10, color: "var(--ink-3)", borderRight: "1px solid var(--line)", borderBottom: "1px solid var(--line)", width: 32 }}></th>
-              {(soal.headers || []).map((h, hi) => (
-                <th key={hi} style={{ padding: "6px 10px", fontSize: 11, fontWeight: 700, borderRight: "1px solid var(--line)", borderBottom: "1px solid var(--line)", textAlign: "left" }}>
-                  <div style={{ fontSize: 9, color: "var(--ink-3)", fontFamily: "var(--mono)", marginBottom: 2 }}>{String.fromCharCode(65 + hi)}</div>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {(soal.table || []).map((row, ri) => (
-              <tr key={ri}>
-                <td style={{ padding: "6px 10px", textAlign: "center", color: "var(--ink-3)", borderRight: "1px solid var(--line)", borderTop: "1px solid var(--line-soft)", fontFamily: "var(--mono)", fontSize: 11, background: "var(--surface-alt)" }}>{ri + 1}</td>
-                {row.map((cell, ci) => (
-                  <td key={ci} style={{ padding: "6px 10px", borderRight: "1px solid var(--line)", borderTop: "1px solid var(--line-soft)", fontFamily: !isNaN(parseFloat(cell)) ? "var(--mono)" : "inherit", textAlign: !isNaN(parseFloat(cell)) ? "right" : "left" }}>
-                    {cell}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Formula input */}
-      <div style={{ background: "var(--surface-alt)", border: "1px solid var(--line)", borderRadius: 8, padding: 12, marginBottom: 16 }}>
-        <div style={{ fontSize: 11, color: "var(--ink-3)", fontWeight: 600, marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
-          <I n="chartBar" s={12} /> COBA RUMUS
-        </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          <input
-            className="inp"
-            style={{ flex: 1, fontFamily: "var(--mono)", fontSize: 13 }}
-            placeholder="Contoh: =SUM(B1:B3) atau =AVERAGE(B1:B3)"
-            value={formula}
-            onChange={e => setFormula(e.target.value)}
-            onKeyDown={e => e.key === "Enter" && (e.preventDefault(), hitung())}
-          />
-          <button className="btn btn-primary btn-sm" onClick={hitung} disabled={!formula.trim()}>Hitung</button>
-        </div>
-
-        {result && (
-          <div style={{ marginTop: 10, padding: "8px 12px", background: result.error ? "var(--bad-bg)" : "var(--good-bg)", border: `1px solid ${result.error ? "#fca5a5" : "var(--good)"}`, borderRadius: 6, fontSize: 13, fontFamily: "var(--mono)" }}>
-            {result.error ? <span style={{ color: "var(--bad)" }}>{result.error}</span> : <span style={{ color: "var(--good)" }}>= {result.value}</span>}
-          </div>
-        )}
-
-        {history.length > 0 && (
-          <div style={{ marginTop: 10, fontSize: 11, color: "var(--ink-3)" }}>
-            <div style={{ fontWeight: 600, marginBottom: 4 }}>Histori percobaan:</div>
-            {history.map((h, i) => (
-              <div key={i} style={{ fontFamily: "var(--mono)", fontSize: 11, padding: "2px 0" }}>
-                <span style={{ color: "var(--ink-2)" }}>{h.formula}</span> <span style={{ color: "var(--ink-3)" }}>→</span> <span style={{ color: "var(--accent-2)", fontWeight: 600 }}>{h.value}</span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div style={{ marginTop: 10, fontSize: 10, color: "var(--ink-3)" }}>
-          Fungsi: <b>SUM</b>, <b>AVERAGE</b>, <b>COUNT</b>, <b>MAX</b>, <b>MIN</b>, <b>ROUND</b>. Range: <b>A1:B3</b>
-        </div>
-      </div>
-
-      {/* PG options */}
-      <div style={{ fontSize: 12, color: "var(--ink-3)", marginBottom: 10, fontWeight: 600 }}>Pilih jawaban yang benar:</div>
-      {(soal.opsi || []).map((o, i) => (
-        <button key={i} className={`quiz-opt ${selected === i ? "selected" : ""}`} onClick={() => answer(i)}>
-          <div className="quiz-letter">{String.fromCharCode(65 + i)}</div>
-          <span style={{ flex: 1 }}>{o}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// Sidik soal: berubah kalau soal ditambah/dihapus/diurutkan ulang/diganti tipenya.
-function sidikSoal(soal) {
-  return (soal || []).map((s, i) => s?.id || `#${i}:${s?.type || "?"}:${String(s?.pertanyaan || s?.soal || "").slice(0, 40)}`).join("|");
-}
-
-function KerjakanTugas({ user, store, tugasId, navigate }) {
-  const t = store.getTugas().find(x => x.id === tugasId);
-  const SAVE_KEY = `astrolab.quiz.${user.id}.${tugasId}`;
-
-  // Randomize soal order — seed per user+tugas biar konsisten kalau refresh.
-  // FIX soal-hantu: simpanan lokal (urutan + jawaban) dicocokkan dengan soal TERKINI lewat sidik soal.
-  // Dulu: guru hapus soal 4→3 setelah siswa klik Kerjakan → order lama [0..3] memunculkan soal ke-4
-  // yang kosong (tanpa id/type) → submission gagal ditulis (undefined) tapi stats sudah ditulis →
-  // poin & streak bertambah setiap klik Kumpulkan. Sekarang simpanan yang tidak cocok dibuang.
-  const [init] = useState(() => {
-    const kosong = { soal: [], idx: 0, answers: {}, fp: "", berubah: false };
-    if (!t?.soal?.length) return kosong;
-    const fp = sidikSoal(t.soal);
-    const n = t.soal.length;
-    let d = null;
-    try { const s = localStorage.getItem(SAVE_KEY); d = s ? JSON.parse(s) : null; } catch {}
-    const orderValid = o => Array.isArray(o) && o.length === n && new Set(o).size === n && o.every(i => Number.isInteger(i) && i >= 0 && i < n);
-    // Simpanan lama (belum punya fp) masih dipakai asal urutannya valid untuk jumlah soal sekarang
-    const cocok = d && orderValid(d.order) && (d.fp ? d.fp === fp : true);
-    const berubah = !!(d && (d.order || d.answers) && !cocok);
-    const order = cocok ? d.order : shuffle(t.soal.map((_, i) => i));
-    const simpan = cocok ? { ...d, fp } : { order, fp };
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(simpan)); } catch {}
-    return { soal: order.map(i => ({ ...t.soal[i], _origIdx: i })), idx: cocok ? (d.idx || 0) : 0, answers: cocok ? (d.answers || {}) : {}, fp, berubah };
-  });
-  const shuffledSoal = init.soal;
-
-  // Auto-restore dari localStorage (sudah divalidasi di init)
-  const [idx, setIdx] = useState(init.idx);
-  const [answers, setAnswers] = useState(init.answers);
-  const [submitted, setSubmitted] = useState(false);
-  const [result, setResult] = useState(null);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const submitLockRef = useRef(false); // synchronous guard against double-tap race
-  const [savedAt, setSavedAt] = useState(null); // timestamp untuk auto-save indicator
-  const [savedTick, setSavedTick] = useState(0); // force re-render setelah save
-  const [showSisaTugas, setShowSisaTugas] = useState(false); // popup sisa tugas setelah submit
-
-  // Auto-fade save indicator setelah 2.5s
-  useEffect(() => {
-    if (!savedAt) return;
-    const t = setTimeout(() => setSavedTick(x => x + 1), 2500);
-    return () => clearTimeout(t);
-  }, [savedAt]);
-
-  if (!t || !t.soal?.length) return <div className="empty">Soal tidak tersedia.</div>;
-  const soalList = shuffledSoal.length ? shuffledSoal : t.soal.map((s, i) => ({ ...s, _origIdx: i }));
-  const total = soalList.length;
-  const totalButir = soalList.reduce((n, s) => n + jumlahButir(s), 0); // sandbox = beberapa butir
-  // Safety: kalau idx out of bound (data corrupt / soal berubah), reset ke 0
-  const safeIdx = (idx >= 0 && idx < total) ? idx : 0;
-  const soal = soalList[safeIdx];
-  if (!soal) return <div className="empty">Data soal tidak valid. <button className="btn btn-primary btn-sm" onClick={() => { try { localStorage.removeItem(SAVE_KEY); } catch {} window.location.reload(); }}>Reset & Reload</button></div>;
-
-  // Auto-save setiap ada perubahan jawaban — PRESERVE order field
-  function answer(val) {
-    if (submitted) return;
-    const next = { ...answers, [safeIdx]: val };
-    setAnswers(next);
-    try {
-      const s = localStorage.getItem(SAVE_KEY);
-      const d = s ? JSON.parse(s) : {};
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...d, answers: next, idx: safeIdx }));
-      setSavedAt(Date.now());
-    } catch {}
-  }
-  function toggleMulti(val) {
-    if (submitted) return;
-    const cur = answers[safeIdx] || [];
-    const next = { ...answers, [safeIdx]: cur.includes(val) ? cur.filter(v => v !== val) : [...cur, val] };
-    setAnswers(next);
-    try {
-      const s = localStorage.getItem(SAVE_KEY);
-      const d = s ? JSON.parse(s) : {};
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...d, answers: next, idx: safeIdx }));
-      setSavedAt(Date.now());
-    } catch {}
-  }
-  function goTo(i) {
-    setIdx(i);
-    try { const s = localStorage.getItem(SAVE_KEY); const d = s ? JSON.parse(s) : {}; localStorage.setItem(SAVE_KEY, JSON.stringify({ ...d, idx: i })); } catch {}
-  }
-
-  async function doSubmit() {
-    // Guard: cegah double-submit dari double-tap atau klik berulang saat lag
-    if (submitLockRef.current || submitted) return;
-    // Guard: cegah double-submit dari multi-device (Device B liat state lama, klik submit).
-    // hasSub cek local state — kalau Device B udah sync, di-block di sini.
-    // Kalau Device B masih offline-state-lama, deterministic key di addSub yang nge-catch.
-    if (store.hasSub(user.id, t.id)) {
-      alert("Tugas ini sudah pernah kamu kumpulkan dari perangkat lain. Buka detail tugas untuk lihat hasilnya.");
-      navigate("tugas-detail", { tugasId });
-      return;
-    }
-    // Guard: guru mengubah soal SAAT siswa sedang mengerjakan (layar ini masih memegang soal lama).
-    // Jangan nilai dengan soal lama — nilai bisa > 100 atau tercampur soal yang sudah dihapus.
-    if (init.fp && sidikSoal(t.soal) !== init.fp) {
-      try { localStorage.removeItem(SAVE_KEY); } catch {}
-      alert("Guru baru saja mengubah soal tugas ini.\n\nBuka lagi tugasnya untuk memuat soal terbaru. Jawabanmu perlu diisi ulang.");
-      navigate("tugas-detail", { tugasId });
-      return;
-    }
-    submitLockRef.current = true;
-    setIsSubmitting(true);
-    setShowConfirm(false);
-    let totalPoin = 0, correctCount = 0;
-    const soalResults = []; // simpan hasil per soal untuk analisis
-    soalList.forEach((s, i) => {
-      const ans = answers[i];
-      // Sandbox Terverifikasi: 1 butir sandbox + 1 butir per PG lanjutan (lihat components/sandbox.jsx)
-      if (s.type === "sandbox") {
-        nilaiSandbox(s, ans, s._origIdx ?? i).forEach(it => { if (it.correct) { totalPoin += it.poinSoal; correctCount++; } soalResults.push(it); });
-        return;
-      }
-      const poinSoal = s.poin || Math.floor(t.poinMax / total);
-      let correct = false;
-      if (s.type === "pg" || s.type === "tf") correct = ans === s.jawaban;
-      else if (s.type === "komplex") correct = (ans || []).slice().sort().join(",") === (s.jawaban || []).slice().sort().join(",");
-      else if (s.type === "pasang") correct = s.jawaban?.every((j, ki) => (ans || {})[ki] === j);
-      else if (s.type === "excel") correct = ans === s.jawaban;
-      else if (s.type === "pseudocode") correct = fuzzyMatchText(ans, s.jawabanBenar);
-      else if (s.type === "debug") {
-        // Cek 2 field: nomor baris (int match) & perbaikan (fuzzy text)
-        const barisCocok = Number(ans?.baris) === Number(s.barisBug);
-        const perbaikanCocok = fuzzyMatchText(ans?.perbaikan, s.perbaikanBenar);
-        correct = barisCocok && perbaikanCocok;
-      }
-      else if (s.type === "essay") { correct = null; /* perlu penilaian manual */ }
-      else if (s.type === "refleksi") { correct = null; /* perlu penilaian manual */ }
-      if (correct === true) { totalPoin += poinSoal; correctCount++; }
-      const resultItem = { origIdx: s._origIdx ?? i, soalId: s.id, correct, poinSoal };
-      // Simpan jawaban siswa untuk review (kecuali essay yang pakai jawabanEssay)
-      if (s.type === "pg" || s.type === "tf" || s.type === "excel") {
-        resultItem.pickedAnswer = ans ?? null;
-      } else if (s.type === "komplex") {
-        resultItem.pickedMulti = ans || [];
-      } else if (s.type === "pasang") {
-        resultItem.pickedPasang = ans || {};
-      } else if (s.type === "pseudocode") {
-        resultItem.pickedText = ans || "";
-      } else if (s.type === "debug") {
-        resultItem.pickedDebug = { baris: ans?.baris ?? null, perbaikan: ans?.perbaikan || "" };
-      }
-      if (s.type === "essay") {
-        resultItem.jawabanEssay = ans || "";
-        resultItem.statusNilai = "perlu_dinilai";
-      }
-      if (s.type === "refleksi") {
-        resultItem.jawabanRefleksi = ans || { k1: "", k2: "", k3: "", k4: "" };
-        resultItem.statusNilai = "perlu_dinilai";
-      }
-      soalResults.push(resultItem);
-    });
-    // Hitung nilai hanya dari soal auto-graded (essay & refleksi menyusul setelah dinilai guru)
-    const nonEssayTotal = t.soal.filter(s => s.type !== "essay" && s.type !== "refleksi").reduce((n, s) => n + jumlahButir(s), 0) || 1;
-    let nilai = Math.round((correctCount / nonEssayTotal) * 100);
-
-    // Cek apakah siswa submit lewat window susulan personal dengan nilai maksimal dibatasi.
-    // Kalau ada & nilai asli melebihi cap-nya, nilai (dan poin, proporsional) diturunkan paksa —
-    // meski semua jawaban benar, gak akan pernah melebihi batas yang guru set saat kasih susulan.
-    const susulanInfo = store.getSusulan(t.id, user.id);
-    if (susulanInfo && typeof susulanInfo.nilaiMaks === "number" && nilai > susulanInfo.nilaiMaks) {
-      const rasio = nilai > 0 ? susulanInfo.nilaiMaks / nilai : 0;
-      totalPoin = Math.round(totalPoin * rasio);
-      nilai = susulanInfo.nilaiMaks;
-    }
-
-    // Latihan Khusus (graded: false): poin dikurangi jadi 20% — insentif belajar tanpa inflate leaderboard
-    if (t.graded === false) {
-      totalPoin = Math.round(totalPoin * 0.2);
-    }
-
-    const hasEssay = t.soal.some(s => s.type === "essay" || s.type === "refleksi");
-    const dl = fmtDl(t.deadline);
-    const ontime = dl.tone !== "bad";
-    const prevStats = store.getStats(user.id);
-    const prevStreak = prevStats.streak || 0;
-    const lb = store.getLeaderboard(user.jenjang);
-    const isTopClass = lb.length > 0 && lb[0].id === user.id;
-    const isTopThree = lb.length > 0 && lb.slice(0, 3).some(s => s.id === user.id);
-    const subForBadge = { nilai, ontime, poinDapat: totalPoin, publishedAt: t.createdAt ? new Date(t.createdAt).getTime() : 0 };
-    const newBadges = checkAutoBadges(prevStats, subForBadge, isTopClass, isTopThree, store.getBadges(user.id));
-
-    // CRITICAL: tunggu Firebase write selesai dengan timeout 10 detik. Firebase RTDB tidak
-    // fail-fast saat offline (queue silent + retry), jadi tanpa timeout tombol bisa stuck
-    // selamanya. Dengan timeout, siswa dapat feedback jelas untuk retry.
-    try {
-      // ATOMIK: submission + stats (+ perfectCount) ditulis dalam satu multi-path update.
-      // Dulu Promise.all([addSub, updateStats]) — kalau addSub gagal, stats tetap tertulis,
-      // lalu siswa klik ulang → poin & streak dobel terus. Sekarang semua masuk atau tidak sama sekali.
-      await withTimeout(store.kumpulkanTugas(
-        { siswaId: user.id, tugasId: t.id, nilai, poinDapat: totalPoin, correctCount, total: totalButir, ontime, soalResults, hasEssay },
-        { perfect: nilai === 100, badges: newBadges }
-      ));
-      try { localStorage.removeItem(SAVE_KEY); } catch {}
-      setResult({ nilai, poinDapat: totalPoin, correctCount, ontime, newStreak: ontime ? prevStreak + 1 : 0, newBadges });
-      setSubmitted(true);
-    } catch (e) {
-      // Ternyata sudah tercatat (mis. percobaan sebelumnya timeout tapi sebenarnya masuk)
-      if (e?.message === "SUDAH_TERKUMPUL") {
-        try { localStorage.removeItem(SAVE_KEY); } catch {}
-        alert("Tugas ini sudah tercatat terkumpul. Buka detail tugas untuk lihat hasilnya.");
-        navigate("tugas-detail", { tugasId });
-        return;
-      }
-      // Rollback: izinkan siswa coba submit ulang (aman: tidak ada yang tertulis sebagian)
-      submitLockRef.current = false;
-      setIsSubmitting(false);
-      alert("Gagal mengumpulkan tugas.\n\n" + (e?.message || "Coba lagi nanti."));
-    }
-  }
-
-  // Layar hasil (redesign Fase 1, pages/siswa.jsx) — hanya tampilan; nilai & poin sudah dihitung di doSubmit
-  if (submitted && result) {
-    return <HasilTugas t={t} user={user} store={store} navigate={navigate} result={result} total={totalButir} background={<RankingScreen user={user} store={store} />} />;
-  }
-
-  const pct = Math.round(((idx + 1) / total) * 100);
-  const answered = Object.keys(answers).length;
-  // Pakai soalList (display order) supaya konsisten dengan answers[i].
-  // Kalau pakai t.soal[i] (original order), pas shuffled bisa mismatch: answers[i] adalah jawaban
-  // untuk soal display ke-i, tapi type-check dilakuin terhadap soal original ke-i (soal beda).
-  const belumDijawab = soalList.map((_, i) => i).filter(i => {
-    const a = answers[i];
-    const s = soalList[i];
-    if (a === undefined || a === null) return true;
-    if (Array.isArray(a) && a.length === 0) return true;
-    // Type-aware validation untuk tipe baru
-    if (s?.type === "pseudocode" || s?.type === "essay") {
-      return !a || !a.toString().trim();
-    }
-    if (s?.type === "debug") {
-      return !a.baris || !a.perbaikan || !a.perbaikan.toString().trim();
-    }
-    if (s?.type === "refleksi") {
-      return !a.k1?.trim() || !a.k2?.trim() || !a.k3?.trim() || !a.k4?.trim();
-    }
-    if (s?.type === "sandbox") return !sandboxSelesai(s, a);
-    return false;
-  });
-  const curOk = !belumDijawab.includes(idx);
-
-  // Modal konfirmasi submit
-  const ConfirmSubmit = () => (
-    <div className="modal-overlay" onClick={() => setShowConfirm(false)}>
-      <div className="modal" onClick={e => e.stopPropagation()}>
-        <h3>Kumpulkan Jawaban?</h3>
-        {belumDijawab.length > 0 ? (
-          <>
-            <p style={{ marginBottom: 12 }}>Masih ada <strong>{belumDijawab.length} soal</strong> yang belum dijawab:</p>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
-              {belumDijawab.map(i => (
-                <button key={i} onClick={() => { setShowConfirm(false); goTo(i); }}
-                  style={{ width: 32, height: 32, borderRadius: 8, background: "var(--warn-bg)", color: "var(--warn)", border: "1.5px solid var(--warn)", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "var(--mono)" }}>
-                  {i + 1}
-                </button>
-              ))}
-            </div>
-            <p style={{ fontSize: 12, color: "var(--ink-3)" }}>Klik nomor soal untuk kembali mengisi, atau tetap kumpulkan.</p>
-          </>
-        ) : (
-          <p>Semua {total} soal sudah dijawab. Yakin ingin mengumpulkan?</p>
-        )}
-        <div className="modal-actions">
-          <button className="btn btn-outline btn-sm" onClick={() => setShowConfirm(false)} disabled={isSubmitting}>Cek Lagi</button>
-          <button className="btn btn-primary btn-sm" onClick={doSubmit} disabled={isSubmitting}>
-            {isSubmitting ? "Mengirim..." : <><I n="check" s={13} /> Kumpulkan Sekarang</>}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
-  return <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-    {showConfirm && <ConfirmSubmit />}
-    {/* Header — redesign (mockup SiswaKerjakan): tutup, mapel, judul, tenggat; progres; nomor soal pindah ke bawah */}
-    <header className="kj-head">
-      <button type="button" className="kj-x" aria-label="Tutup, kembali ke detail tugas" onClick={() => navigate("tugas-detail", { tugasId })}><I n="x" s={18} /></button>
-      <div className="kj-judul"><span>{[t.mapel, t.materi].filter(Boolean).join(" · ").toUpperCase()}</span><b>{t.judul}</b></div>
-      {t.deadline && <span className={`kj-tenggat ${fmtDl(t.deadline).tone === "bad" ? "lewat" : ""}`}>{fmtDl(t.deadline).label}</span>}
-    </header>
-    {init.berubah && (
-      <div role="status" className="kj-info">Soal tugas ini sempat diubah guru, jadi jawaban yang tersimpan di perangkatmu direset. Silakan kerjakan dari awal.</div>
-    )}
-    <div className="kj-prog">
-      <div className="kj-prog-row"><span>Soal {safeIdx + 1} dari {total}</span><span className="kj-simpan">{savedAt && (Date.now() - savedAt < 2500) ? <><I n="check" s={11} /> Tersimpan</> : `${answered} terjawab`}</span></div>
-      <div className="kj-bar"><i style={{ width: `${pct}%` }} /></div>
-    </div>
-
-    {/* Soal content */}
-    <div className="kj-main">
-      <section className="kj-soal">
-      <div className="kj-ey">SOAL {idx + 1} · {soal.poin || Math.floor(t.poinMax / total)} POIN</div>
-      <div className="kj-tanya">{soal.pertanyaan}</div>
-      {soal.tabel && <TabelSoal tabel={soal.tabel} />}
-      {soal.gambar && <div style={{ marginBottom: 20, textAlign: "center" }}><img src={soal.gambar} alt="" style={{ maxWidth: "100%", maxHeight: 400, borderRadius: 8, border: "1px solid var(--line)" }} /></div>}
-      </section>
-      {soal.type === "excel" && <ExcelSandboxPlayer soal={soal} answer={answer} selected={answers[safeIdx]} />}
-      {soal.type === "sandbox" && <SandboxPlayer key={soal.id || safeIdx} soal={soal} value={answers[safeIdx]} onChange={answer} />}
-      {soal.type === "essay" && <div>
-        <textarea
-          className="inp"
-          rows={8}
-          style={{ fontSize: 14, lineHeight: 1.5, fontFamily: "inherit" }}
-          placeholder="Tulis jawaban kamu di sini..."
-          value={answers[safeIdx] || ""}
-          onChange={e => answer(e.target.value)}
-          onPaste={e => e.preventDefault()}
-        />
-        <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 6, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 4 }}>
-          <span>{(answers[safeIdx] || "").length} karakter · {((answers[safeIdx] || "").trim().split(/\s+/).filter(Boolean) || []).length} kata</span>
-          <span>Dinilai manual oleh guru</span>
-        </div>
-        <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 2 }}>Tempel (paste) dimatikan, ketik langsung jawabanmu.</div>
-      </div>}
-      {soal.type === "pg" && soal.opsi?.map((o, i) => <button key={i} className={`quiz-opt ${answers[safeIdx] === i ? "selected" : ""}`} onClick={() => answer(i)}><div className="quiz-letter">{String.fromCharCode(65 + i)}</div><span style={{ flex: 1 }}>{o}</span></button>)}
-      {soal.type === "tf" && <div style={{ display: "flex", gap: 10 }}>{["Benar", "Salah"].map((o, i) => <button key={i} className={`quiz-opt ${answers[safeIdx] === i ? "selected" : ""}`} style={{ flex: 1 }} onClick={() => answer(i)}><div className="quiz-letter">{i === 0 ? "B" : "S"}</div><span style={{ flex: 1 }}>{o}</span></button>)}</div>}
-      {soal.type === "komplex" && <><div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 10 }}>Pilih semua jawaban yang benar</div>{soal.opsi?.map((o, i) => { const sel = (answers[safeIdx] || []).includes(i); return <button key={i} className={`quiz-opt ${sel ? "selected" : ""}`} onClick={() => toggleMulti(i)}><div style={{ width: 28, height: 28, borderRadius: 6, border: `2px solid ${sel ? "var(--accent)" : "var(--line)"}`, background: sel ? "var(--accent)" : "var(--surface-alt)", display: "grid", placeItems: "center", flexShrink: 0 }}>{sel && <I n="check" s={13} style={{ color: "#fff" }} />}</div><span style={{ flex: 1 }}>{String.fromCharCode(65 + i)}. {o}</span></button>; })}</>}
-      {soal.type === "pasang" && <><div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 10 }}>Pasangkan kolom kiri dengan kolom kanan</div>{soal.kiri?.map((k, ki) => <div key={ki} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}><div style={{ flex: 1, padding: "8px 12px", background: "var(--accent-soft)", borderRadius: "var(--r-sm)", fontSize: 13, fontWeight: 500, color: "var(--accent-2)" }}>{k}</div><I n="chevR" s={14} /><select className="inp" style={{ flex: 1, fontSize: 13 }} value={(answers[safeIdx] || {})[ki] ?? ""} onChange={e => { const cur = answers[safeIdx] || {}; answer({ ...cur, [ki]: Number(e.target.value) }); }}><option value="">Pilih...</option>{soal.kanan?.map((r, ri) => <option key={ri} value={ri}>{r}</option>)}</select></div>)}</>}
-      {soal.type === "pseudocode" && <div>
-        <pre style={{ background: "#1e293b", color: "#e2e8f0", padding: "14px 16px", borderRadius: 8, fontFamily: "var(--mono)", fontSize: 13, lineHeight: 1.6, overflowX: "auto", whiteSpace: "pre", marginBottom: 14 }}>{soal.kode}</pre>
-        <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 6 }}>Trace output di kepala/kertas, lalu tulis hasil di sini:</div>
-        <textarea className="inp" rows={3} style={{ fontSize: 14, fontFamily: "var(--mono)" }} placeholder="Output..." value={answers[safeIdx] || ""} onChange={e => answer(e.target.value)} />
-      </div>}
-      {soal.type === "debug" && <div>
-        <div style={{ background: "#1e293b", color: "#e2e8f0", padding: "14px 0", borderRadius: 8, fontFamily: "var(--mono)", fontSize: 13, lineHeight: 1.7, overflowX: "auto", marginBottom: 14 }}>
-          {(soal.kodeBuggy || "").split("\n").map((line, i) => (
-            <div key={i} style={{ display: "flex", padding: "0 14px" }}>
-              <span style={{ color: "#64748b", minWidth: 28, textAlign: "right", marginRight: 14, userSelect: "none" }}>{i + 1}</span>
-              <span style={{ whiteSpace: "pre" }}>{line || " "}</span>
-            </div>
-          ))}
-        </div>
-        <div style={{ display: "flex", gap: 10, marginBottom: 8 }}>
-          <div style={{ flex: "0 0 140px" }}>
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 4 }}>Nomor baris bug</div>
-            <input className="inp" type="number" min="1" placeholder="Baris ke..." value={(answers[safeIdx] || {}).baris ?? ""} onChange={e => { const cur = answers[safeIdx] || {}; answer({ ...cur, baris: e.target.value ? Number(e.target.value) : null }); }} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 4 }}>Perbaikan yang benar</div>
-            <input className="inp" style={{ fontFamily: "var(--mono)", fontSize: 13 }} placeholder="Tulis baris yang sudah benar..." value={(answers[safeIdx] || {}).perbaikan || ""} onChange={e => { const cur = answers[safeIdx] || {}; answer({ ...cur, perbaikan: e.target.value }); }} />
-          </div>
-        </div>
-      </div>}
-      {soal.type === "refleksi" && <div>
-        <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 10 }}>Isi keempat kolom refleksi berikut (semua wajib):</div>
-        {["k1", "k2", "k3", "k4"].map((key, i) => {
-          const label = soal[`labelKolom${i + 1}`] || ["Prediksi saya", "Yang saya observasi", "Yang salah/bug", "Pelajaran yang saya ambil"][i];
-          return (
-            <div key={key} style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: "var(--accent-2)", marginBottom: 4 }}>{i + 1}. {label}</div>
-              <textarea className="inp" rows={3} style={{ fontSize: 13, lineHeight: 1.5 }} placeholder={`Tulis ${label.toLowerCase()}...`} value={(answers[safeIdx] || {})[key] || ""} onChange={e => { const cur = answers[safeIdx] || { k1: "", k2: "", k3: "", k4: "" }; answer({ ...cur, [key]: e.target.value }); }} onPaste={e => e.preventDefault()} />
-            </div>
-          );
-        })}
-        <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 4 }}>Tempel (paste) dimatikan, ketik langsung jawabanmu.</div>
-        <div style={{ fontSize: 11, color: "var(--ink-3)", textAlign: "right" }}>Dinilai manual oleh guru</div>
-      </div>}
-    </div>
-
-    {/* Footer: nomor soal + navigasi */}
-    <div className="quiz-foot-sticky kj-foot">
-      <div className="kj-nomor" role="navigation" aria-label="Nomor soal">
-        {t.soal.map((_, i) => {
-          const isi = !belumDijawab.includes(i);
-          return <button key={i} type="button" aria-label={`Soal ${i + 1}${isi ? ", terjawab" : ""}`} aria-current={i === idx ? "step" : undefined} className={`${i === idx ? "kini" : ""} ${isi ? "isi" : ""}`} onClick={() => goTo(i)}>{i + 1}</button>;
-        })}
-      </div>
-      <div className="kj-foot-nav">
-      {idx > 0 && <button className="btn btn-outline" onClick={() => goTo(idx - 1)}>← Sebelumnya</button>}
-      <div style={{ flex: 1 }} />
-      {idx < total - 1
-        ? <button className="btn btn-primary" onClick={() => goTo(idx + 1)} disabled={!curOk}>Selanjutnya →</button>
-        : <button className="btn btn-amber" onClick={() => setShowConfirm(true)}><I n="check" s={14} /> Kumpulkan ({answered}/{total})</button>
-      }
-      </div>
-    </div>
-  </div>;
-}
-
-// ─── PROFIL SISWA ───
-// ─── LAPOR KEJADIAN MODAL (Siswa) ───
-// Semi-anonim: guru bisa liat identitas pelapor, tapi UI di sisi siswa gak nyisa jejak.
-// Setelah submit, session-only feedback "terkirim", refresh page hilang.
-function LaporModal({ user, store, onClose }) {
-  const [kategori, setKategori] = useState("");
-  const [kategoriLain, setKategoriLain] = useState("");
-  const [deskripsi, setDeskripsi] = useState("");
-  const [sending, setSending] = useState(false);
-  const [terkirim, setTerkirim] = useState(false);
-
-  const KATEGORI_LIST = [
-    { value: "konflik", label: "Konflik dengan teman" },
-    { value: "bullying", label: "Bullying / perundungan" },
-    { value: "sarpras", label: "Sarana/prasarana rusak" },
-    { value: "akademik", label: "Kesulitan akademik" },
-    { value: "kesehatan", label: "Kesehatan/kondisi diri" },
-    { value: "lainnya", label: "Lainnya (tulis di bawah)" },
-  ];
-
-  const canSubmit = kategori && deskripsi.trim().length >= 10 && (kategori !== "lainnya" || kategoriLain.trim().length >= 3);
-
-  async function handleSubmit() {
-    if (!canSubmit || sending) return;
-    setSending(true);
-    try {
-      await store.addReport({
-        kategori,
-        kategoriLain: kategori === "lainnya" ? kategoriLain.trim() : "",
-        deskripsi: deskripsi.trim(),
-        pelaporId: user.id,
-        pelaporNama: user.nama,
-        jenjang: user.jenjang,
-      });
-      setTerkirim(true);
-    } catch (e) {
-      alert("Gagal mengirim laporan. Cek koneksi internet dan coba lagi.");
-      setSending(false);
-    }
-  }
-
-  // Session-only feedback: laporan terkirim
-  if (terkirim) {
-    return (
-      <div className="modal-overlay" onClick={onClose}>
-        <div className="modal" style={{ maxWidth: 420, textAlign: "center", padding: 28 }} onClick={e => e.stopPropagation()}>
-          <div style={{ fontSize: 44, marginBottom: 8 }}>✓</div>
-          <h3 style={{ marginBottom: 8 }}>Laporan Terkirim</h3>
-          <p style={{ fontSize: 13, color: "var(--ink-2)", lineHeight: 1.55, marginBottom: 20 }}>
-            Laporan kamu sudah diterima wali kelas. Terima kasih sudah percaya untuk melapor.
-            <br /><br />
-            <span style={{ fontSize: 11, color: "var(--ink-3)" }}>
-              Identitas kamu hanya diketahui wali kelas dan akan dirahasiakan saat menindaklanjuti.
-            </span>
-          </p>
-          <button className="btn btn-primary btn-full" onClick={onClose}>Tutup</button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-          <h3 style={{ margin: 0 }}>Lapor Kejadian</h3>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "var(--ink-3)", padding: 0, lineHeight: 1 }}>×</button>
-        </div>
-        <p style={{ fontSize: 12, color: "var(--ink-3)", marginBottom: 16, lineHeight: 1.55 }}>
-          Ceritakan kejadian yang ingin kamu laporkan. Hanya wali kelas yang bisa membaca laporan ini.
-        </p>
-
-        <label className="lbl">Kategori</label>
-        <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 14 }}>
-          {KATEGORI_LIST.map(k => (
-            <label key={k.value} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", border: `1.5px solid ${kategori === k.value ? "var(--accent)" : "var(--line)"}`, borderRadius: 6, cursor: "pointer", background: kategori === k.value ? "var(--accent-tint)" : "var(--surface)", fontSize: 13 }}>
-              <input type="radio" name="kategori" value={k.value} checked={kategori === k.value} onChange={() => setKategori(k.value)} style={{ accentColor: "var(--accent)" }} />
-              <span style={{ color: kategori === k.value ? "var(--accent-2)" : "var(--ink-1)", fontWeight: kategori === k.value ? 600 : 400 }}>{k.label}</span>
-            </label>
-          ))}
-        </div>
-
-        {kategori === "lainnya" && (
-          <div style={{ marginBottom: 14 }}>
-            <label className="lbl">Kategori kamu</label>
-            <input className="inp" placeholder="Contoh: masalah keluarga, tekanan..." value={kategoriLain} onChange={e => setKategoriLain(e.target.value)} maxLength={50} />
-          </div>
-        )}
-
-        <label className="lbl">Ceritakan kejadiannya <span style={{ color: "var(--ink-3)", fontWeight: 400 }}>(min 10 karakter)</span></label>
-        <textarea className="inp" rows={5} placeholder="Ceritakan apa yang terjadi, kapan, di mana, siapa yang terlibat..." value={deskripsi} onChange={e => setDeskripsi(e.target.value)} maxLength={1000} style={{ resize: "vertical" }} />
-        <div style={{ fontSize: 10, color: "var(--ink-3)", textAlign: "right", marginTop: 2 }}>{deskripsi.length}/1000</div>
-
-        <div className="modal-actions" style={{ marginTop: 16 }}>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={sending}>Batal</button>
-          <button className="btn btn-primary btn-sm" onClick={handleSubmit} disabled={!canSubmit || sending}>
-            {sending ? "Mengirim..." : "Kirim Laporan"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
-// ─── QUESTION BUILDER ───
-const QTYPES = [
-  { id: "pg", name: "Pilihan Ganda", desc: "4 opsi, 1 jawaban", icon: "list" },
-  { id: "tf", name: "Benar / Salah", desc: "Pernyataan B/S", icon: "check" },
-  { id: "komplex", name: "Mencocokkan", desc: "Multi jawaban benar", icon: "link2" },
-  { id: "pasang", name: "Susun Urutan", desc: "Pasangan kiri-kanan", icon: "sortDesc" },
-  { id: "excel", name: "Excel Sandbox", desc: "Tabel + rumus + PG (Informatika)", icon: "chartBar" },
-  { id: "sandbox", name: "Sandbox Terverifikasi", desc: "Rumus harus benar dulu, lalu PG analisis", icon: "layers" },
-  { id: "essay", name: "Essay", desc: "Jawaban panjang, dinilai manual", icon: "edit" },
-];
-
-// Cek kelengkapan satu soal — sama persis dengan validasi di submit BuatTugas, dipakai untuk panel "Siap terbit?"
-function cekSoal(q) {
-  if (!q.pertanyaan?.trim()) return "pertanyaan belum diisi";
-  if (q.type === "pg" || q.type === "komplex") {
-    if ((q.opsi || []).some(o => !o?.trim())) return "ada opsi yang masih kosong";
-    if (q.type === "pg" && (q.jawaban === undefined || q.jawaban === null)) return "kunci belum dipilih";
-    if (q.type === "komplex" && !q.jawaban?.length) return "kunci belum dipilih";
-  }
-  if (q.type === "pasang" && ((q.kiri || []).some(k => !k?.trim()) || (q.kanan || []).some(k => !k?.trim()))) return "ada pasangan yang kosong";
-  if (q.type === "sandbox") { const e = validasiSandbox(q); if (e) return e; }
-  if (q.type === "excel") {
-    if (!(q.headers || []).length || !(q.table || []).length) return "tabel belum lengkap";
-    if ((q.opsi || []).some(o => !o?.trim())) return "ada opsi yang masih kosong";
-    if (q.jawaban === undefined || q.jawaban === null) return "kunci belum dipilih";
-  }
-  return null;
-}
-
-function QuestionBuilder({ soal, setSoal }) {
-  const [tutup, setTutup] = useState(() => new Set());
-  const lipat = id => setTutup(t => { const n = new Set(t); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  function addQ(type) {
-    const base = { id: uid(), type, pertanyaan: "", poin: 10 };
-    if (type === "pg" || type === "komplex") setSoal(s => [...s, { ...base, opsi: ["", "", "", ""], jawaban: type === "pg" ? 0 : [] }]);
-    else if (type === "tf") setSoal(s => [...s, { ...base, jawaban: 0 }]);
-    else if (type === "excel") setSoal(s => [...s, { ...base, headers: ["Nama", "Nilai"], table: [["Budi", "85"], ["Sari", "92"], ["Andi", "78"]], opsi: ["", "", "", ""], jawaban: 0 }]);
-    else if (type === "essay") setSoal(s => [...s, { ...base, kataKunci: "", panduanNilai: "" }]);
-    else if (type === "sandbox") setSoal(s => [...s, { ...base, poin: 20, poinSandbox: 20, tugas: "", tabel: [], jawaban: [], lanjutan: [] }]);
-    else setSoal(s => [...s, { ...base, kiri: ["", ""], kanan: ["", ""], jawaban: [0, 1] }]);
-  }
-  function upQ(id, patch) { setSoal(s => s.map(q => q.id === id ? { ...q, ...patch } : q)); }
-  function rmQ(id) { setSoal(s => s.filter(q => q.id !== id)); }
-  function upOpsi(id, i, val) { setSoal(s => s.map(q => { if (q.id !== id) return q; const o = [...(q.opsi || [])]; o[i] = val; return { ...q, opsi: o }; })); }
-  function addOpsi(id) { setSoal(s => s.map(q => q.id === id ? { ...q, opsi: [...(q.opsi || []), ""] } : q)); }
-  function rmOpsi(id, i) { setSoal(s => s.map(q => q.id === id ? { ...q, opsi: q.opsi.filter((_, oi) => oi !== i) } : q)); }
-
-  return <div>
-    {soal.map((q, qi) => {
-      const qt = QTYPES.find(t => t.id === q.type);
-      const terlipat = tutup.has(q.id);
-      const masalah = cekSoal(q);
-      return <div key={q.id} id={`qb-${q.id}`} className={`qb-item${terlipat ? " lipat" : ""}${masalah && terlipat ? " masalah" : ""}`}>
-        <div className="qb-item-head">
-          <div className="qb-item-num">{qi + 1}</div>
-          <span className="qb-tipe">{qt?.name}</span>
-          {terlipat ? <button type="button" className="qb-ringkas" onClick={() => lipat(q.id)}>{q.pertanyaan?.trim() || "(pertanyaan kosong)"}</button> : <div style={{ flex: 1 }} />}
-          {terlipat && masalah && <span className="tg2-chip lewat">{masalah}</span>}
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            {q.type === "sandbox"
-              ? <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-2)" }} title="Poin sandbox + soal analisis">{q.poin}</span>
-              : <input type="number" className="inp" style={{ width: 68, padding: "4px 8px", fontSize: 12 }} value={q.poin} min={1} onChange={e => upQ(q.id, { poin: Number(e.target.value) })} title="Poin soal" />}
-            <span style={{ fontSize: 11, color: "var(--ink-3)" }}>pt</span>
-            {!terlipat && <button className="btn btn-ghost btn-sm" onClick={() => rmQ(q.id)} style={{ color: "var(--bad)", padding: "4px 8px" }}><I n="trash" s={13} /> Hapus</button>}
-            <button type="button" className="qb-lipat" onClick={() => lipat(q.id)} aria-expanded={!terlipat} aria-label={terlipat ? `Buka soal ${qi + 1}` : `Lipat soal ${qi + 1}`}><I n={terlipat ? "chevD" : "chevU"} s={16} /></button>
-          </div>
-        </div>
-        {!terlipat && <div className="qb-item-body">
-          <textarea className="inp" rows={2} placeholder="Tulis pertanyaan / instruksi..." value={q.pertanyaan} onChange={e => upQ(q.id, { pertanyaan: e.target.value })} style={{ marginBottom: 12 }} />
-
-          {/* Image upload */}
-          <div style={{ marginBottom: 12 }}>
-            {q.gambar ? (
-              <div style={{ position: "relative", display: "inline-block", marginBottom: 6 }}>
-                <img src={q.gambar} alt="" style={{ maxWidth: "100%", maxHeight: 200, borderRadius: 8, border: "1px solid var(--line)" }} />
-                <button onClick={() => upQ(q.id, { gambar: null })} style={{ position: "absolute", top: 6, right: 6, background: "rgba(0,0,0,.6)", color: "#fff", border: "none", borderRadius: "50%", width: 24, height: 24, cursor: "pointer", fontSize: 12 }}>×</button>
-              </div>
-            ) : (
-              <label style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", border: "1.5px dashed var(--line)", borderRadius: 6, cursor: "pointer", fontSize: 12, color: "var(--ink-2)" }}>
-                <I n="plus" s={12} /> Tambah Gambar (opsional)
-                <input type="file" accept="image/*" style={{ display: "none" }} onChange={async e => {
-                  const file = e.target.files[0]; if (!file) return;
-                  if (file.size > 5 * 1024 * 1024) { alert("Gambar maksimal 5MB"); return; }
-                  const compressed = await compressImage(file, 800, 0.7);
-                  upQ(q.id, { gambar: compressed });
-                }} />
-              </label>
-            )}
-          </div>
-
-          {/* PG */}
-          {(q.type === "pg" || q.type === "komplex") && <div>
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 8 }}>{q.type === "pg" ? "Klik ● untuk tandai jawaban benar" : "Centang semua jawaban yang benar"}</div>
-            {(q.opsi || []).map((o, i) => <div key={i} className="qb-opt-row">
-              {q.type === "pg"
-                ? <div className={`qb-radio ${q.jawaban === i ? "on" : ""}`} onClick={() => upQ(q.id, { jawaban: i })} title="Jawaban benar">{q.jawaban === i && <I n="check" s={11} style={{ color: "#fff" }} />}</div>
-                : <div className={`qb-checkbox ${(q.jawaban || []).includes(i) ? "on" : ""}`} onClick={() => { const c = q.jawaban || []; upQ(q.id, { jawaban: c.includes(i) ? c.filter(v => v !== i) : [...c, i] }); }}>{(q.jawaban || []).includes(i) && <I n="check" s={11} style={{ color: "#fff" }} />}</div>}
-              <div className="qb-letter">{String.fromCharCode(65 + i)}</div>
-              <input className="inp" style={{ flex: 1, padding: "7px 11px", fontSize: 13 }} placeholder={`Pilihan ${String.fromCharCode(65 + i)}`} value={o} onChange={e => upOpsi(q.id, i, e.target.value)} />
-              {(q.opsi || []).length > 2 && <button className="btn btn-ghost btn-sm" onClick={() => rmOpsi(q.id, i)} style={{ padding: "4px 8px" }}><I n="x" s={13} /></button>}
-            </div>)}
-            {(q.opsi || []).length < 6 && <button className="btn btn-ghost btn-sm" style={{ marginTop: 4 }} onClick={() => addOpsi(q.id)}><I n="plus" s={13} /> Tambah pilihan</button>}
-          </div>}
-
-          {/* TF */}
-          {q.type === "tf" && <div>
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 8 }}>Tandai jawaban yang benar</div>
-            <div style={{ display: "flex", gap: 8 }}>{["Benar", "Salah"].map((o, i) => <button key={i} className={`btn ${q.jawaban === i ? "btn-primary" : "btn-outline"} btn-sm`} onClick={() => upQ(q.id, { jawaban: i })}>{o}</button>)}</div>
-          </div>}
-
-          {/* Pasang */}
-          {q.type === "pasang" && <div>
-            <div className="g2" style={{ marginBottom: 10 }}>
-              <div><div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 6 }}>Kolom Kiri</div>{(q.kiri || []).map((k, i) => <input key={i} className="inp" style={{ fontSize: 13, padding: "7px 10px", marginBottom: 6 }} value={k} placeholder={`Item ${i + 1}`} onChange={e => { const kiri = [...(q.kiri || [])]; kiri[i] = e.target.value; upQ(q.id, { kiri }); }} />)}</div>
-              <div><div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 6 }}>Kolom Kanan</div>{(q.kanan || []).map((r, i) => <input key={i} className="inp" style={{ fontSize: 13, padding: "7px 10px", marginBottom: 6 }} value={r} placeholder={`Pasangan ${i + 1}`} onChange={e => { const kanan = [...(q.kanan || [])]; kanan[i] = e.target.value; upQ(q.id, { kanan }); }} />)}</div>
-            </div>
-            <button className="btn btn-ghost btn-sm" onClick={() => upQ(q.id, { kiri: [...(q.kiri || []), ""], kanan: [...(q.kanan || []), ""], jawaban: [...(q.jawaban || []), (q.kanan || []).length] })} style={{ marginBottom: 10 }}><I n="plus" s={13} /> Tambah pasangan</button>
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 6 }}>Tentukan pasangan yang benar:</div>
-            {(q.kiri || []).map((k, ki) => <div key={ki} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, fontSize: 12 }}>
-              <span style={{ flex: 1, fontWeight: 500 }}>{k || `Item ${ki + 1}`}</span>
-              <I n="chevR" s={13} style={{ color: "var(--ink-3)" }} />
-              <select className="inp" style={{ flex: 1, fontSize: 12, padding: "5px 10px" }} value={(q.jawaban || [])[ki] ?? ""} onChange={e => { const j = [...(q.jawaban || [])]; j[ki] = Number(e.target.value); upQ(q.id, { jawaban: j }); }}>
-                <option value="">Pilih...</option>
-                {(q.kanan || []).map((r, ri) => <option key={ri} value={ri}>{r || `Pasangan ${ri + 1}`}</option>)}
-              </select>
-            </div>)}
-          </div>}
-
-          {/* Excel Sandbox */}
-          {q.type === "excel" && <div>
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 8 }}>Buat tabel data dan tentukan jawaban PG. Siswa akan menulis rumus untuk mengeksplorasi tabel ini.</div>
-
-            {/* Headers */}
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 6, fontWeight: 600 }}>Header Kolom:</div>
-            <div style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
-              {(q.headers || []).map((h, hi) => (
-                <div key={hi} style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                  <span style={{ fontSize: 10, fontFamily: "var(--mono)", color: "var(--ink-3)" }}>{String.fromCharCode(65 + hi)}</span>
-                  <input className="inp" style={{ fontSize: 12, padding: "5px 8px", width: 100 }} value={h} placeholder={`Kolom ${hi + 1}`} onChange={e => { const h2 = [...q.headers]; h2[hi] = e.target.value; upQ(q.id, { headers: h2 }); }} />
-                  {q.headers.length > 1 && <button className="btn btn-ghost btn-sm" style={{ padding: "2px 6px" }} onClick={() => {
-                    upQ(q.id, { headers: q.headers.filter((_, i) => i !== hi), table: q.table.map(row => row.filter((_, i) => i !== hi)) });
-                  }}><I n="x" s={11} /></button>}
-                </div>
-              ))}
-              <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, padding: "4px 8px" }} onClick={() => upQ(q.id, { headers: [...q.headers, `Kolom ${q.headers.length + 1}`], table: q.table.map(row => [...row, ""]) })}><I n="plus" s={11} /> Kolom</button>
-            </div>
-
-            {/* Table data */}
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 6, fontWeight: 600 }}>Data Tabel:</div>
-            <div style={{ overflowX: "auto", marginBottom: 10, border: "1px solid var(--line)", borderRadius: 6 }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-                <thead>
-                  <tr style={{ background: "var(--surface-alt)" }}>
-                    <th style={{ padding: "4px 8px", fontSize: 10, color: "var(--ink-3)", borderRight: "1px solid var(--line)", width: 30 }}>#</th>
-                    {(q.headers || []).map((h, hi) => <th key={hi} style={{ padding: "4px 8px", fontSize: 10, fontWeight: 700, borderRight: "1px solid var(--line)" }}>{String.fromCharCode(65 + hi)} · {h}</th>)}
-                    <th style={{ width: 30 }}></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(q.table || []).map((row, ri) => (
-                    <tr key={ri}>
-                      <td style={{ padding: "4px 8px", textAlign: "center", color: "var(--ink-3)", borderRight: "1px solid var(--line)", borderTop: "1px solid var(--line)", fontFamily: "var(--mono)" }}>{ri + 1}</td>
-                      {row.map((cell, ci) => (
-                        <td key={ci} style={{ borderRight: "1px solid var(--line)", borderTop: "1px solid var(--line)" }}>
-                          <input style={{ width: "100%", border: "none", padding: "5px 8px", fontSize: 12, background: "transparent", outline: "none" }} value={cell} onChange={e => {
-                            const t2 = q.table.map((r, i) => i === ri ? r.map((c, j) => j === ci ? e.target.value : c) : r);
-                            upQ(q.id, { table: t2 });
-                          }} />
-                        </td>
-                      ))}
-                      <td style={{ borderTop: "1px solid var(--line)", textAlign: "center" }}>
-                        {q.table.length > 1 && <button onClick={() => upQ(q.id, { table: q.table.filter((_, i) => i !== ri) })} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink-3)", fontSize: 12 }}>×</button>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <button className="btn btn-ghost btn-sm" style={{ fontSize: 11, marginBottom: 12 }} onClick={() => upQ(q.id, { table: [...q.table, new Array(q.headers.length).fill("")] })}><I n="plus" s={11} /> Tambah Baris</button>
-
-            <div style={{ fontSize: 11, color: "var(--ink-3)", padding: "8px 12px", background: "var(--surface-alt)", borderRadius: 6, marginBottom: 12 }}>
-              💡 Rumus yang didukung: <b>=SUM(A1:A5)</b>, <b>=AVERAGE(B2:B6)</b>, <b>=COUNT(C1:C10)</b>, <b>=MAX</b>, <b>=MIN</b>, <b>=IF</b>, <b>=ROUND</b>, <b>=A1+B1</b>
-            </div>
-
-            {/* Opsi PG */}
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 6, fontWeight: 600 }}>Opsi Jawaban PG:</div>
-            {(q.opsi || []).map((o, i) => <div key={i} className="qb-opt-row">
-              <div className={`qb-radio ${q.jawaban === i ? "on" : ""}`} onClick={() => upQ(q.id, { jawaban: i })}>{q.jawaban === i && <I n="check" s={11} style={{ color: "#fff" }} />}</div>
-              <div className="qb-letter">{String.fromCharCode(65 + i)}</div>
-              <input className="inp" style={{ flex: 1, padding: "7px 11px", fontSize: 13 }} placeholder={`Pilihan ${String.fromCharCode(65 + i)}`} value={o} onChange={e => upOpsi(q.id, i, e.target.value)} />
-            </div>)}
-          </div>}
-
-          {/* Sandbox Terverifikasi */}
-          {q.type === "sandbox" && <SandboxEditor q={q} upQ={upQ} importExcel={importSandboxFromExcel} downloadTemplate={downloadTemplateSandbox} />}
-
-          {/* Essay */}
-          {q.type === "essay" && <div>
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 8 }}>Essay dinilai manual oleh guru. Tambahkan kata kunci & panduan agar penilaian lebih objektif.</div>
-            <div className="fg" style={{ marginBottom: 10 }}>
-              <label className="lbl" style={{ fontSize: 11 }}>Kata Kunci Jawaban (opsional)</label>
-              <input className="inp" value={q.kataKunci || ""} onChange={e => upQ(q.id, { kataKunci: e.target.value })} placeholder="mis: fotosintesis, klorofil, cahaya matahari" />
-              <div style={{ fontSize: 10, color: "var(--ink-3)", marginTop: 4 }}>Pisahkan dengan koma. Ini akan ditampilkan saat guru menilai.</div>
-            </div>
-            <div className="fg">
-              <label className="lbl" style={{ fontSize: 11 }}>Panduan Penilaian (opsional)</label>
-              <textarea className="inp" rows={2} value={q.panduanNilai || ""} onChange={e => upQ(q.id, { panduanNilai: e.target.value })} placeholder="mis: nilai 100 jika jelaskan 3 tahap fotosintesis lengkap, 70 jika 2 tahap, 40 jika hanya menyebut" />
-            </div>
-          </div>}
-        </div>}
-      </div>;
-    })}
-
-    {/* Add question type selector */}
-    <div className="qb-tambah">
-      <div className="qb-tambah-l">+ Tambah soal</div>
-      <div className="qtype-grid">
-        {QTYPES.map(t => <button key={t.id} type="button" className="qtype-btn" onClick={() => addQ(t.id)}>
-          <div className="qtype-icon"><I n={t.icon} s={16} /></div>
-          <div className="qtype-teks"><div className="qtype-name">{t.name}</div>
-          <div className="qtype-desc">{t.desc}</div></div>
-        </button>)}
-      </div>
-    </div>
-  </div>;
-}
-
-// ─── BUAT / EDIT TUGAS (2-column layout) ───
-// ─── MATERI SELECT (dropdown + tambah baru) ───
-function MateriSelect({ store, value, mapel, jenjang, onChange }) {
-  const [adding, setAdding] = useState(false);
-  const [newMateri, setNewMateri] = useState("");
-
-  // Nama bab yang sudah dipakai di materi, tugas, dan soal latihan kelas ini, supaya penulisannya sama
-  const allMateri = daftarBab(store, jenjang, mapel).map(b => b.nama);
-
-  function confirmAdd() {
-    const m = newMateri.trim();
-    if (!m) return;
-    onChange(m);
-    setNewMateri("");
-    setAdding(false);
-  }
-
-  if (adding) {
-    return (
-      <div style={{ display: "flex", gap: 6 }}>
-        <input className="inp" value={newMateri} onChange={e => setNewMateri(e.target.value)} placeholder="Nama materi baru..." autoFocus
-          onKeyDown={e => e.key === "Enter" && (e.preventDefault(), confirmAdd())} />
-        <button type="button" className="btn btn-primary btn-sm" onClick={confirmAdd}>Simpan</button>
-        <button type="button" className="btn btn-outline btn-sm" onClick={() => { setAdding(false); setNewMateri(""); }}>Batal</button>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ display: "flex", gap: 6 }}>
-      <select className="inp" value={value || ""} onChange={e => onChange(e.target.value)} style={{ flex: 1 }}>
-        <option value="">— Tanpa Materi —</option>
-        {allMateri.map(m => <option key={m} value={m}>{m}</option>)}
-        {value && !allMateri.includes(value) && <option value={value}>{value}</option>}
-      </select>
-      <button type="button" className="btn btn-outline btn-sm" onClick={() => setAdding(true)} title="Tambah materi baru"><I n="plus" s={14} /></button>
-    </div>
-  );
-}
-
-function BuatTugas({ store, navigate, editId = null, presetAssignedTo = null, presetJenjang = null }) {
-  const existing = editId ? store.getTugas().find(t => t.id === editId) : null;
-  const [form, setForm] = useState({
-    judul: existing?.judul || "", mapel: existing?.mapel || "IPA",
-    jenjang: existing?.jenjang || presetJenjang || "VII", deadline: existing?.deadline || "",
-    poinMax: existing?.poinMax || 100, deskripsi: existing?.deskripsi || "",
-    materi: existing?.materi || "",
-    // Jadwal publish: hanya dimuat kalau tugas masih terjadwal (yang sudah tayang tidak perlu jadwal lagi)
-    scheduledAt: existing?.status === "scheduled" ? (existing.scheduledAt || null) : null,
-    // Tugas Personal ("Latihan Khusus"): assignedTo = array siswaId, atau null = class-wide
-    // Preset dari quick action Perlu Perhatian: langsung set assignedTo & switch ke mode personal
-    assignedTo: existing?.assignedTo || (Array.isArray(presetAssignedTo) && presetAssignedTo.length > 0 ? presetAssignedTo : null),
-    // graded: false = tidak masuk avg Tugas Astrolab (default untuk Latihan Khusus, tapi bisa di-override)
-    graded: existing?.graded !== false && !presetAssignedTo,
-  });
-  const [soal, setSoal] = useState(existing?.soal || []);
-  const [saved, setSaved] = useState(false);
-  const [err, setErr] = useState("");
-  // Peringatan ubah soal setelah ada siswa yang mengumpulkan (nilai mereka tidak dinilai ulang otomatis)
-  const jumlahTerkumpul = editId ? store.getSubs().filter(x => x.tugasId === editId).length : 0;
-  const [konfirmUbahSoal, setKonfirmUbahSoal] = useState(false);
-  const [showBank, setShowBank] = useState(false);
-  const [siswaPicker, setSiswaPicker] = useState(""); // search filter di picker
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const totalPoin = soal.reduce((s, q) => s + (q.poin || 0), 0);
-
-  // Untuk tugas personal: kalau edit, siswa yg udah submit tidak boleh di-unassign
-  // (nilai/poin/badge mereka nanti orphan kalau di-unassign)
-  const existingSubs = editId ? store.getSubs().filter(s => s.tugasId === editId) : [];
-  const submittedSiswaIds = new Set(existingSubs.map(s => s.siswaId));
-
-  const semuaSiswaJenjang = store.getAllSiswa(form.jenjang);
-  const isPersonal = Array.isArray(form.assignedTo);
-
-  // Toggle personal — kalau ON, init assignedTo = [] & graded = false. Kalau OFF, null keduanya.
-  function togglePersonal(on) {
-    if (on) {
-      setForm(f => ({ ...f, assignedTo: f.assignedTo || [], graded: false }));
-    } else {
-      // Kalau ada siswa yg udah submit, gak boleh matiin toggle (nilai jadi masuk avg tiba²)
-      if (editId && submittedSiswaIds.size > 0) {
-        setErr("Tidak bisa mematikan mode Personal: sudah ada siswa yang mengumpulkan.");
-        return;
-      }
-      setForm(f => ({ ...f, assignedTo: null, graded: true }));
-    }
-  }
-
-  function toggleSiswaAssigned(siswaId) {
-    setForm(f => {
-      const cur = f.assignedTo || [];
-      if (cur.includes(siswaId)) {
-        // Cek submit lock
-        if (submittedSiswaIds.has(siswaId)) {
-          setErr(`Siswa ini sudah mengumpulkan, tidak bisa dikeluarkan dari daftar.`);
-          return f;
-        }
-        return { ...f, assignedTo: cur.filter(x => x !== siswaId) };
-      }
-      return { ...f, assignedTo: [...cur, siswaId] };
-    });
-    setErr("");
-  }
-
-  function selectAllSiswa() {
-    setForm(f => ({ ...f, assignedTo: semuaSiswaJenjang.map(s => s.id) }));
-  }
-  function clearAllSiswa() {
-    // Preserve siswa yg udah submit
-    setForm(f => ({ ...f, assignedTo: (f.assignedTo || []).filter(id => submittedSiswaIds.has(id)) }));
-  }
-
-  function submit() {
-    if (!form.judul.trim()) { setErr("Judul tugas wajib diisi."); return; }
-    if (!form.deadline) { setErr("Deadline wajib diisi."); return; }
-    if (soal.length === 0) { setErr("Tambahkan minimal 1 soal."); return; }
-    if (form.scheduledAt && form.deadline) {
-      const dlAkhir = new Date(`${String(form.deadline).slice(0, 10)}T23:59:59`).getTime();
-      if (new Date(form.scheduledAt).getTime() > dlAkhir) { setErr("Jadwal publish jatuh setelah deadline. Mundurkan deadline atau majukan jadwalnya."); return; }
-    }
-    // Validasi tugas personal: harus ada minimal 1 siswa di-assign
-    if (isPersonal && (form.assignedTo || []).length === 0) {
-      setErr("Tugas Personal harus di-assign ke minimal 1 siswa. Pilih siswa di bawah atau matikan mode Personal.");
-      return;
-    }
-    // Validasi tiap soal
-    for (let i = 0; i < soal.length; i++) {
-      const q = soal[i], num = i + 1;
-      if (!q.pertanyaan?.trim()) { setErr(`Soal ${num}: pertanyaan belum diisi.`); return; }
-      if (q.type === "pg" || q.type === "komplex") {
-        const opsiKosong = (q.opsi || []).some(o => !o?.trim());
-        if (opsiKosong) { setErr(`Soal ${num}: ada opsi yang masih kosong.`); return; }
-        if (q.type === "pg" && (q.jawaban === undefined || q.jawaban === null)) { setErr(`Soal ${num}: jawaban benar belum dipilih.`); return; }
-        if (q.type === "komplex" && (!q.jawaban?.length)) { setErr(`Soal ${num}: pilih minimal 1 jawaban benar.`); return; }
-      }
-      if (q.type === "pasang") {
-        const kiriKosong = (q.kiri || []).some(k => !k?.trim());
-        const kananKosong = (q.kanan || []).some(k => !k?.trim());
-        if (kiriKosong || kananKosong) { setErr(`Soal ${num}: ada item pasangan yang masih kosong.`); return; }
-      }
-      if (q.type === "sandbox") { const e = validasiSandbox(q); if (e) { setErr(`Soal ${num}: ${e}`); return; } }
-      if (q.type === "excel") {
-        if (!(q.headers || []).length) { setErr(`Soal ${num}: tabel butuh minimal 1 kolom.`); return; }
-        if (!(q.table || []).length) { setErr(`Soal ${num}: tabel butuh minimal 1 baris.`); return; }
-        const opsiKosong = (q.opsi || []).some(o => !o?.trim());
-        if (opsiKosong) { setErr(`Soal ${num}: ada opsi PG yang masih kosong.`); return; }
-        if (q.jawaban === undefined || q.jawaban === null) { setErr(`Soal ${num}: pilih jawaban PG yang benar.`); return; }
-      }
-    }
-    const data = {
-      ...form,
-      soal,
-      poinMax: totalPoin || Number(form.poinMax),
-      // Firebase RTDB: null value = delete path. Kalau assignedTo null (class-wide), gak perlu simpan field-nya di record.
-      // Kalau array (personal), simpan array-nya.
-      assignedTo: isPersonal ? form.assignedTo : null,
-      graded: form.graded,
-      // Auto-tag periode aktif saat tugas dibuat (atau pertahankan existing kalau edit)
-      periode: existing?.periode || store.getActivePeriode(),
-    };
-    if (editId) {
-      const terjadwal = !!form.scheduledAt && new Date(form.scheduledAt).getTime() > Date.now();
-      const sudahDikerjakan = store.getSubs().filter(x => x.tugasId === editId).length;
-      if (terjadwal && existing?.status !== "scheduled" && sudahDikerjakan > 0) { setErr(`Tugas ini sudah dikerjakan ${sudahDikerjakan} siswa, jadi tidak bisa dijadwalkan ulang. Kosongkan jadwal publish.`); return; }
-      // Soal ditambah/dihapus/diurutkan ulang padahal sudah ada yang mengumpulkan → minta konfirmasi sekali
-      if (sudahDikerjakan > 0 && !konfirmUbahSoal && sidikSoal(soal) !== sidikSoal(existing?.soal)) {
-        setKonfirmUbahSoal(true);
-        setErr(`Susunan soal berubah, padahal ${sudahDikerjakan} siswa sudah mengumpulkan. Nilai mereka tetap dari soal lama. Klik Simpan sekali lagi untuk tetap menyimpan.`);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        return;
-      }
-      data.status = terjadwal ? "scheduled" : "aktif";
-      data.scheduledAt = terjadwal ? form.scheduledAt : null;
-      data.draf = null; // menyimpan draf = menerbitkannya (atau menjadwalkannya)
-      store.updateTugas(editId, data);
-    } else store.addTugas(data);
-    setSaved(true); setTimeout(() => navigate("home-guru"), 1200);
-  }
-
-  if (saved) return <div style={{ minHeight: "60vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: 24, textAlign: "center" }}>
-    <div style={{ width: 72, height: 72, borderRadius: 20, background: "var(--good-bg)", color: "var(--good)", display: "grid", placeItems: "center" }}>
-      <I n="checkCircle" s={36} />
-    </div>
-    <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-.02em" }}>Tugas berhasil {editId ? "diperbarui" : "diterbitkan"}</div>
-    <div style={{ fontSize: 13, color: "var(--ink-3)" }}>Siswa sudah bisa mulai mengerjakan</div>
-  </div>;
-
-  return <>
-    <div className="page bt2">
-      <button type="button" className="ps2-back" onClick={() => navigate(editId ? "tugas-guru" : "home-guru")}>‹ {editId ? "Tugas" : "Kembali"}</button>
-      <div className="bt2-head">
-        <div><h1>{editId ? "Edit tugas" : "Tugas baru"}</h1><p>{form.mapel} · Kelas {form.jenjang}{isPersonal ? " · Latihan khusus" : ""}</p></div>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate(editId ? "tugas-guru" : "home-guru")}>Batal</button>
-        <button type="button" className="sw-btn-amber bt2-terbit" onClick={submit}><I n="send" s={16} /> {editId ? "Simpan perubahan" : isPersonal ? "Terbitkan ke siswa terpilih" : `Terbitkan ke Kelas ${form.jenjang}`}</button>
-      </div>
-      {jumlahTerkumpul > 0 && (
-        <div role="note" style={{ marginBottom: 14, padding: "12px 14px", borderRadius: "var(--r-sm)", background: "var(--warn-bg)", border: "1px solid var(--line)", fontSize: 13, lineHeight: 1.5 }}>
-          <b>{jumlahTerkumpul} siswa sudah mengumpulkan tugas ini.</b> Mengubah soal atau kunci jawaban tidak menilai ulang mereka. Kalau ada siswa yang perlu dinilai ulang, reset tugas siswa itu supaya dia mengerjakan lagi. Siswa yang sedang mengerjakan akan otomatis diminta mulai ulang dengan soal terbaru.
-        </div>
-      )}
-      {konfirmUbahSoal && err && (
-        <div role="alert" style={{ marginBottom: 14, padding: "10px 14px", borderRadius: "var(--r-sm)", background: "var(--bad-bg)", border: "1px solid #fca5a5", color: "var(--bad)", fontSize: 12.5 }}>{err}</div>
-      )}
-      <div className="buat-layout">
-        {/* LEFT: Form */}
-        <div className="bt2-kiri">
-          <section className="bt2-kartu">
-            <h2>Info tugas</h2>
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div className="fg">
-                <label className="lbl">Judul tugas</label>
-                <input className="inp bt2-judul" value={form.judul} onChange={e => set("judul", e.target.value)} placeholder="Misal: Sistem Tata Surya" />
-              </div>
-              <div className="fg">
-                <label className="lbl">Materi / Bab</label>
-                <MateriSelect store={store} value={form.materi} mapel={form.mapel} jenjang={form.jenjang} onChange={v => set("materi", v)} />
-                <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 4 }}>Tugas dengan materi sama akan dirata-rata di laporan. Setelah tenggat, soal pilihan gandanya masuk Latihan Mandiri siswa di bab ini.</div>
-              </div>
-              <div className="g2">
-                <div className="fg">
-                  <label className="lbl">Mapel</label>
-                  <div className="bt2-seg" role="tablist" aria-label="Mapel">
-                    {["IPA", "Informatika"].map(m => <button key={m} type="button" role="tab" aria-selected={form.mapel === m} onClick={() => set("mapel", m)}>{m}</button>)}
-                  </div>
-                </div>
-                <div className="fg">
-                  <label className="lbl">Jenjang</label>
-                  <div className="bt2-seg" role="tablist" aria-label="Kelas">
-                    {["VII", "VIII"].map(j => <button key={j} type="button" role="tab" aria-selected={form.jenjang === j} onClick={() => set("jenjang", j)}>{j}</button>)}
-                  </div>
-                </div>
-              </div>
-              <div className="g2">
-                <div className="fg">
-                  <label className="lbl">Deadline</label>
-                  <input className="inp" type="date" value={form.deadline} onChange={e => set("deadline", e.target.value)} />
-                </div>
-                <div className="fg">
-                  <label className="lbl">Poin per soal benar</label>
-                  <input className="inp" type="number" value={form.poinMax / (soal.length || 1)} readOnly style={{ color: "var(--ink-3)", background: "var(--surface-alt)" }} placeholder="Otomatis" />
-                </div>
-              </div>
-              {/* Schedule publish */}
-              <div className="fg">
-                <label className="lbl">Jadwal Publish (opsional)</label>
-                <input className="inp" type="datetime-local" value={form.scheduledAt || ""} onChange={e => set("scheduledAt", e.target.value || null)} />
-                <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 4 }}>
-                  {form.scheduledAt ? `Tugas akan otomatis publish pada ${new Date(form.scheduledAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}` : "Kosongkan untuk publish sekarang"}
-                </div>
-              </div>
-              <div className="fg">
-                <label className="lbl">Deskripsi (opsional)</label>
-                <textarea className="inp" value={form.deskripsi} onChange={e => set("deskripsi", e.target.value)} placeholder="Instruksi tambahan untuk siswa..." rows={2} />
-              </div>
-
-              {/* ═══ TUGAS PERSONAL ("Latihan Khusus") ═══ */}
-              <div className={`bt2-khusus${isPersonal ? " on" : ""}`} style={{ padding: "12px 14px", background: isPersonal ? "var(--accent-tint)" : "#f6f9fa", borderRadius: 14, border: `1px solid ${isPersonal ? "var(--accent)" : "var(--line)"}`, transition: "background .15s" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink-1)", display: "flex", alignItems: "center", gap: 6 }}>
-                      <I n="users" s={14} /> Latihan khusus
-                    </div>
-                    <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 3, lineHeight: 1.5 }}>
-                      Assign hanya ke siswa tertentu (remedial atau pengayaan). Tugas tidak masuk rata-rata Tugas Astrolab. Siswa lain tidak melihat tugas ini.
-                    </div>
-                  </div>
-                  <label style={{ position: "relative", display: "inline-block", width: 42, height: 24, flexShrink: 0 }}>
-                    <input type="checkbox" checked={isPersonal} onChange={e => togglePersonal(e.target.checked)} style={{ opacity: 0, width: 0, height: 0 }} />
-                    <span style={{ position: "absolute", cursor: "pointer", top: 0, left: 0, right: 0, bottom: 0, background: isPersonal ? "var(--accent-2)" : "var(--line)", borderRadius: 12, transition: ".2s" }}>
-                      <span style={{ position: "absolute", height: 18, width: 18, left: isPersonal ? 21 : 3, top: 3, background: "#fff", borderRadius: "50%", transition: ".2s" }} />
-                    </span>
-                  </label>
-                </div>
-
-                {isPersonal && (
-                  <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--accent)" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-2)" }}>
-                        Siswa yang di-assign: <span style={{ color: "var(--accent-2)", fontFamily: "var(--mono)" }}>{(form.assignedTo || []).length}</span> / {semuaSiswaJenjang.length}
-                      </div>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button type="button" className="btn btn-ghost btn-sm" style={{ fontSize: 11, padding: "4px 8px" }} onClick={selectAllSiswa}>Semua</button>
-                        <button type="button" className="btn btn-ghost btn-sm" style={{ fontSize: 11, padding: "4px 8px" }} onClick={clearAllSiswa}>Kosongkan</button>
-                      </div>
-                    </div>
-
-                    <input
-                      className="inp"
-                      placeholder="Cari siswa..."
-                      value={siswaPicker}
-                      onChange={e => setSiswaPicker(e.target.value)}
-                      style={{ marginBottom: 8, fontSize: 12, padding: "6px 10px" }}
-                    />
-
-                    <div style={{ maxHeight: 220, overflowY: "auto", background: "var(--surface)", borderRadius: 6, border: "1px solid var(--line)" }}>
-                      {semuaSiswaJenjang.length === 0 ? (
-                        <div style={{ padding: 20, textAlign: "center", fontSize: 12, color: "var(--ink-3)" }}>Belum ada siswa di Kelas {form.jenjang}</div>
-                      ) : (
-                        semuaSiswaJenjang
-                          .filter(s => !siswaPicker.trim() || s.nama.toLowerCase().includes(siswaPicker.toLowerCase()))
-                          .map(s => {
-                            const checked = (form.assignedTo || []).includes(s.id);
-                            const locked = submittedSiswaIds.has(s.id);
-                            return (
-                              <label
-                                key={s.id}
-                                style={{
-                                  display: "flex", alignItems: "center", gap: 10, padding: "6px 10px",
-                                  cursor: locked ? "not-allowed" : "pointer",
-                                  borderBottom: "1px solid var(--line-soft)",
-                                  background: checked ? "var(--accent-tint)" : "transparent",
-                                  opacity: locked ? 0.7 : 1,
-                                }}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  disabled={locked}
-                                  onChange={() => toggleSiswaAssigned(s.id)}
-                                  style={{ margin: 0, accentColor: "var(--accent-2)", width: 16, height: 16, cursor: locked ? "not-allowed" : "pointer" }}
-                                />
-                                <div style={{ flex: 1, fontSize: 12, fontWeight: 500, color: "var(--ink-1)" }}>{s.nama}</div>
-                                {locked && <span className="chip" style={{ fontSize: 9, background: "var(--good-bg)", color: "var(--good)", padding: "1px 6px", fontWeight: 700 }}>Sudah submit</span>}
-                              </label>
-                            );
-                          })
-                      )}
-                    </div>
-
-                    {/* Toggle graded (default: false untuk Personal) — mini switch style konsisten dgn toggle parent */}
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 12, padding: "8px 10px", background: "var(--surface)", borderRadius: 6, border: "1px solid var(--line-soft)" }}>
-                      <div style={{ fontSize: 11, color: "var(--ink-2)", lineHeight: 1.5 }}>
-                        Masukkan nilai tugas ini ke rata-rata Tugas Astrolab
-                        <div style={{ color: "var(--ink-3)", fontSize: 10 }}>Default OFF untuk Latihan Khusus</div>
-                      </div>
-                      <label style={{ position: "relative", display: "inline-block", width: 34, height: 20, flexShrink: 0, cursor: "pointer" }}>
-                        <input type="checkbox" checked={form.graded} onChange={e => set("graded", e.target.checked)} style={{ opacity: 0, width: 0, height: 0 }} />
-                        <span style={{ position: "absolute", cursor: "pointer", top: 0, left: 0, right: 0, bottom: 0, background: form.graded ? "var(--accent-2)" : "var(--line)", borderRadius: 10, transition: ".2s" }}>
-                          <span style={{ position: "absolute", height: 14, width: 14, left: form.graded ? 17 : 3, top: 3, background: "#fff", borderRadius: "50%", transition: ".2s" }} />
-                        </span>
-                      </label>
-                    </div>
-
-                    {editId && submittedSiswaIds.size > 0 && (
-                      <div style={{ marginTop: 8, padding: "6px 10px", background: "#fef3c7", borderRadius: 6, fontSize: 10.5, color: "#92400e", lineHeight: 1.5 }}>
-                        <b>ℹ️ Info:</b> {submittedSiswaIds.size} siswa sudah mengumpulkan — mereka tidak bisa dikeluarkan dari daftar. Kamu masih bisa tambah siswa baru.
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-
-          <section className="bt2-kartu">
-          <div className="bt2-soal-head">
-            <h2>Soal · {soal.length} <span>total maks {totalPoin} poin</span></h2>
-          <div className="bt2-alat">
-            <label className="btn btn-outline btn-sm" style={{ cursor: "pointer", margin: 0 }}>
-              <I n="upload" s={14} /> Import Excel
-              <input type="file" accept=".xlsx" style={{ display: "none" }} onChange={async e => {
-                const file = e.target.files[0]; if (!file) return;
-                try {
-                  let imported = await importSoalFromExcel(file);
-                  // File template Sandbox Terverifikasi (punya sheet "Tabel") → jadi 1 soal sandbox
-                  if (imported.length === 0) {
-                    let sbx = null;
-                    try { sbx = await importSandboxFromExcel(file); }
-                    catch (errSbx) { if (!/Sheet "Tabel" tidak ditemukan/.test(errSbx?.message || "")) { alert("Gagal membaca soal sandbox: " + errSbx.message); e.target.value = ""; return; } }
-                    if (sbx) {
-                      const poinLanjutan = sbx.lanjutan.reduce((a, x) => a + (Number(x.poin) || 0), 0);
-                      imported = [{ id: uid(), type: "sandbox", pertanyaan: sbx.pertanyaan || "Kerjakan tabel berikut.", tugas: sbx.tugas, poinSandbox: sbx.poinSandbox, tabel: sbx.tabel, jawaban: sbx.jawaban, lanjutan: sbx.lanjutan, poin: sbx.poinSandbox + poinLanjutan }];
-                      if (sbx.peringatan?.length) alert(sbx.peringatan.join("\n"));
-                    }
-                  }
-                  if (imported.length === 0) { alert("Tidak ada soal yang berhasil diimpor. Pastikan format file sesuai template."); e.target.value = ""; return; }
-                  setSoal(s => [...s, ...imported]);
-                  alert(`✅ Berhasil mengimpor ${imported.length} soal!`);
-                } catch (err) { console.error("Import soal error:", err); alert("Gagal membaca file: " + (err?.message || "Pastikan file .xlsx sesuai format template.")); }
-                e.target.value = "";
-              }} />
-            </label>
-            <button className="btn btn-outline btn-sm" onClick={() => setShowBank(true)} title="Ambil soal dari tugas yang diarsipkan">
-              <I n="book" s={14} /> Dari arsip
-            </button>
-            <button className="btn btn-ghost btn-sm" onClick={downloadTemplateSoal} title="Download template soal Excel">
-              <I n="download" s={14} /> Template
-            </button>
-          </div>
-
-          </div>
-
-          {showBank && <PilihDariArsipModal store={store} mapel={form.mapel} jenjang={form.jenjang} onClose={() => setShowBank(false)} onSelect={baru => { setSoal([...soal, ...baru]); setShowBank(false); }} />}
-
-          <QuestionBuilder soal={soal} setSoal={setSoal} />
-          </section>
-
-          {err && <div style={{ color: "var(--bad)", fontSize: 12, margin: "12px 0", padding: "10px 14px", background: "var(--bad-bg)", borderRadius: "var(--r-sm)", border: "1px solid #fca5a5", display: "flex", alignItems: "center", gap: 8 }}><I n="alert" s={14} />{err}</div>}
-          <button type="button" className="sw-btn-amber bt2-terbit full" onClick={submit}><I n="send" s={16} /> {editId ? "Simpan perubahan" : isPersonal ? "Terbitkan ke siswa terpilih" : `Terbitkan ke Kelas ${form.jenjang}`}</button>
-        </div>
-
-        {/* KANAN: preview kartu siswa + cek siap terbit (mockup GuruBuatTugas) */}
-        <aside className="bt2-kanan">
-          <section className="bt2-kartu">
-            <span className="bt2-ey">PREVIEW · SEPERTI DILIHAT SISWA</span>
-            <div className="bt2-prev">
-              <div className="tg2-kartu">
-                <div className="tg2-top" style={{ cursor: "default" }}>
-                  <span className="tg2-ic"><MapelIcon mapel={form.mapel} size={18} /></span>
-                  <span className="tg2-t"><span className="tg2-ey">{[form.mapel, form.materi].filter(Boolean).join(" · ").toUpperCase()}</span><b>{form.judul || "Judul tugas"}</b></span>
-                  <span className={`tg2-chip ${form.scheduledAt ? "abu" : "belum"}`}>{form.scheduledAt ? "terjadwal" : "belum"}</span>
-                </div>
-                <div className="tg2-meta">
-                  <span>{form.deadline ? `Tenggat ${new Date(`${String(form.deadline).slice(0, 10)}T12:00:00`).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" })}` : "Tanpa tenggat"}</span>
-                  <span>{soal.length} soal</span>
-                  <span className="poin">+{totalPoin || 0} poin</span>
-                </div>
-              </div>
-            </div>
-            <div className="bt2-target">
-              <span className="bt2-target-ic">{isPersonal ? <I n="users" s={16} /> : form.jenjang}</span>
-              <div><b>{isPersonal ? `${(form.assignedTo || []).length} siswa terpilih` : `Semua siswa Kelas ${form.jenjang}`}</b><small>{isPersonal ? `Latihan khusus · ${form.graded ? "masuk" : "tidak masuk"} nilai rapor` : `${semuaSiswaJenjang.length} siswa · muncul di Beranda & Tugas`}</small></div>
-            </div>
-          </section>
-          {(() => {
-            const cek = [
-              { ok: !!form.judul?.trim(), teks: form.judul?.trim() ? "Judul terisi" : "Judul belum diisi" },
-              { ok: !!form.deadline, teks: form.deadline ? "Tenggat sudah diatur" : "Tenggat belum diatur" },
-              ...(isPersonal ? [{ ok: (form.assignedTo || []).length > 0, teks: (form.assignedTo || []).length ? `${(form.assignedTo || []).length} siswa dipilih` : "Belum ada siswa dipilih" }] : []),
-              { ok: soal.length > 0, teks: soal.length ? `${soal.length} soal${soal.filter(q => q.gambar).length ? `, ${soal.filter(q => q.gambar).length} bergambar` : ""}` : "Belum ada soal" },
-              ...soal.map((q, i) => ({ q, i, e: cekSoal(q) })).filter(x => x.e).slice(0, 4).map(x => ({ ok: false, teks: `Soal ${x.i + 1}: ${x.e}`, soalId: x.q.id })),
-            ];
-            const siap = cek.every(c => c.ok);
-            return (
-              <section className="bt2-kartu">
-                <h2>{siap ? "Siap terbit" : "Siap terbit?"}</h2>
-                <ul className="bt2-cek">
-                  {cek.map((c, k) => (
-                    <li key={k} className={c.ok ? "ok" : "no"}>
-                      <i aria-hidden="true">{c.ok ? <I n="check" s={12} /> : "!"}</i>
-                      <span>{c.teks}{c.soalId && <button type="button" onClick={() => { const el = document.getElementById(`qb-${c.soalId}`); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }}>Perbaiki</button>}</span>
-                    </li>
-                  ))}
-                </ul>
-                <button type="button" className="sw-btn-amber bt2-terbit full" onClick={submit}><I n="send" s={16} /> {editId ? "Simpan perubahan" : isPersonal ? "Terbitkan ke siswa terpilih" : `Terbitkan ke Kelas ${form.jenjang}`}</button>
-              </section>
-            );
-          })()}
-        </aside>
-      </div>
-    </div>
-  </>;
-}
-
-
-// "Siswa perlu perhatian" pindah ke utils/perhatian.js (satu definisi untuk Dashboard & halaman Siswa)
-
-// ─── ANALISIS TUGAS DETAIL ───
-// ─── NILAI ESSAY MODAL ───
-function NilaiEssayModal({ tugas, store, onClose }) {
-  const allSubs = store.getSubs().filter(s => s.tugasId === tugas.id);
-  // Filter siswa yang punya essay perlu dinilai
-  const subsWithEssay = allSubs.filter(sub => (sub.soalResults || []).some(r => r.statusNilai === "perlu_dinilai"));
-  const siswaList = store.getAllSiswa();
-  const [activeSubIdx, setActiveSubIdx] = useState(0);
-  const [savingFor, setSavingFor] = useState(null);
-
-  const essaySoals = (tugas.soal || []).map((s, i) => ({ ...s, idx: i })).filter(s => s.type === "essay" || s.type === "refleksi");
-
-  if (subsWithEssay.length === 0) {
-    return (
-      <div className="modal-overlay" onClick={onClose}>
-        <div className="modal" onClick={e => e.stopPropagation()}>
-          <h3>Tidak ada jawaban untuk dinilai</h3>
-          <p style={{ fontSize: 13, color: "var(--ink-3)" }}>Semua essay/refleksi sudah dinilai. ✅</p>
-          <div className="modal-actions" style={{ marginTop: 14 }}>
-            <button className="btn btn-primary btn-sm" onClick={onClose}>Tutup</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // subsWithEssay di-derive ulang tiap render dari data live: begitu essay terakhir seorang siswa
-  // selesai dinilai, siswa itu KELUAR dari array — tapi activeSubIdx tidak ikut menyusut. Kalau dia
-  // ada di indeks terakhir (alur normal: klik "Siswa berikutnya" sampai habis, lalu nilai yang
-  // terakhir), currentSub jadi undefined dan render di bawah melempar TypeError.
-  // Clamp indeksnya supaya selalu menunjuk entri yang valid.
-  const safeSubIdx = Math.min(activeSubIdx, subsWithEssay.length - 1);
-  const currentSub = subsWithEssay[safeSubIdx];
-  const siswa = siswaList.find(s => s.id === currentSub?.siswaId);
-
-  // Shared save logic — dipakai baik untuk soal yang masih match normal, maupun jawaban orphan
-  async function saveResultUpdate(matchFn, savingKey, nilaiEssayVal, komentar) {
-    setSavingFor(savingKey);
-    try {
-      // Simpan lewat store (atomik: submission + stats dalam satu tulisan, rumus sama seperti sebelumnya)
-      const items = (currentSub.soalResults || []).filter(r => matchFn(r) && r.statusNilai === "perlu_dinilai")
-        .map(r => ({ subId: currentSub.id, soalId: r.soalId || null, origIdx: r.origIdx }));
-      if (items.length) await store.nilaiJawabanManual(items, nilaiEssayVal, komentar);
-    } catch (e) {
-      alert("Gagal menyimpan nilai: " + e.message);
-    } finally {
-      setSavingFor(null);
-    }
-  }
-
-  // Nilai soal yang masih ketemu normal — cocokkan by soalId (stabil), fallback origIdx untuk data lama
-  async function nilaiEssay(soal, nilaiEssayVal, komentar) {
-    const matchFn = r => (r.soalId && soal.id && r.soalId === soal.id) || (!r.soalId && r.origIdx === soal.idx);
-    await saveResultUpdate(matchFn, soal.idx, nilaiEssayVal, komentar);
-  }
-
-  // Nilai jawaban ORPHAN — soal aslinya sudah gak ketemu (biasanya karena soal lain dihapus
-  // setelah siswa submit, bikin index bergeser). Cocokkan langsung by origIdx si jawaban itu sendiri,
-  // karena origIdx dalam 1 submission itu unik walau gak nyambung lagi ke tugas.soal sekarang.
-  async function nilaiOrphan(origIdx, nilaiEssayVal, komentar) {
-    const matchFn = r => r.origIdx === origIdx;
-    await saveResultUpdate(matchFn, `orphan-${origIdx}`, nilaiEssayVal, komentar);
-  }
-
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 600, maxHeight: "92vh", display: "flex", flexDirection: "column" }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-          <h3 style={{ margin: 0 }}>Nilai Manual</h3>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, color: "var(--ink-3)" }}>×</button>
-        </div>
-
-        {/* Siswa navigator */}
-        <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap", paddingBottom: 2 }}>
-          {subsWithEssay.map((sub, i) => {
-            const s = siswaList.find(x => x.id === sub.siswaId);
-            const isCurrent = i === safeSubIdx;
-            const perluDinilai = (sub.soalResults || []).filter(r => r.statusNilai === "perlu_dinilai").length;
-            return (
-              <button key={sub.id} onClick={() => setActiveSubIdx(i)} title={s?.nama || sub.siswaId} style={{
-                height: 28, padding: "0 12px",
-                borderRadius: 999, fontSize: 11, fontWeight: 600, cursor: "pointer",
-                border: `1.5px solid ${isCurrent ? "var(--accent)" : "var(--line)"}`,
-                background: isCurrent ? "var(--accent)" : "var(--surface)",
-                color: isCurrent ? "#fff" : "var(--ink-2)",
-                maxWidth: 200, whiteSpace: "nowrap",
-                display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
-                lineHeight: 1,
-              }}>
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{s?.nama || s?.namaDisplay || sub.siswaId}</span>
-                {perluDinilai > 0 && <span style={{ minWidth: 16, height: 16, padding: "0 5px", background: isCurrent ? "rgba(255,255,255,.28)" : "#fef3c7", color: isCurrent ? "#fff" : "#92400e", borderRadius: 999, fontSize: 9, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, lineHeight: 1 }}>{perluDinilai}</span>}
-              </button>
-            );
-          })}
-        </div>
-
-        <div style={{ flex: 1, overflowY: "auto", padding: "0 4px" }}>
-          <div style={{ marginBottom: 14, padding: "10px 12px", background: "var(--accent-tint)", borderRadius: 8, fontSize: 13 }}>
-            <div style={{ fontWeight: 700, color: "var(--accent-2)" }}>{siswa?.nama || siswa?.namaDisplay || currentSub.siswaId}</div>
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 2 }}>{essaySoals.length} essay dalam tugas ini</div>
-          </div>
-
-          {essaySoals.map(s => {
-            const result = currentSub.soalResults?.find(r => (r.soalId && r.soalId === s.id) || (!r.soalId && r.origIdx === s.idx));
-            const isDinilai = result?.statusNilai === "dinilai";
-            return (
-              <EssayCard key={s.idx} soal={s} result={result} isDinilai={isDinilai} saving={savingFor === s.idx} onNilai={(n, k) => nilaiEssay(s, n, k)} />
-            );
-          })}
-
-          {/* Jawaban orphan — soal aslinya udah gak match (biasanya soal lain dihapus setelah siswa
-              submit, index bergeser). Jawaban TETAP ADA di database, cuma gak ke-link otomatis lagi.
-              Ditampilkan di sini biar gurunya tetap bisa lihat & nilai manual. */}
-          {(() => {
-            const orphaned = (currentSub.soalResults || []).filter(r =>
-              r.statusNilai && !essaySoals.some(s => (r.soalId && s.id && r.soalId === s.id) || (!r.soalId && r.origIdx === s.idx))
-            );
-            if (orphaned.length === 0) return null;
-            return (
-              <div style={{ marginTop: 14 }}>
-                <div style={{ padding: "10px 12px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 8, marginBottom: 10 }}>
-                  <div style={{ fontWeight: 700, color: "#92400e", fontSize: 12 }}>⚠ {orphaned.length} jawaban tidak terhubung ke soal manapun</div>
-                  <div style={{ fontSize: 11, color: "#78350f", marginTop: 4, lineHeight: 1.5 }}>
-                    Biasanya terjadi karena ada soal lain yang dihapus/diedit setelah siswa submit, sehingga urutan soal bergeser. Jawaban di bawah ini <b>masih tersimpan utuh</b> — tidak hilang — tapi perlu dinilai manual di sini karena sistem gak bisa cocokkan otomatis ke soal yang sekarang.
-                  </div>
-                </div>
-                {orphaned.map(r => (
-                  <OrphanEssayCard key={r.origIdx} result={r} saving={savingFor === `orphan-${r.origIdx}`} onNilai={(n, k) => nilaiOrphan(r.origIdx, n, k)} />
-                ))}
-              </div>
-            );
-          })()}
-        </div>
-
-        <div className="modal-actions" style={{ marginTop: 14 }}>
-          {safeSubIdx > 0 && <button className="btn btn-outline btn-sm" onClick={() => setActiveSubIdx(safeSubIdx - 1)}>← Siswa sebelumnya</button>}
-          <div style={{ flex: 1 }} />
-          {safeSubIdx < subsWithEssay.length - 1 && <button className="btn btn-primary btn-sm" onClick={() => setActiveSubIdx(safeSubIdx + 1)}>Siswa berikutnya →</button>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EssayCard({ soal, result, isDinilai, saving, onNilai }) {
-  const [nilai, setNilai] = useState(result?.nilaiEssay ?? "");
-  const [komentar, setKomentar] = useState(result?.komentarGuru || "");
-  const isRefleksi = soal.type === "refleksi";
-
-  return (
-    <Card pad="md" style={{ marginBottom: 10, border: isDinilai ? "1.5px solid var(--good)" : "1.5px solid #fde68a" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-        <span style={{ fontSize: 10, fontFamily: "var(--mono)", color: "var(--ink-3)" }}>SOAL {soal.idx + 1} · {isRefleksi ? "REFLEKSI" : "ESSAY"}</span>
-        {isDinilai ? <span className="chip chip-good" style={{ fontSize: 10 }}>✓ Dinilai · {result.nilaiEssay}/100</span> : <span style={{ fontSize: 10, padding: "1px 6px", background: "#fef3c7", color: "#92400e", borderRadius: 4, fontWeight: 600 }}>Perlu dinilai</span>}
-      </div>
-
-      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, lineHeight: 1.4 }}>{soal.pertanyaan}</div>
-      {soal.gambar && <img src={soal.gambar} alt="" style={{ maxWidth: "100%", maxHeight: 180, borderRadius: 6, marginBottom: 8 }} />}
-      {soal.tabel && <TabelSoal tabel={soal.tabel} />}
-
-      {soal.kataKunci && (
-        <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 8, padding: "6px 10px", background: "var(--surface-alt)", borderRadius: 6 }}>
-          <b>Kata kunci:</b> {soal.kataKunci}
-        </div>
-      )}
-      {soal.panduanNilai && (
-        <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 8, padding: "6px 10px", background: "var(--surface-alt)", borderRadius: 6 }}>
-          <b>Panduan:</b> {soal.panduanNilai}
-        </div>
-      )}
-
-      <div style={{ marginBottom: 10 }}>
-        <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 4, fontWeight: 600 }}>Jawaban Siswa:</div>
-        {isRefleksi ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {["k1", "k2", "k3", "k4"].map((key, i) => {
-              const label = soal[`labelKolom${i + 1}`] || ["Prediksi saya", "Yang saya observasi", "Yang salah/bug", "Pelajaran yang saya ambil"][i];
-              const val = result?.jawabanRefleksi?.[key] || "";
-              return (
-                <div key={key}>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: "var(--accent-2)", marginBottom: 2 }}>{i + 1}. {label}</div>
-                  <div style={{ padding: "6px 10px", background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 6, fontSize: 12, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
-                    {val || <span style={{ color: "var(--ink-3)", fontStyle: "italic" }}>(kosong)</span>}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div style={{ padding: "10px 12px", background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 6, fontSize: 13, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
-            {result?.jawabanEssay || <span style={{ color: "var(--ink-3)", fontStyle: "italic" }}>(tidak menjawab)</span>}
-          </div>
-        )}
-      </div>
-
-      <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
-        <div style={{ width: 90 }}>
-          <label className="lbl" style={{ fontSize: 11 }}>Nilai (0-100)</label>
-          <input className="inp" type="number" min={0} max={100} value={nilai} onChange={e => setNilai(e.target.value)} style={{ fontFamily: "var(--mono)" }} />
-        </div>
-        <div style={{ flex: 1 }}>
-          <label className="lbl" style={{ fontSize: 11 }}>Komentar (opsional)</label>
-          <input className="inp" value={komentar} onChange={e => setKomentar(e.target.value)} placeholder="Feedback untuk siswa..." />
-        </div>
-        <button className="btn btn-primary btn-sm" disabled={saving || nilai === "" || nilai < 0 || nilai > 100} onClick={() => onNilai(nilai, komentar)}>
-          {saving ? "..." : isDinilai ? "Update" : "Simpan"}
-        </button>
-      </div>
-    </Card>
-  );
-}
-
-// Kartu jawaban orphan — soal aslinya udah gak ke-link (biasanya soal lain dihapus setelah
-// siswa submit). Gak punya akses ke object `soal` (pertanyaan, kata kunci, dll) karena mapping-nya
-// putus — cuma tampilin jawaban mentah dari soalResults biar guru tetap bisa baca & nilai manual.
-function OrphanEssayCard({ result, saving, onNilai }) {
-  const [nilai, setNilai] = useState(result?.nilaiEssay ?? "");
-  const [komentar, setKomentar] = useState(result?.komentarGuru || "");
-  const isDinilai = result?.statusNilai === "dinilai";
-  const isRefleksi = !!result?.jawabanRefleksi;
-
-  return (
-    <Card pad="md" style={{ marginBottom: 10, border: isDinilai ? "1.5px solid var(--good)" : "1.5px solid #f59e0b" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-        <span style={{ fontSize: 10, fontFamily: "var(--mono)", color: "var(--ink-3)" }}>SOAL KE-{(result.origIdx ?? 0) + 1} (posisi lama) · {isRefleksi ? "REFLEKSI" : "ESSAY"}</span>
-        {isDinilai ? <span className="chip chip-good" style={{ fontSize: 10 }}>✓ Dinilai · {result.nilaiEssay}/100</span> : <span style={{ fontSize: 10, padding: "1px 6px", background: "#fef3c7", color: "#92400e", borderRadius: 4, fontWeight: 600 }}>Perlu dinilai</span>}
-      </div>
-
-      <div style={{ fontSize: 11, color: "var(--ink-3)", fontStyle: "italic", marginBottom: 8 }}>Pertanyaan asli tidak bisa ditampilkan (soal sudah berubah), tapi jawaban siswa berikut ini asli & utuh:</div>
-
-      <div style={{ marginBottom: 10 }}>
-        <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 4, fontWeight: 600 }}>Jawaban Siswa:</div>
-        {isRefleksi ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {["k1", "k2", "k3", "k4"].map((key, i) => {
-              const val = result?.jawabanRefleksi?.[key] || "";
-              return (
-                <div key={key} style={{ padding: "6px 10px", background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 6, fontSize: 12, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
-                  {val || <span style={{ color: "var(--ink-3)", fontStyle: "italic" }}>(kosong)</span>}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div style={{ padding: "10px 12px", background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 6, fontSize: 13, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
-            {result?.jawabanEssay || <span style={{ color: "var(--ink-3)", fontStyle: "italic" }}>(tidak menjawab)</span>}
-          </div>
-        )}
-      </div>
-
-      <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
-        <div style={{ width: 90 }}>
-          <label className="lbl" style={{ fontSize: 11 }}>Nilai (0-100)</label>
-          <input className="inp" type="number" min={0} max={100} value={nilai} onChange={e => setNilai(e.target.value)} style={{ fontFamily: "var(--mono)" }} />
-        </div>
-        <div style={{ flex: 1 }}>
-          <label className="lbl" style={{ fontSize: 11 }}>Komentar (opsional)</label>
-          <input className="inp" value={komentar} onChange={e => setKomentar(e.target.value)} placeholder="Feedback untuk siswa..." />
-        </div>
-        <button className="btn btn-primary btn-sm" disabled={saving || nilai === "" || nilai < 0 || nilai > 100} onClick={() => onNilai(nilai, komentar)}>
-          {saving ? "..." : isDinilai ? "Update" : "Simpan"}
-        </button>
-      </div>
-    </Card>
-  );
-}
-
-
-// ─── TUGAS GURU (halaman daftar tugas) ───
-// ─── MATERI MANAGER MODAL (bulk-assign materi ke tugas) ───
-function MateriManagerModal({ store, jenjang, onClose, onSuccess }) {
-  const tugasList = store.getTugas().filter(t => t.jenjang === jenjang);
-  const [edits, setEdits] = useState({}); // {tugasId: materi}
-  const [saving, setSaving] = useState(false);
-  const [bulkMateri, setBulkMateri] = useState("");
-  const [selected, setSelected] = useState(new Set());
-
-  const allMateri = [...new Set(["IPA", "Informatika"].flatMap(m => daftarBab(store, jenjang, m).map(b => b.nama)))];
-
-  function getMateri(t) {
-    return edits[t.id] !== undefined ? edits[t.id] : (t.materi || "");
-  }
-  function setMateri(tid, val) {
-    setEdits(e => ({ ...e, [tid]: val }));
-  }
-  function toggleSelect(tid) {
-    const next = new Set(selected);
-    if (next.has(tid)) next.delete(tid); else next.add(tid);
-    setSelected(next);
-  }
-  function applyBulk() {
-    if (!bulkMateri.trim() || selected.size === 0) return;
-    const next = { ...edits };
-    selected.forEach(tid => { next[tid] = bulkMateri.trim(); });
-    setEdits(next);
-    setSelected(new Set());
-    setBulkMateri("");
-  }
-
-  async function saveAll() {
-    setSaving(true);
-    try {
-      const changes = Object.entries(edits).filter(([tid, m]) => {
-        const t = tugasList.find(x => x.id === tid);
-        return t && (t.materi || "") !== m;
-      });
-      for (const [tid, materi] of changes) {
-        await store.updateTugas(tid, { materi });
-      }
-      onSuccess(`${changes.length} tugas diperbarui materinya.`);
-    } catch (e) {
-      alert("Gagal menyimpan: " + e.message);
-      setSaving(false);
-    }
-  }
-
-  const changeCount = Object.entries(edits).filter(([tid, m]) => {
-    const t = tugasList.find(x => x.id === tid);
-    return t && (t.materi || "") !== m;
-  }).length;
-
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 620, maxHeight: "92vh", display: "flex", flexDirection: "column" }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-          <h3 style={{ margin: 0 }}>Atur Materi Tugas · Kelas {jenjang}</h3>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, color: "var(--ink-3)" }}>×</button>
-        </div>
-        <p style={{ fontSize: 12, color: "var(--ink-3)", marginBottom: 12 }}>Kelompokkan tugas ke dalam materi. Tugas dalam materi sama akan dirata-rata di laporan.</p>
-
-        {/* Bulk assign */}
-        {selected.size > 0 && (
-          <div style={{ display: "flex", gap: 6, marginBottom: 12, padding: 10, background: "var(--accent-tint)", borderRadius: 8, alignItems: "center" }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--accent-2)", whiteSpace: "nowrap" }}>{selected.size} dipilih →</span>
-            <input className="inp" value={bulkMateri} onChange={e => setBulkMateri(e.target.value)} placeholder="Materi untuk yang dipilih..." style={{ flex: 1 }} list="materi-list" />
-            <button className="btn btn-primary btn-sm" onClick={applyBulk} disabled={!bulkMateri.trim()}>Terapkan</button>
-          </div>
-        )}
-        <datalist id="materi-list">
-          {allMateri.map(m => <option key={m} value={m} />)}
-        </datalist>
-
-        <div style={{ flex: 1, overflowY: "auto", border: "1px solid var(--line)", borderRadius: 8 }}>
-          {tugasList.length === 0
-            ? <div style={{ padding: 20, textAlign: "center", color: "var(--ink-3)", fontSize: 12 }}>Belum ada tugas di Kelas {jenjang}.</div>
-            : tugasList.map(t => {
-              const mat = getMateri(t);
-              const changed = (t.materi || "") !== mat;
-              return (
-                <div key={t.id} style={{ padding: "10px 12px", borderBottom: "1px solid var(--line-soft)", display: "flex", gap: 10, alignItems: "center", background: changed ? "var(--accent-tint)" : "transparent" }}>
-                  <input type="checkbox" checked={selected.has(t.id)} onChange={() => toggleSelect(t.id)} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.judul}</div>
-                    <div style={{ fontSize: 10, color: "var(--ink-3)" }}>{t.mapel}</div>
-                  </div>
-                  <input className="inp" style={{ width: 180, fontSize: 12, padding: "6px 10px" }} value={mat} onChange={e => setMateri(t.id, e.target.value)} placeholder="— Tanpa Materi —" list="materi-list" />
-                </div>
-              );
-            })
-          }
-        </div>
-
-        <div className="modal-actions" style={{ marginTop: 14 }}>
-          <button className="btn btn-outline btn-sm" onClick={onClose} disabled={saving}>Batal</button>
-          <button className="btn btn-primary btn-sm" onClick={saveAll} disabled={saving || changeCount === 0}>
-            {saving ? "Menyimpan..." : `Simpan ${changeCount > 0 ? `(${changeCount})` : ""}`}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── INTERVENSI NILAI MODAL (Guru) ───
-// Modal 2-level: (1) list semua submission untuk 1 tugas, (2) sub-modal ubah nilai per siswa.
-// Guru bisa naikkan nilai (re-assess formatif) atau turunkan (kecurangan). Alasan wajib 10+ char.
-// Auto: poin siswa recompute, streak reset kalau nilai = 0.
-// Ringkasan per-soal untuk 1 submission — expand inline di IntervensiNilaiModal.
-// Default filter: hanya soal yang salah + belum dinilai (sesuai use case "cek soal mana yg salah").
-// Toggle "Tampilkan semua" muncul kalau ada soal benar yg lagi di-hide.
-function SoalBreakdown({ sub, tugas }) {
-  const [showAll, setShowAll] = useState(false);
-
-  // Lookup jawaban siswa — soalId dulu (stabil), origIdx fallback untuk submission lama
-  const resultByIdx = {};
-  const resultById = {};
-  (sub.soalResults || []).forEach(r => { resultByIdx[r.origIdx] = r; if (r.soalId) resultById[r.soalId] = r; });
-
-  const rows = (tugas.soal || []).map((soal, idx) => {
-    const r = resultById[soal.id] || resultByIdx[idx];
-    const isManual = soal.type === "essay" || soal.type === "refleksi";
-    let status; // "correct" | "wrong" | "pending"
-    if (isManual) {
-      if (r?.statusNilai === "dinilai") status = (r.nilaiEssay || 0) >= 60 ? "correct" : "wrong";
-      else status = "pending";
-    } else {
-      status = r?.correct === true ? "correct" : "wrong";
-    }
-    return { soal, r, idx, status };
-  });
-
-  if (rows.length === 0) {
-    return <div style={{ padding: "8px 10px", fontSize: 11, color: "var(--ink-3)", fontStyle: "italic" }}>Tugas tidak punya soal.</div>;
-  }
-
-  const nCorrect = rows.filter(x => x.status === "correct").length;
-  const nWrong = rows.filter(x => x.status === "wrong").length;
-  const nPending = rows.filter(x => x.status === "pending").length;
-  const displayRows = showAll ? rows : rows.filter(x => x.status !== "correct");
-
-  const truncate = (s, n) => { const str = String(s || ""); return str.length > n ? str.slice(0, n) + "…" : str; };
-  const typeLabel = { pg: "PG", tf: "B/S", komplex: "Kompleks", pasang: "Pasangan", excel: "Excel", essay: "Essay", pseudocode: "Pseudocode", debug: "Debug", refleksi: "Refleksi" };
-
-  function renderAnswerLine(soal, r, status) {
-    if (status === "pending") return "Belum dinilai guru";
-    if (soal.type === "essay" || soal.type === "refleksi") return `Nilai: ${r?.nilaiEssay ?? 0}/100`;
-    if (soal.type === "pg" || soal.type === "excel") {
-      const picked = r?.pickedAnswer;
-      const kunci = soal.jawaban;
-      const pL = typeof picked === "number" ? String.fromCharCode(65 + picked) : "—";
-      const kL = typeof kunci === "number" ? String.fromCharCode(65 + kunci) : "—";
-      return status === "correct" ? `Pilih: ${pL} ✓` : `Pilih: ${pL} · Kunci: ${kL}`;
-    }
-    if (soal.type === "tf") {
-      const lbl = i => i === 0 ? "Benar" : i === 1 ? "Salah" : "—";
-      return status === "correct" ? `Pilih: ${lbl(r?.pickedAnswer)} ✓` : `Pilih: ${lbl(r?.pickedAnswer)} · Kunci: ${lbl(soal.jawaban)}`;
-    }
-    if (soal.type === "komplex") {
-      const picked = (r?.pickedMulti || []).map(i => String.fromCharCode(65 + i)).join(",") || "—";
-      const kunci = (soal.jawaban || []).map(i => String.fromCharCode(65 + i)).join(",") || "—";
-      return status === "correct" ? `Pilih: ${picked} ✓` : `Pilih: ${picked} · Kunci: ${kunci}`;
-    }
-    if (soal.type === "pasang") {
-      if (status === "correct") return "Semua pasangan benar ✓";
-      // Hitung berapa pasangan yg salah biar lebih informatif
-      const pp = r?.pickedPasang || {};
-      const wrongCount = (soal.jawaban || []).filter((j, ki) => pp[ki] !== j).length;
-      const total = (soal.jawaban || []).length;
-      return `${total - wrongCount}/${total} pasangan benar`;
-    }
-    if (soal.type === "pseudocode") {
-      const picked = r?.pickedText || "(kosong)";
-      const kunci = soal.jawabanBenar || "—";
-      return status === "correct" ? `Jawab: "${truncate(picked, 20)}" ✓` : `Jawab: "${truncate(picked, 20)}" · Kunci: "${truncate(kunci, 20)}"`;
-    }
-    if (soal.type === "debug") {
-      const pd = r?.pickedDebug || {};
-      const baris = pd.baris ?? "—";
-      const perbaikan = pd.perbaikan || "(kosong)";
-      if (status === "correct") return `Baris ${baris} ✓`;
-      return `Baris ${baris}: "${truncate(perbaikan, 15)}" · Kunci br. ${soal.barisBug}: "${truncate(soal.perbaikanBenar || "", 15)}"`;
-    }
-    return "—";
-  }
-
-  return (
-    <div style={{ marginTop: 8, padding: "10px 12px", background: "var(--surface-alt)", borderRadius: 8, border: "1px solid var(--line-soft)" }}>
-      {/* Summary + toggle */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8, fontSize: 11, gap: 8, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", gap: 6, color: "var(--ink-3)", alignItems: "center" }}>
-          <span><b style={{ color: "var(--good)" }}>{nCorrect}</b> benar</span>
-          <span style={{ opacity: .5 }}>·</span>
-          <span><b style={{ color: "var(--bad)" }}>{nWrong}</b> salah</span>
-          {nPending > 0 && <>
-            <span style={{ opacity: .5 }}>·</span>
-            <span><b style={{ color: "var(--warn)" }}>{nPending}</b> belum dinilai</span>
-          </>}
-        </div>
-        {nCorrect > 0 && (
-          <button onClick={() => setShowAll(!showAll)} style={{ background: "none", border: "none", color: "var(--accent-2)", fontSize: 11, fontWeight: 600, cursor: "pointer", padding: 0 }}>
-            {showAll ? "Sembunyikan yang benar" : "Tampilkan semua"}
-          </button>
-        )}
-      </div>
-
-      {displayRows.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "10px 0", fontSize: 11, color: "var(--good)", fontWeight: 600 }}>
-          Semua soal auto-graded dijawab dengan benar 🎉
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          {displayRows.map(({ soal, r, idx, status }) => {
-            const statusIcon = status === "correct" ? "✓" : status === "wrong" ? "✗" : "…";
-            const statusColor = status === "correct" ? "var(--good)" : status === "wrong" ? "var(--bad)" : "var(--warn)";
-            const statusBg = status === "correct" ? "var(--good-bg)" : status === "wrong" ? "var(--bad-bg)" : "#fef3c7";
-            const borderColor = status === "correct" ? "#86efac" : status === "wrong" ? "#fca5a5" : "#fde68a";
-            return (
-              <div key={idx} style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "6px 8px", background: "var(--surface)", borderRadius: 6, border: `1px solid ${borderColor}` }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0, paddingTop: 1 }}>
-                  <span style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--ink-3)", minWidth: 22, textAlign: "right" }}>#{idx + 1}</span>
-                  <span style={{ width: 18, height: 18, borderRadius: 4, background: statusBg, color: statusColor, display: "grid", placeItems: "center", fontSize: 11, fontWeight: 800, flexShrink: 0 }}>{statusIcon}</span>
-                  <span style={{ fontSize: 9, background: "var(--accent-tint)", color: "var(--accent-2)", padding: "2px 5px", borderRadius: 3, fontWeight: 700, letterSpacing: ".02em", whiteSpace: "nowrap" }}>{typeLabel[soal.type] || soal.type}</span>
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12, color: "var(--ink-1)", fontWeight: 500, lineHeight: 1.4, overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 1, WebkitBoxOrient: "vertical" }}>
-                    {truncate(soal.pertanyaan, 60) || <span style={{ fontStyle: "italic", color: "var(--ink-3)" }}>(tanpa teks)</span>}
-                  </div>
-                  <div style={{ fontSize: 10.5, color: "var(--ink-3)", marginTop: 2, fontFamily: "var(--mono)" }}>
-                    {renderAnswerLine(soal, r, status)}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function IntervensiNilaiModal({ tugas, store, onClose }) {
-  const [editTarget, setEditTarget] = useState(null); // submission yg lagi diedit
-  const [susulanTarget, setSusulanTarget] = useState(null); // siswa yg lagi dikasih susulan
-  const [resetTarget, setResetTarget] = useState(null); // { sub, siswa } — konfirmasi reset
-  const [expandedId, setExpandedId] = useState(null); // siswa yg row-nya lagi di-expand untuk lihat breakdown per soal
-  const [toast, setToast] = useState("");
-
-  const allSubs = store.getSubs().filter(s => s.tugasId === tugas.id);
-  // Untuk tugas personal (assignedTo array), siswaList cuma yg di-assign.
-  // Class-wide → semua siswa jenjang tsb.
-  const allSiswa = store.getAllSiswa(tugas.jenjang);
-  const siswaList = Array.isArray(tugas.assignedTo)
-    ? allSiswa.filter(s => tugas.assignedTo.includes(s.id))
-    : allSiswa;
-  const lewat = fmtDl(tugas.deadline).tone === "bad";
-
-  function showToast(msg) { setToast(msg); setTimeout(() => setToast(""), 2500); }
-
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 560, maxHeight: "85vh", display: "flex", flexDirection: "column" }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-          <div>
-            <h3 style={{ margin: 0 }}>Kelola Nilai</h3>
-            <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 2 }}>
-              {tugas.judul}
-              {Array.isArray(tugas.assignedTo) && <span style={{ marginLeft: 6, background: "var(--accent-tint)", color: "var(--accent-2)", padding: "1px 6px", borderRadius: 3, fontWeight: 700, fontSize: 10 }}>✨ Latihan Khusus · {siswaList.length} siswa{tugas.graded === false ? " · tidak masuk avg" : ""}</span>}
-            </div>
-          </div>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "var(--ink-3)", padding: 0, lineHeight: 1 }}>×</button>
-        </div>
-
-        <div style={{ padding: "10px 12px", background: "var(--surface-alt)", borderRadius: 6, marginBottom: 12, fontSize: 11, color: "var(--ink-2)", lineHeight: 1.55 }}>
-          <b>Kenapa mengubah nilai?</b> Untuk re-assess formatif atau intervensi kecurangan (alasan wajib). Siswa yang belum mengerjakan setelah deadline lewat otomatis dihitung <b>0</b> di Nilai Akhir — kasih <b>Susulan</b> kalau ada alasan personal (sakit, izin lomba, dll).
-        </div>
-
-        <div style={{ overflowY: "auto", flex: 1, marginRight: -4, paddingRight: 4 }}>
-          {siswaList.length === 0 ? (
-            <div className="empty" style={{ padding: "30px 20px" }}>Belum ada siswa di kelas ini.</div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {siswaList.map(siswa => {
-                const sub = allSubs.find(s => s.siswaId === siswa.id) || null;
-                const susulan = store.getSusulan(tugas.id, siswa.id);
-                const susulanAktif = store.isSusulanAktif(tugas.id, siswa.id);
-
-                // ── Kasus 1: Sudah submit — bisa diubah nilainya + expand untuk lihat breakdown per soal
-                if (sub) {
-                  const nilaiColor = sub.nilai >= 80 ? "var(--good)" : sub.nilai >= 60 ? "var(--warn)" : "var(--bad)";
-                  const hasIntervensi = (sub.riwayatIntervensi || []).length > 0;
-                  const isExpanded = expandedId === siswa.id;
-                  // Preview count wrong+pending buat hint di tombol chevron (biar guru langsung tau ada yg salah tanpa expand)
-                  const nWrongPending = (sub.soalResults || []).filter(r => {
-                    const soal = (tugas.soal || []).find(s => s.id === r.soalId) || (tugas.soal || [])[r.origIdx];
-                    if (!soal) return false;
-                    const isManual = soal.type === "essay" || soal.type === "refleksi";
-                    if (isManual) return r.statusNilai !== "dinilai" || (r.nilaiEssay || 0) < 60;
-                    return r.correct !== true;
-                  }).length;
-                  return (
-                    <div key={siswa.id} style={{ background: "var(--surface)", border: `1px solid ${isExpanded ? "var(--accent)" : "var(--line)"}`, borderRadius: 8, overflow: "hidden", transition: "border-color .15s" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px" }}>
-                        <button
-                          onClick={() => setExpandedId(isExpanded ? null : siswa.id)}
-                          title={isExpanded ? "Sembunyikan detail soal" : "Lihat detail soal"}
-                          style={{ background: isExpanded ? "var(--accent-tint)" : "none", border: "none", cursor: "pointer", padding: 4, borderRadius: 4, display: "grid", placeItems: "center", color: isExpanded ? "var(--accent-2)" : "var(--ink-3)", flexShrink: 0, transform: isExpanded ? "rotate(90deg)" : "none", transition: "transform .15s, background .15s" }}
-                        >
-                          <I n="chevR" s={14} />
-                        </button>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{siswa.nama}</div>
-                            {hasIntervensi && <span className="chip" style={{ fontSize: 9, background: "var(--accent-tint)", color: "var(--accent-2)", padding: "1px 6px", fontWeight: 700 }}>Diintervensi ×{sub.riwayatIntervensi.length}</span>}
-                            {nWrongPending > 0 && <span className="chip" style={{ fontSize: 9, background: "var(--bad-bg)", color: "var(--bad)", padding: "1px 6px", fontWeight: 700 }}>{nWrongPending} soal ✗</span>}
-                          </div>
-                          <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 2 }}>Poin: +{sub.poinDapat || 0} · Submit: {new Date(sub.submittedAt).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</div>
-                        </div>
-                        <div style={{ fontFamily: "var(--mono)", fontSize: 20, fontWeight: 800, color: nilaiColor, minWidth: 40, textAlign: "center" }}>{sub.nilai}</div>
-                        <button className="btn btn-outline btn-sm" onClick={() => setEditTarget(sub)}>
-                          <I n="edit" s={12} /> Ubah
-                        </button>
-                        <button
-                          className="btn btn-ghost btn-sm"
-                          style={{ color: "var(--bad)", padding: "5px 8px" }}
-                          title="Reset tugas — siswa dapat kesempatan mengulang"
-                          onClick={() => setResetTarget({ sub, siswa })}
-                        >
-                          <I n="rotate" s={12} />
-                        </button>
-                      </div>
-                      {isExpanded && (
-                        <div style={{ padding: "0 12px 10px 12px", borderTop: "1px solid var(--line-soft)" }}>
-                          <SoalBreakdown sub={sub} tugas={tugas} />
-                        </div>
-                      )}
-                    </div>
-                  );
-                }
-
-                // ── Kasus 2: Belum submit, tugas masih aktif (belum lewat) — masih ada waktu, jangan divonis
-                if (!lewat) {
-                  return (
-                    <div key={siswa.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 8, opacity: 0.7 }}>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>{siswa.nama}</div>
-                        <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 2 }}>Belum dikerjakan · tugas masih aktif</div>
-                      </div>
-                    </div>
-                  );
-                }
-
-                // ── Kasus 3: Belum submit, lewat, PUNYA susulan aktif — dikasih kesempatan, belum divonis 0
-                if (susulanAktif) {
-                  return (
-                    <div key={siswa.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "var(--accent-tint)", border: "1px solid var(--accent)", borderRadius: 8 }}>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>{siswa.nama}</div>
-                        <div style={{ fontSize: 11, color: "var(--accent-2)", marginTop: 2, fontWeight: 600 }}>
-                          Susulan aktif sampai {new Date(susulan.deadlineBaru).toLocaleDateString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                          {typeof susulan.nilaiMaks === "number" && <span> · nilai maks {susulan.nilaiMaks}</span>}
-                        </div>
-                        <div style={{ fontSize: 10, color: "var(--ink-3)", marginTop: 1 }}>Alasan: {susulan.alasan}</div>
-                      </div>
-                      <button className="btn btn-ghost btn-sm" style={{ color: "var(--bad)" }} onClick={async () => { await store.removeSusulan(tugas.id, siswa.id); showToast(`Susulan ${siswa.nama} dibatalkan.`); }}>
-                        Batalkan
-                      </button>
-                    </div>
-                  );
-                }
-
-                // ── Kasus 4: Belum submit, lewat, TIDAK ada susulan aktif — dihitung 0 di average
-                return (
-                  <div key={siswa.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8 }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>{siswa.nama}</div>
-                      <div style={{ fontSize: 11, color: "var(--bad)", marginTop: 2, fontWeight: 600 }}>Tidak mengerjakan · dihitung 0</div>
-                    </div>
-                    <div style={{ fontFamily: "var(--mono)", fontSize: 20, fontWeight: 800, color: "var(--bad)", minWidth: 40, textAlign: "center" }}>0</div>
-                    <button className="btn btn-outline btn-sm" onClick={() => setSusulanTarget(siswa)}>
-                      Beri Susulan
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {toast && <div style={{ position: "fixed", bottom: 30, left: "50%", transform: "translateX(-50%)", background: "var(--ink)", color: "#fff", padding: "10px 20px", borderRadius: 99, fontSize: 13, fontWeight: 600, zIndex: 999 }}>{toast}</div>}
-      </div>
-
-      {editTarget && <UbahNilaiModal sub={editTarget} tugas={tugas} store={store} siswa={siswaList.find(s => s.id === editTarget.siswaId)} onClose={() => setEditTarget(null)} onSuccess={(msg) => { setEditTarget(null); showToast(msg); }} />}
-      {susulanTarget && <BeriSusulanModal siswa={susulanTarget} tugas={tugas} store={store} onClose={() => setSusulanTarget(null)} onSuccess={(msg) => { setSusulanTarget(null); showToast(msg); }} />}
-      {resetTarget && <ResetSubmissionModal sub={resetTarget.sub} siswa={resetTarget.siswa} tugas={tugas} store={store} onClose={() => setResetTarget(null)} onSuccess={(msg) => { setResetTarget(null); showToast(msg); }} />}
-    </div>
-  );
-}
-
-// Sub-modal untuk konfirmasi reset submission.
-// Reset = hapus nilai & jawaban attempt 1 supaya siswa bisa retake tugas yang sama dari nol.
-// Efek: poin di-revert dari total, tugasSelesai turun 1, nilai lama dihapus dari nilaiList.
-// Kalau deadline utama sudah lewat, otomatis buka susulan 72 jam supaya siswa bisa akses ulang.
-function ResetSubmissionModal({ sub, siswa, tugas, store, onClose, onSuccess }) {
-  const [processing, setProcessing] = useState(false);
-  const [err, setErr] = useState("");
-  const deadlineLewat = fmtDl(tugas.deadline).tone === "bad";
-  const poinDapat = Number(sub.poinDapat) || 0;
-
-  async function handleReset() {
-    setErr("");
-    setProcessing(true);
-    try {
-      const result = await store.resetSubmission(tugas.id, siswa.id);
-      let msg = `${siswa.nama}: nilai direset, ${result.poinReverted} poin dikembalikan.`;
-      if (result.extendedSusulan) msg += " Susulan 72 jam dibuka.";
-      onSuccess(msg);
-    } catch (e) {
-      setErr(e?.message || "Gagal mereset.");
-      setProcessing(false);
-    }
-  }
-
-  return (
-    <div className="modal-overlay" onClick={e => { e.stopPropagation(); onClose(); }} style={{ zIndex: 1100 }}>
-      <div className="modal" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-          <div>
-            <h3 style={{ margin: 0, color: "var(--bad)" }}>Reset Tugas Siswa</h3>
-            <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 2 }}>{siswa.nama} · {tugas.judul}</div>
-          </div>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "var(--ink-3)", padding: 0, lineHeight: 1 }}>×</button>
-        </div>
-
-        <div style={{ padding: "12px 14px", background: "var(--bad-bg)", borderRadius: 8, border: "1px solid #fca5a5", marginBottom: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--bad)", marginBottom: 8 }}>⚠ Yang akan terjadi:</div>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "var(--ink-1)", lineHeight: 1.7 }}>
-            <li>Nilai <b>{sub.nilai}</b> dan semua jawaban attempt 1 <b>dihapus permanen</b></li>
-            <li><b>{poinDapat} poin</b> di-revert dari total poin siswa</li>
-            <li>Tugas kembali ke status "belum dikerjakan" untuk siswa ini</li>
-            {deadlineLewat && <li>Deadline sudah lewat → <b>susulan 72 jam</b> otomatis dibuka untuk siswa ini</li>}
-            {!deadlineLewat && <li>Deadline masih aktif → siswa bisa langsung mengerjakan ulang</li>}
-          </ul>
-        </div>
-
-        <div style={{ padding: "10px 12px", background: "var(--surface-alt)", borderRadius: 8, marginBottom: 12, fontSize: 11.5, color: "var(--ink-2)", lineHeight: 1.5 }}>
-          <b>💡 Catatan:</b> Streak siswa <b>turun 1</b> (revert attempt 1). Kalau retake ontime, streak naik lagi = net 0. Badge <b>tidak</b> di-revert (milestone yang sudah tercapai).
-        </div>
-
-        {deadlineLewat && (
-          <div style={{ padding: "10px 12px", background: "#fef3c7", borderRadius: 8, border: "1px solid #fde68a", marginBottom: 12, fontSize: 11.5, color: "#92400e", lineHeight: 1.5 }}>
-            <b>⚠ Peringatan:</b> Kalau siswa <b>tidak</b> mengerjakan ulang dalam 72 jam, tugas ini dihitung <b>0</b> di rata-rata Tugas Astrolab (bukan {sub.nilai} seperti sebelum reset). Pastikan siswa tahu ada window ini.
-          </div>
-        )}
-
-        {err && <div style={{ color: "var(--bad)", fontSize: 12, padding: "8px 12px", background: "var(--bad-bg)", borderRadius: 6, border: "1px solid #fca5a5", marginBottom: 12 }}>{err}</div>}
-
-        <div className="modal-actions" style={{ gap: 8 }}>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={processing}>Batal</button>
-          <button className="btn btn-danger btn-sm" onClick={handleReset} disabled={processing}>
-            {processing ? "Mereset..." : "Ya, Reset & Buka Akses"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Sub-modal untuk ubah nilai 1 submission
-function UbahNilaiModal({ sub, tugas, store, siswa, onClose, onSuccess }) {
-  const [nilaiBaru, setNilaiBaru] = useState(sub.nilai);
-  const [alasan, setAlasan] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  const totalPoinTugas = (tugas.soal || []).reduce((sum, s) => sum + (Number(s.poin) || 10), 0);
-  const poinBaru = Math.round((Number(nilaiBaru) / 100) * totalPoinTugas);
-  const deltaPoin = poinBaru - (sub.poinDapat || 0);
-  const deltaNilai = Number(nilaiBaru) - sub.nilai;
-
-  const canSubmit = !saving && Number(nilaiBaru) >= 0 && Number(nilaiBaru) <= 100 && alasan.trim().length >= 10 && Number(nilaiBaru) !== sub.nilai;
-
-  async function handleSubmit() {
-    if (!canSubmit) return;
-    setSaving(true);
-    try {
-      await store.updateSubmissionNilai(sub.id, Number(nilaiBaru), alasan.trim());
-      onSuccess(`Nilai ${siswa?.nama || sub.siswaId} diubah ke ${nilaiBaru}`);
-    } catch (e) {
-      alert("Gagal mengubah nilai: " + (e?.message || "coba lagi"));
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="modal-overlay" onClick={e => { e.stopPropagation(); onClose(); }} style={{ zIndex: 1001 }}>
-      <div className="modal" style={{ maxWidth: 440 }} onClick={e => e.stopPropagation()}>
-        <h3>Ubah Nilai Siswa</h3>
-        <div style={{ padding: "10px 12px", background: "var(--surface-alt)", borderRadius: 6, marginBottom: 14, fontSize: 12, lineHeight: 1.6 }}>
-          <div><span style={{ color: "var(--ink-3)" }}>Siswa:</span> <b>{siswa?.nama || sub.siswaId}</b></div>
-          <div><span style={{ color: "var(--ink-3)" }}>Tugas:</span> {tugas.judul}</div>
-          <div><span style={{ color: "var(--ink-3)" }}>Nilai sekarang:</span> <b>{sub.nilai}</b> · Poin: +{sub.poinDapat || 0}</div>
-        </div>
-
-        <label className="lbl">Nilai Baru (0-100)</label>
-        <input className="inp" type="number" min={0} max={100} value={nilaiBaru} onChange={e => setNilaiBaru(e.target.value)} style={{ fontFamily: "var(--mono)", fontSize: 16, fontWeight: 700 }} />
-
-        {/* Preview delta */}
-        {Number(nilaiBaru) !== sub.nilai && Number(nilaiBaru) >= 0 && Number(nilaiBaru) <= 100 && (
-          <div style={{ marginTop: 8, padding: "8px 12px", background: deltaPoin >= 0 ? "var(--good-bg)" : "#fee2e2", borderRadius: 6, fontSize: 12, lineHeight: 1.6 }}>
-            <div><b>Preview:</b></div>
-            <div>Nilai: {sub.nilai} → <b>{nilaiBaru}</b> ({deltaNilai > 0 ? "+" : ""}{deltaNilai})</div>
-            <div>Poin: +{sub.poinDapat || 0} → <b>+{poinBaru}</b> ({deltaPoin > 0 ? "+" : ""}{deltaPoin})</div>
-            {Number(nilaiBaru) === 0 && <div style={{ color: "var(--bad)", fontWeight: 700, marginTop: 4 }}>⚠ Streak siswa akan direset ke 0</div>}
-          </div>
-        )}
-
-        <label className="lbl" style={{ marginTop: 14 }}>Alasan <span style={{ color: "var(--ink-3)", fontWeight: 400 }}>(min 10 karakter, wajib)</span></label>
-        <textarea className="inp" rows={3} placeholder="Contoh: 'Tes ulang formatif — siswa berhasil menjelaskan konsep dengan benar' atau 'Ditemukan nyontek dari teman'" value={alasan} onChange={e => setAlasan(e.target.value)} maxLength={300} style={{ resize: "vertical" }} />
-        <div style={{ fontSize: 10, color: "var(--ink-3)", textAlign: "right", marginTop: 2, marginBottom: 12 }}>{alasan.length}/300 · Alasan akan terlihat oleh siswa</div>
-
-        <div className="modal-actions">
-          <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={saving}>Batal</button>
-          <button className="btn btn-primary btn-sm" onClick={handleSubmit} disabled={!canSubmit}>
-            {saving ? "Menyimpan..." : "Simpan Perubahan"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── BERI SUSULAN MODAL ───
-// Guru kasih akses submit personal ke 1 siswa tertentu untuk tugas yang udah lewat deadline.
-// Beda dari "Perpanjang" (class-wide) — ini cuma buka akses buat siswa ini doang, siswa lain tetap tertutup.
-// Tanggal batas + alasan WAJIB diisi (accountability, sesuai keputusan Fata).
-function BeriSusulanModal({ siswa, tugas, store, onClose, onSuccess }) {
-  const [deadlineBaru, setDeadlineBaru] = useState("");
-  const [alasan, setAlasan] = useState("");
-  const [pakaiCap, setPakaiCap] = useState(false);
-  const [nilaiMaks, setNilaiMaks] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  const capValid = !pakaiCap || (nilaiMaks !== "" && Number(nilaiMaks) >= 1 && Number(nilaiMaks) <= 100);
-  const canSubmit = deadlineBaru && alasan.trim().length >= 5 && capValid && !saving;
-
-  async function handleSubmit() {
-    if (!canSubmit) return;
-    setSaving(true);
-    try {
-      const cap = pakaiCap ? Number(nilaiMaks) : null;
-      await store.addSusulan(tugas.id, siswa.id, deadlineBaru, alasan.trim(), cap);
-      const capMsg = cap ? ` (nilai dibatasi maks ${cap})` : "";
-      onSuccess(`Susulan untuk ${siswa.nama} diberikan sampai ${new Date(deadlineBaru).toLocaleDateString("id-ID", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${capMsg}.`);
-    } catch (e) {
-      alert("Gagal memberi susulan: " + (e?.message || "coba lagi"));
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="modal-overlay" onClick={e => { e.stopPropagation(); onClose(); }} style={{ zIndex: 1001 }}>
-      <div className="modal" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
-        <h3>Beri Susulan</h3>
-        <div style={{ padding: "10px 12px", background: "var(--surface-alt)", borderRadius: 6, marginBottom: 14, fontSize: 12, lineHeight: 1.6 }}>
-          <div><span style={{ color: "var(--ink-3)" }}>Siswa:</span> <b>{siswa.nama}</b></div>
-          <div><span style={{ color: "var(--ink-3)" }}>Tugas:</span> {tugas.judul}</div>
-        </div>
-        <p style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 14, lineHeight: 1.55 }}>
-          Susulan cuma buka akses submit untuk <b>{siswa.nama}</b> saja — siswa lain di kelas ini tetap tidak bisa mengerjakan tugas ini lagi. Gunakan untuk kasus personal (sakit, izin lomba, dll), bukan gangguan massal (pakai "Perpanjang" tugas untuk itu).
-        </p>
-
-        <label className="lbl">Batas Waktu Susulan <span style={{ color: "var(--bad)" }}>*wajib</span></label>
-        <input className="inp" type="datetime-local" value={deadlineBaru} onChange={e => setDeadlineBaru(e.target.value)} />
-
-        <label className="lbl" style={{ marginTop: 14 }}>Alasan <span style={{ color: "var(--ink-3)", fontWeight: 400 }}>(min 5 karakter, wajib)</span></label>
-        <textarea className="inp" rows={2} placeholder="Contoh: Sakit dengan surat dokter, Izin fokus lomba OSN Kabupaten" value={alasan} onChange={e => setAlasan(e.target.value)} maxLength={200} style={{ resize: "vertical" }} />
-        <div style={{ fontSize: 10, color: "var(--ink-3)", textAlign: "right", marginTop: 2, marginBottom: 12 }}>{alasan.length}/200</div>
-
-        <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4, cursor: "pointer" }}>
-          <input type="checkbox" checked={pakaiCap} onChange={e => setPakaiCap(e.target.checked)} style={{ accentColor: "var(--accent)" }} />
-          <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-1)" }}>Batasi nilai maksimal untuk susulan ini</span>
-        </label>
-        <div style={{ fontSize: 10, color: "var(--ink-3)", marginTop: 2, marginLeft: 24, lineHeight: 1.5 }}>
-          Opsional. Kalau diaktifkan, nilai siswa untuk tugas ini gak akan pernah melebihi angka yang kamu set — meski semua jawaban benar. Cocok kalau kebijakanmu: susulan tetap ada konsekuensi, gak disamakan penuh dengan yang tepat waktu.
-        </div>
-        {pakaiCap && (
-          <div style={{ marginTop: 8 }}>
-            <input className="inp" type="number" min={1} max={100} placeholder="Contoh: 80" value={nilaiMaks} onChange={e => setNilaiMaks(e.target.value)} style={{ fontFamily: "var(--mono)", maxWidth: 120 }} />
-          </div>
-        )}
-
-        <div className="modal-actions" style={{ marginTop: 16 }}>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={saving}>Batal</button>
-          <button className="btn btn-primary btn-sm" onClick={handleSubmit} disabled={!canSubmit}>
-            {saving ? "Menyimpan..." : "Beri Susulan"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
-// ─── HAPUS SEMUA JAWABAN (dulu "Reset Semester") ───
-// Bukan untuk ganti semester — itu tugas Mulai Season.
-function HapusJawabanModal({ store, onClose }) {
-  const [confirmText, setConfirmText] = useState("");
-  const [processing, setProcessing] = useState(false);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState("");
-  const [backupFirst, setBackupFirst] = useState(true);
-
-  const subs = store.getSubs();
-  const siswa = store.getAllSiswa();
-  const totalSubs = subs.length;
-  const totalSiswa = siswa.length;
-
-  async function handleReset() {
-    if (confirmText !== "HAPUS") {
-      setError("Ketik HAPUS untuk konfirmasi");
-      return;
-    }
-    setProcessing(true);
-    setError("");
-
-    try {
-      // 1. Backup dulu kalau diminta
-      if (backupFirst) {
-        const backupData = {
-          tanggal: new Date().toISOString(),
-          submissions: subs,
-          stats: siswa.map(s => ({ id: s.id, nama: s.nama, ...store.getStats(s.id) })),
-          badges: siswa.reduce((acc, s) => { acc[s.id] = store.getBadges(s.id); return acc; }, {}),
-        };
-        const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `astrolab-backup-jawaban-${new Date().toISOString().split("T")[0]}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
-
-      // 1b. Badge = pencapaian permanen. Season baru dulu: poin & streak ke 0, poin season dipindah ke EXP,
-      //     badge tetap dan dicatat di badgeBawaan (aktif lagi ke poin saat tugas pertama season baru).
-      await store.mulaiSeason();
-
-      // 2. Hapus semua submissions per-child (rules baru tighten ke $subId level)
-      const subsSnap = await get(ref(db, "submissions"));
-      const subKeys = subsSnap.exists() ? Object.keys(subsSnap.val()) : [];
-      const subResults = await Promise.allSettled(
-        subKeys.map(key => remove(ref(db, `submissions/${key}`)))
-      );
-      const failedSubs = subResults.filter(r => r.status === "rejected").length;
-      if (failedSubs > 0) {
-        throw new Error(`${failedSubs} dari ${subKeys.length} submission gagal dihapus`);
-      }
-
-      // 3. Statistik tugas ikut submission yang dihapus → dinolkan. EXP (xpBawaan) & badgeBawaan TIDAK disentuh.
-      const statPatch = {};
-      siswa.forEach(sw => {
-        statPatch[`stats/${sw.id}/tugasSelesai`] = 0;
-        statPatch[`stats/${sw.id}/nilaiList`] = null;
-        statPatch[`stats/${sw.id}/nilaiRata`] = 0;
-      });
-      if (Object.keys(statPatch).length) await update(ref(db), statPatch);
-
-      // 4. Badge TIDAK dihapus — pencapaian mutlak, tidak bisa didapat ulang.
-
-      // 5. Hapus semua broadcasts (parent-level rule guru sudah allow remove parent)
-      await remove(ref(db, "broadcasts"));
-
-      // 5b. Hapus semua susulan — record ini terikat ke submission yang barusan dihapus.
-      // Kalau ditinggal, siswa masih punya "jatah susulan" untuk tugas semester lalu dan
-      // isSusulanAktif bisa bikin tugas lama gak dihitung 0 di rata-rata semester baru.
-      const susulanSnap = await get(ref(db, "susulan"));
-      const susulanKeys = susulanSnap.exists() ? Object.keys(susulanSnap.val()) : [];
-      const susulanResults = await Promise.allSettled(
-        susulanKeys.map(key => remove(ref(db, `susulan/${key}`)))
-      );
-      const failedSusulan = susulanResults.filter(r => r.status === "rejected").length;
-      if (failedSusulan > 0) {
-        throw new Error(`${failedSusulan} dari ${susulanKeys.length} susulan gagal dihapus`);
-      }
-
-      // 6. Chat TIDAK dihapus — riwayat percakapan guru–siswa tetap tersimpan.
-
-      setResult({
-        submissions: totalSubs,
-        siswaReset: totalSiswa,
-      });
-    } catch (e) {
-      setError(e?.message?.includes("PERMISSION_DENIED")
-        ? "Akses ditolak. Pastikan login sebagai guru."
-        : "Gagal menghapus: " + (e?.message || "error tidak diketahui"));
-      setProcessing(false);
-    }
-  }
-
-  if (result) {
-    return (
-      <div className="modal-overlay" onClick={onClose}>
-        <div className="modal" onClick={e => e.stopPropagation()}>
-          <div style={{ textAlign: "center", padding: "12px 0" }}>
-            <div style={{ width: 60, height: 60, borderRadius: "50%", background: "var(--good-bg)", color: "var(--good)", display: "grid", placeItems: "center", margin: "0 auto 12px" }}>
-              <I n="check" s={30} />
-            </div>
-            <h3 style={{ margin: "0 0 8px" }}>Semua Jawaban Terhapus</h3>
-            <p style={{ fontSize: 13, color: "var(--ink-2)", lineHeight: 1.6 }}>
-              <b>{result.submissions}</b> jawaban dihapus<br />
-              <b>{result.siswaReset}</b> siswa mulai lagi dari poin 0<br />
-              {backupFirst && <>Backup tersimpan di Downloads</>}
-            </p>
-            <button className="btn btn-primary btn-sm" style={{ marginTop: 16 }} onClick={onClose}>Tutup</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
-        <h3>Hapus Semua Jawaban</h3>
-        <p style={{ fontSize: 13, color: "var(--ink-2)", marginBottom: 10 }}>Bukan untuk ganti semester. Untuk itu pakai <b>Mulai Season</b>, yang tidak menghapus jawaban.</p>
-        <p style={{ fontSize: 13, color: "var(--ink-3)", marginBottom: 14 }}>Aksi ini akan menghapus:</p>
-
-        <div style={{ background: "var(--bad-bg)", border: "1px solid #fca5a5", borderRadius: 8, padding: "12px 14px", marginBottom: 14 }}>
-          <div style={{ fontSize: 13, color: "var(--ink-2)", lineHeight: 1.8 }}>
-            <div>❌ <b>{totalSubs} jawaban siswa</b>, tidak bisa dikembalikan</div>
-            <div>❌ Poin, streak, dan statistik tugas <b>{totalSiswa} siswa</b> (poin dipindah ke EXP dan <b>Season {store.getSeason().nomor + 1}</b> langsung dimulai)</div>
-            <div>❌ Semua broadcast/pengumuman</div>
-            <div>❌ Semua jatah susulan personal</div>
-          </div>
-        </div>
-
-        <div style={{ background: "var(--good-bg)", border: "1px solid #86efac", borderRadius: 8, padding: "12px 14px", marginBottom: 14 }}>
-          <div style={{ fontSize: 13, color: "var(--ink-2)", lineHeight: 1.8 }}>
-            <div>✅ Akun siswa <b>tetap ada</b></div>
-            <div>✅ Chat guru–siswa <b>tetap ada</b></div>
-            <div>✅ Badge, EXP, dan level <b>tetap ada</b> (pencapaian permanen)</div>
-            <div>✅ Tugas yang sudah dibuat <b>tetap ada</b></div>
-            <div>✅ Arsip tugas <b>tetap ada</b></div>
-            <div>✅ Foto profil <b>tetap ada</b></div>
-            <div>✅ Nilai Akhir & bonus nilai <b>tetap ada</b> (per periode)</div>
-          </div>
-        </div>
-
-        <label style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 14, cursor: "pointer", fontSize: 13 }}>
-          <input type="checkbox" checked={backupFirst} onChange={e => setBackupFirst(e.target.checked)} />
-          <span><b>Download backup</b> sebelum menghapus (rekomendasi)</span>
-        </label>
-
-        <div className="fg">
-          <label className="lbl" style={{ fontSize: 12 }}>Ketik <b>HAPUS</b> untuk konfirmasi:</label>
-          <input className="inp" value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder="Ketik HAPUS..." style={{ fontFamily: "var(--mono)", letterSpacing: 2 }} autoFocus />
-        </div>
-
-        {error && (
-          <div style={{ marginTop: 10, padding: "8px 12px", background: "var(--bad-bg)", border: "1px solid #fca5a5", borderRadius: 6, fontSize: 12, color: "var(--bad)" }}>
-            ⚠ {error}
-          </div>
-        )}
-
-        <div className="modal-actions" style={{ marginTop: 18 }}>
-          <button className="btn btn-outline btn-sm" onClick={onClose} disabled={processing}>Batal</button>
-          <button className="btn btn-danger btn-sm" onClick={handleReset} disabled={processing || confirmText !== "HAPUS"}>
-            {processing ? "Menghapus..." : <><I n="trash" s={13} /> Hapus Sekarang</>}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── PRINT KARTU LOGIN SISWA ───
-// Bikin HTML print-friendly dengan grid 3×4 kartu per halaman A4 portrait.
-// Setiap kartu berisi: nama, ID (username), password, kelas, URL login.
-// Batas potong (dashed) di setiap kartu supaya gampang digunting.
-// winAda: jendela yang sudah dibuka saat klik (supaya tidak diblokir sebagai pop-up setelah proses async)
-function printKartuLogin(siswaList, jenjang, winAda = null) {
-  if (!siswaList || siswaList.length === 0) return;
-  try {
-    const now = new Date();
-    const tglCetak = now.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-
-    const cards = siswaList.map(s => `
-    <div class="card">
-      <div class="card-header">
-        <div class="brand">
-          <div class="brand-mark">A</div>
-          <div class="brand-name">Astrolab</div>
-        </div>
-        <div class="kelas-badge">Kelas ${s.jenjang || jenjang}</div>
-      </div>
-      <div class="nama">${escapeHtml(s.nama || "-")}</div>
-      <div class="credentials">
-        <div class="cred-row">
-          <div class="cred-label">Username</div>
-          <div class="cred-value">${escapeHtml(s.id || "-")}</div>
-        </div>
-        <div class="cred-row">
-          <div class="cred-label">Password</div>
-          <div class="cred-value">${escapeHtml(s.password || "-")}</div>
-        </div>
-      </div>
-      <div class="card-footer">astrolab-id.vercel.app</div>
-    </div>
-  `).join("");
-
-  const html = `<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<title>Kartu Login Siswa - Kelas ${jenjang}</title>
-<style>
-  @page { size: A4 portrait; margin: 10mm; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: "Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif; background: #f5f5f5; padding: 10mm; color: #1a1a1a; }
-  .header-info { max-width: 190mm; margin: 0 auto 8mm; padding-bottom: 6mm; border-bottom: 1px solid #ccc; }
-  .header-info h1 { font-size: 16pt; margin-bottom: 2mm; color: #09637E; }
-  .header-info .meta { font-size: 10pt; color: #666; display: flex; gap: 20px; }
-  .grid { max-width: 190mm; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 60mm; gap: 4mm; }
-  .card {
-    border: 1.5px dashed #999;
-    border-radius: 3mm;
-    padding: 4mm 4mm 3mm;
-    background: white;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    page-break-inside: avoid;
-    position: relative;
-    overflow: hidden;
-  }
-  .card::before {
-    content: "";
-    position: absolute; top: 0; left: 0; right: 0;
-    height: 3mm;
-    background: linear-gradient(90deg, #09637E 0%, #088395 50%, #7AB2B2 100%);
-  }
-  .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 2mm;
-    margin-bottom: 3mm;
-  }
-  .brand { display: flex; align-items: center; gap: 2mm; }
-  .brand-mark {
-    width: 6mm; height: 6mm;
-    background: #09637E;
-    color: white;
-    border-radius: 1.5mm;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 10pt;
-  }
-  .brand-name { font-size: 9pt; font-weight: 700; color: #09637E; }
-  .kelas-badge {
-    font-size: 7.5pt;
-    font-weight: 600;
-    color: #666;
-    background: #eef7f7;
-    padding: 1mm 2.5mm;
-    border-radius: 999px;
-  }
-  .nama {
-    font-size: 12pt;
-    font-weight: 700;
-    line-height: 1.2;
-    color: #1a1a1a;
-    margin-bottom: 3mm;
-    /* Truncate ke 2 baris kalau nama panjang */
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .credentials {
-    background: #f8fafb;
-    border-radius: 2mm;
-    padding: 2.5mm 3mm;
-    margin-bottom: 2mm;
-  }
-  .cred-row { display: flex; justify-content: space-between; align-items: baseline; padding: 1mm 0; }
-  .cred-row + .cred-row { border-top: 1px dashed #e0e0e0; }
-  .cred-label { font-size: 7pt; color: #999; text-transform: uppercase; letter-spacing: 0.5pt; font-weight: 600; }
-  .cred-value { font-family: "SFMono-Regular", Consolas, monospace; font-size: 10pt; font-weight: 700; color: #09637E; }
-  .card-footer {
-    font-size: 7pt;
-    color: #999;
-    text-align: center;
-    padding-top: 1mm;
-    border-top: 1px solid #eee;
-  }
-  .print-btn {
-    position: fixed; top: 20px; right: 20px;
-    padding: 10px 20px;
-    background: #09637E;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-  }
-  @media print {
-    body { background: white; padding: 0; }
-    .print-btn, .header-info { display: none; }
-    .grid { max-width: none; }
-  }
-</style>
-</head>
-<body>
-  <button class="print-btn" onclick="window.print()">🖨️ Cetak</button>
-  <div class="header-info">
-    <h1>Kartu Login Siswa · Kelas ${jenjang}</h1>
-    <div class="meta">
-      <span><b>${siswaList.length}</b> siswa</span>
-      <span>Dicetak: ${tglCetak}</span>
-      <span style="color:#999">Klik tombol Cetak untuk print</span>
-    </div>
-  </div>
-  <div class="grid">
-    ${cards}
-  </div>
-</body>
-</html>`;
-
-  const win = winAda || window.open("", "_blank");
-  if (!win) { alert("Popup diblokir. Izinkan popup untuk cetak kartu."); return; }
-  win.document.write(html);
-  win.document.close();
-  } catch (e) {
-    console.error("Gagal generate kartu login:", e);
-    alert("Gagal membuat kartu login: " + (e?.message || "terjadi kesalahan tak terduga") + "\n\nCoba lagi. Kalau masih gagal, screenshot pesan ini dan kabari developer.");
-  }
-}
-
-// Helper: escape HTML untuk mencegah karakter khusus di nama merusak layout
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
-// ─── MANAJEMEN SISWA (Guru) ───
-// ─── Audit poin ganda (guru) ───
-// Membersihkan efek bug soal-hantu: poin/streak bertambah setiap klik Kumpulkan walau tugas tidak tercatat.
-function AuditPoinGanda({ store }) {
-  const hariIni = new Date();
-  const tglDefault = new Date(hariIni.getTime() - 3 * 864e5).toISOString().slice(0, 10);
-  const [buka, setBuka] = useState(false);
-  const [sejak, setSejak] = useState(tglDefault);
-  const [hasil, setHasil] = useState(null);
-  const [pilih, setPilih] = useState({}); // { siswaId: Set(indeks) }
-  const [proses, setProses] = useState("");
-  const [pesan, setPesan] = useState("");
-
-  function periksa() {
-    const ms = new Date(sejak + "T00:00:00").getTime() || 0;
-    const h = store.auditPoinGanda(ms);
-    setHasil(h);
-    const p = {};
-    h.forEach(r => { p[r.siswaId] = new Set(r.kandidat.filter(k => k.pilih).map(k => k.i)); });
-    setPilih(p);
-    setPesan(h.length ? "" : "Tidak ada kejanggalan sejak tanggal itu.");
-  }
-  function toggle(sid, i) {
-    setPilih(p => { const n = new Set(p[sid] || []); n.has(i) ? n.delete(i) : n.add(i); return { ...p, [sid]: n }; });
-  }
-  async function perbaiki(r) {
-    const idx = [...(pilih[r.siswaId] || [])];
-    if (!idx.length) return;
-    setProses(r.siswaId);
-    try {
-      const out = await withTimeout(store.perbaikiPoinGanda(r.siswaId, idx));
-      setPesan(`${r.nama}: ${out.entri} entri dihapus, poin −${out.poin}, streak −${out.entri}.`);
-      setTimeout(periksa, 800);
-    } catch (e) { setPesan("Gagal: " + (e?.message || "coba lagi")); }
-    finally { setProses(""); }
-  }
-  async function nilaiUlang(r, sub) {
-    const t = store.getTugas().find(x => x.id === sub.tugasId);
-    if (!t) { setPesan("Tugas tidak ditemukan."); return; }
-    const ids = new Set((t.soal || []).map(x => x.id).filter(Boolean));
-    const res = (sub.soalResults || []).filter(x => ids.has(String(x.soalId || "").split("#")[0]));
-    const benar = res.filter(x => x.correct === true).length;
-    const denom = (t.soal || []).filter(x => x.type !== "essay" && x.type !== "refleksi").reduce((n, x) => n + jumlahButir(x), 0) || 1;
-    const nilaiBaru = res.length ? Math.min(100, Math.round(benar / denom * 100)) : 100;
-    setProses(sub.id);
-    try {
-      await withTimeout(store.updateSubmissionNilai(sub.id, nilaiBaru, `Koreksi otomatis: dinilai dengan soal lama (${sub.nilai}), dinilai ulang dengan soal terkini.`));
-      setPesan(`${r.nama}: nilai "${t.judul}" ${sub.nilai} → ${nilaiBaru}.`);
-      setTimeout(periksa, 800);
-    } catch (e) { setPesan("Gagal: " + (e?.message || "coba lagi")); }
-    finally { setProses(""); }
-  }
-  const jam = ts => new Date(ts).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const [ulang, setUlang] = useState(null);
-  function hitung() { setUlang(store.hitungUlangPoin().filter(x => x.selisih !== 0)); setHasil(null); setPesan(""); }
-  async function samakan(list) {
-    setProses("ulang");
-    try {
-      let n = 0;
-      for (const x of list) { await withTimeout(store.samakanPoin(x.siswaId, x.seharusnya)); n++; }
-      setPesan(`${n} siswa disamakan dengan hitungan dari sumber.`);
-      setTimeout(hitung, 800);
-    } catch (e) { setPesan("Gagal: " + (e?.message || "coba lagi")); }
-    finally { setProses(""); }
-  }
-
-  if (!buka) return (
-    <Card style={{ marginBottom: 14 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={{ fontWeight: 700, fontSize: 14 }}>Cek poin ganda</div>
-          <div style={{ fontSize: 12.5, color: "var(--ink-3)" }}>Cari siswa yang poin & streak-nya bertambah padahal tugasnya tidak tercatat terkumpul.</div>
-        </div>
-        <button className="btn btn-outline btn-sm" onClick={() => { setBuka(true); }}>Buka</button>
-      </div>
-    </Card>
-  );
-
-  return (
-    <Card style={{ marginBottom: 14 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-        <div style={{ fontWeight: 700, fontSize: 14, flex: 1 }}>Cek poin ganda</div>
-        <label style={{ fontSize: 12.5, color: "var(--ink-3)", display: "flex", alignItems: "center", gap: 6 }}>Sejak
-          <input type="date" className="inp" style={{ width: "auto", padding: "6px 8px" }} value={sejak} onChange={e => setSejak(e.target.value)} />
-        </label>
-        <button className="btn btn-primary btn-sm" onClick={() => { setUlang(null); periksa(); }}>Periksa</button>
-        <button className="btn btn-outline btn-sm" onClick={hitung}>Hitung ulang dari sumber</button>
-        <button className="btn btn-outline btn-sm" onClick={() => { setBuka(false); setHasil(null); setUlang(null); setPesan(""); }}>Tutup</button>
-      </div>
-      <p style={{ fontSize: 12, color: "var(--ink-3)", margin: "0 0 10px" }}>
-        Entri yang dicentang otomatis = kelebihan "tugas selesai" dibanding tugas yang benar-benar terkumpul. Periksa dulu: badge yang diberikan manual juga bisa muncul di sini — hilangkan centangnya kalau itu badge.
-      </p>
-      {pesan && <div style={{ fontSize: 12.5, padding: "8px 10px", borderRadius: 8, background: "var(--accent-tint)", marginBottom: 10 }}>{pesan}</div>}
-      {ulang && (
-        <div style={{ borderTop: "1px solid var(--line-soft)", paddingTop: 10 }}>
-          <p style={{ fontSize: 12, color: "var(--ink-3)", margin: "0 0 8px" }}>
-            Poin seharusnya = poin semua tugas yang terkumpul + poin badge yang dimiliki + poin nilai manual periode {store.getActivePeriode()}.
-            Selisih <b>minus</b> = poin hilang (mis. tertimpa saat dapat badge). Selisih <b>plus</b> = poin berlebih. Kalau hampir semua siswa plus dengan angka besar, kemungkinan poin semester lalu belum direset — jangan disamakan.
-          </p>
-          {ulang.length === 0 ? <div style={{ fontSize: 13 }}>Semua poin siswa sudah cocok dengan sumbernya.</div> : (
-            <>
-              <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
-                  <thead><tr style={{ textAlign: "right", color: "var(--ink-3)" }}>
-                    <th style={{ textAlign: "left", padding: "6px 4px" }}>Siswa</th><th>Tersimpan</th><th>Tugas</th><th>Badge</th><th>Nilai</th><th>Seharusnya</th><th>Selisih</th><th />
-                  </tr></thead>
-                  <tbody>{ulang.map(x => (
-                    <tr key={x.siswaId} style={{ borderTop: "1px solid var(--line-soft)", textAlign: "right", fontFamily: "var(--mono)" }}>
-                      <td style={{ textAlign: "left", padding: "6px 4px", fontFamily: "var(--font)" }}>{x.nama} <span style={{ color: "var(--ink-4)" }}>{x.jenjang}</span></td>
-                      <td>{x.tersimpan}</td><td>{x.tugas}</td><td>{x.badge}</td><td>{x.nilai}</td><td><b>{x.seharusnya}</b></td>
-                      <td style={{ color: x.selisih < 0 ? "var(--warn)" : "var(--bad)", fontWeight: 700 }}>{x.selisih > 0 ? "+" : ""}{x.selisih}</td>
-                      <td style={{ paddingLeft: 6 }}><button className="btn btn-outline btn-sm" disabled={!!proses} onClick={() => samakan([x])}>Samakan</button></td>
-                    </tr>
-                  ))}</tbody>
-                </table>
-              </div>
-              <button className="btn btn-primary btn-sm" style={{ marginTop: 10 }} disabled={!!proses} onClick={() => samakan(ulang)}>
-                {proses === "ulang" ? "Menyamakan…" : `Samakan semua (${ulang.length} siswa)`}
-              </button>
-            </>
-          )}
-        </div>
-      )}
-      {hasil && hasil.map(r => {
-        const sel = pilih[r.siswaId] || new Set();
-        const totalPilih = r.kandidat.filter(k => sel.has(k.i)).reduce((a, k) => a + k.delta, 0);
-        return (
-          <div key={r.siswaId} style={{ borderTop: "1px solid var(--line-soft)", padding: "10px 0" }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-              <b style={{ fontSize: 14 }}>{r.nama}</b>
-              <span style={{ fontSize: 12, color: "var(--ink-3)" }}>Kelas {r.jenjang} · {r.poin} poin · streak {r.streak} · tercatat selesai {r.tugasSelesai}, terkumpul {r.jumlahSub}{r.lebih > 0 ? <b style={{ color: "var(--warn)" }}> (lebih {r.lebih})</b> : null}</span>
-            </div>
-            {r.kandidat.length > 0 && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "8px 0" }}>
-                {r.kandidat.map(k => (
-                  <label key={k.i} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--line)", background: sel.has(k.i) ? "var(--warn-bg)" : "var(--surface)", cursor: "pointer" }}>
-                    <input type="checkbox" checked={sel.has(k.i)} onChange={() => toggle(r.siswaId, k.i)} />
-                    {jam(k.ts)} <span style={{ fontFamily: "var(--mono)" }}>+{k.delta}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-            {r.kandidat.length > 0 && (
-              <button className="btn btn-primary btn-sm" disabled={!sel.size || proses === r.siswaId} onClick={() => perbaiki(r)}>
-                {proses === r.siswaId ? "Memperbaiki…" : `Perbaiki: hapus ${sel.size} entri (−${totalPilih} poin, streak −${sel.size})`}
-              </button>
-            )}
-            {r.nilaiAneh.map(sub => {
-              const t = store.getTugas().find(x => x.id === sub.tugasId);
-              return (
-                <div key={sub.id} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 8, fontSize: 12.5 }}>
-                  <span>Nilai <b style={{ color: "var(--warn)" }}>{sub.nilai}</b> di "{t?.judul || sub.tugasId}" (dinilai dengan soal lama)</span>
-                  <button className="btn btn-outline btn-sm" disabled={proses === sub.id} onClick={() => nilaiUlang(r, sub)}>{proses === sub.id ? "Memproses…" : "Nilai ulang"}</button>
-                </div>
-              );
-            })}
-          </div>
-        );
-      })}
-    </Card>
-  );
-}
-
-// ─── IMPORT SISWA MODAL (Excel) ───
-function ImportSiswaModal({ store, onClose, onSuccess }) {
-  const [rows, setRows] = useState([]);
-  const [progress, setProgress] = useState(null); // { done, total }
-  const [results, setResults] = useState([]);
-  const [importing, setImporting] = useState(false);
-  const [jenjang, setJenjang] = useState("VII");
-  const [err, setErr] = useState("");
-
-  async function handleFile(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    setErr("");
-    try {
-      if (!window.ExcelJS) {
-        await new Promise((res, rej) => {
-          const s = document.createElement("script");
-          s.src = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
-          s.onload = res; s.onerror = () => rej(new Error("Gagal memuat ExcelJS"));
-          document.head.appendChild(s);
-        });
-      }
-      const wbx = new window.ExcelJS.Workbook();
-      await wbx.xlsx.load(await file.arrayBuffer());
-      const ws = wbx.worksheets[0];
-      if (!ws) throw new Error("File tidak memiliki sheet.");
-      const data = [];
-      ws.eachRow((row, rowNum) => {
-        data.push(row.values.slice(1)); // row.values is 1-indexed, slice(1) to make 0-indexed
-      });
-      // Skip header row, parse nama
-      const parsed = data.slice(1)
-        .filter(r => r[0]?.toString().trim())
-        .map(r => ({
-          nama: r[0]?.toString().trim(),
-          jenjang,
-        }));
-      if (parsed.length === 0) { setErr("File kosong atau format salah."); return; }
-      // Preview ID & password yang akan digenerate
-      const preview = parsed.map(p => ({
-        ...p,
-        id: store.genSiswaId(p.nama),
-        password: store.genPassword(store.genSiswaId(p.nama)),
-      }));
-      setRows(preview);
-    } catch (e) {
-      setErr("Gagal baca file. Pastikan format .xlsx atau .csv.");
-    }
-  }
-
-  async function handleImport() {
-    if (rows.length === 0) return;
-    setImporting(true);
-    setProgress({ done: 0, total: rows.length });
-    const res = await store.importSiswaBulk(
-      rows.map(r => ({ ...r, jenjang })),
-      (done, total) => setProgress({ done, total })
-    );
-    setResults(res);
-    setImporting(false);
-    const ok = res.filter(r => r.status === "ok").length;
-    if (ok > 0) onSuccess(ok);
-  }
-
-  return (
-    <div className="modal-overlay" onClick={importing ? undefined : onClose}>
-      <div className="modal" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
-        <h3>Import Siswa dari Excel</h3>
-        <p style={{ marginBottom: 16, fontSize: 13, color: "var(--ink-3)" }}>Upload file Excel dengan kolom: <b>Nama Lengkap</b> (kolom A). ID dan password digenerate otomatis.</p>
-
-        {/* Download template */}
-        <button className="btn btn-ghost btn-sm" style={{ marginBottom: 14 }} onClick={() => {
-          const csv = "Nama Lengkap\nM. Alif Ramadhan\nSiti Nurhaliza\nBudi Santoso";
-          const blob = new Blob([csv], { type: "text/csv" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a"); a.href = url; a.download = "template-siswa.csv"; a.click();
-        }}>
-          Download Template CSV
-        </button>
-
-        <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-          {["VII","VIII"].map(j => <button key={j} className={`btn btn-sm ${jenjang === j ? "btn-primary" : "btn-outline"}`} onClick={() => setJenjang(j)}>Kelas {j}</button>)}
-        </div>
-
-        <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", border: "1.5px dashed var(--line)", borderRadius: "var(--r-sm)", cursor: "pointer", fontSize: 13, color: "var(--ink-2)", marginBottom: 12 }}>
-          <I n="chartBar" s={18} /> Upload file Excel / CSV
-          <input type="file" accept=".xlsx,.xls,.csv" style={{ display: "none" }} onChange={handleFile} />
-        </label>
-
-        {err && <div style={{ fontSize: 12, color: "var(--bad)", marginBottom: 10 }}>{err}</div>}
-
-        {/* Preview */}
-        {rows.length > 0 && !results.length && (
-          <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-3)", marginBottom: 8, textTransform: "uppercase", letterSpacing: ".05em" }}>{rows.length} siswa akan diimpor — Preview:</div>
-            <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid var(--line)", borderRadius: 8 }}>
-              {rows.slice(0, 10).map((r, i) => (
-                <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 12px", borderBottom: "1px solid var(--line-soft)", fontSize: 12 }}>
-                  <span style={{ fontWeight: 600 }}>{r.nama}</span>
-                  <div style={{ display: "flex", gap: 8, color: "var(--ink-3)" }}>
-                    <span style={{ fontFamily: "var(--mono)" }}>{r.id}</span>
-                    <span style={{ fontFamily: "var(--mono)" }}>{r.password}</span>
-                  </div>
-                </div>
-              ))}
-              {rows.length > 10 && <div style={{ padding: "8px 12px", fontSize: 11, color: "var(--ink-3)" }}>+{rows.length - 10} lagi...</div>}
-            </div>
-          </div>
-        )}
-
-        {/* Progress */}
-        {importing && progress && (
-          <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 12, color: "var(--ink-3)", marginBottom: 6 }}>Mengimpor {progress.done}/{progress.total} siswa...</div>
-            <div style={{ height: 6, background: "var(--surface-alt)", borderRadius: 99, overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${(progress.done/progress.total)*100}%`, background: "var(--accent)", transition: "width .3s" }} />
-            </div>
-          </div>
-        )}
-
-        {/* Results */}
-        {results.length > 0 && (
-          <div style={{ marginBottom: 14, maxHeight: 160, overflowY: "auto", border: "1px solid var(--line)", borderRadius: 8 }}>
-            {results.map((r, i) => (
-              <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 12px", borderBottom: "1px solid var(--line-soft)", fontSize: 12 }}>
-                <span style={{ fontWeight: 600 }}>{r.nama}</span>
-                <span style={{ color: r.status === "ok" ? "var(--good)" : "var(--bad)", fontWeight: 600 }}>
-                  {r.status === "ok" ? `✓ ${r.id}` : `✗ ${r.error?.includes("email-already") ? "ID sudah ada" : "Gagal"}`}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="modal-actions">
-          <button className="btn btn-outline btn-sm" onClick={onClose} disabled={importing}>Tutup</button>
-          {rows.length > 0 && !results.length && (
-            <button className="btn btn-primary btn-sm" onClick={handleImport} disabled={importing}>
-              {importing ? "Mengimpor..." : `Import ${rows.length} Siswa`}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-function TambahSiswaModal({ store, onClose, onSuccess }) {
-  const [form, setForm] = useState({ nama: "", jenjang: "VII", password: "", customId: "" });
-  const [err, setErr] = useState("");
-  const [saving, setSaving] = useState(false);
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-
-  const autoId = form.nama.trim() ? store.genSiswaId(form.nama) : "—";
-  const finalId = form.customId.trim().toLowerCase().replace(/[^a-z0-9]/g, "") || autoId;
-  const autoPassword = finalId !== "—" ? store.genPassword(finalId) : "—";
-
-  async function submit() {
-    if (!form.nama.trim()) { setErr("Nama lengkap wajib diisi."); return; }
-    if (finalId === "—") { setErr("ID tidak valid."); return; }
-    setSaving(true); setErr("");
-    try {
-      const pw = form.password.trim() || autoPassword;
-      const namaDisplay = form.nama.trim().split(/\s+/).find(w => {
-        const lower = w.toLowerCase().replace(/\./g, "");
-        return lower.length > 1 && !["muhammad","muhamad","ahmad","abdul","nur","siti","m","h","a"].includes(lower);
-      }) || form.nama.trim().split(" ")[0];
-      const { id, password } = await store.addSiswa({
-        nama: form.nama.trim(),
-        namaDisplay,
-        jenjang: form.jenjang,
-        kelas: `Kelas ${form.jenjang}`,
-        password: pw,
-        id: finalId,
-      });
-      onSuccess(id, password);
-    } catch (e) {
-      setErr(e.message?.includes("email-already") || e.message?.includes("already in use")
-        ? `ID "${finalId}" sudah dipakai. Ganti ID di field bawah.`
-        : `Gagal: ${e.message}`);
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
-        <h3>Tambah Siswa Baru</h3>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div className="fg">
-            <label className="lbl">Nama Lengkap</label>
-            <input className="inp" value={form.nama} onChange={e => set("nama", e.target.value)} placeholder="Contoh: M. Alif Ramadhan" autoFocus />
-          </div>
-          <div className="fg">
-            <label className="lbl">ID Login</label>
-            <input className="inp" value={form.customId} onChange={e => set("customId", e.target.value)}
-              placeholder={`Otomatis: ${autoId}`} />
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 4 }}>
-              ID final: <span style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent)" }}>{finalId}</span>
-              {" · "}Password: <span style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent)" }}>{autoPassword}</span>
-            </div>
-          </div>
-          <div className="fg">
-            <label className="lbl">Kelas</label>
-            <div style={{ display: "flex", gap: 8 }}>
-              {["VII","VIII"].map(j => <button key={j} type="button" className={`btn btn-sm ${form.jenjang === j ? "btn-primary" : "btn-outline"}`} style={{ flex: 1, justifyContent: "center" }} onClick={() => set("jenjang", j)}>Kelas {j}</button>)}
-            </div>
-          </div>
-          <div className="fg">
-            <label className="lbl">Password (opsional)</label>
-            <input className="inp" value={form.password} onChange={e => set("password", e.target.value)} placeholder={`Default: ${autoPassword}`} />
-          </div>
-        </div>
-        {err && <div style={{ fontSize: 12, color: "var(--bad)", marginTop: 10, padding: "8px 12px", background: "var(--bad-bg)", borderRadius: 8 }}>{err}</div>}
-        <div className="modal-actions" style={{ marginTop: 20 }}>
-          <button className="btn btn-outline btn-sm" onClick={onClose}>Batal</button>
-          <button className="btn btn-primary btn-sm" onClick={submit} disabled={saving}>
-            {saving ? "Menyimpan..." : <><I n="plus" s={13} /> Tambah Siswa</>}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
-
-// ─── APP ───
-// ─── LAPORAN GURU (wali kelas view) ───
-// Halaman list semua laporan siswa. Cuma guru yang bisa akses (Firebase Rules).
-// Guru bisa lihat identitas pelapor, isi laporan, update status, kasih catatan.
-// ─── NILAI AKHIR (Guru) ───
-// Grid inline editing untuk komposit nilai akhir siswa: Sumatif per BAB (dinamis),
-// Tugas Astrolab (auto-pull read-only, filtered strict by mapel), STS, SAS,
-// Kuis Harian (dinamis), Portofolio. Nilai Akhir dihitung otomatis (weighted average).
-function NilaiAkhirPage({ store }) {
-  const [mapel, setMapel] = useState("IPA");
-  const [jenjang, setJenjang] = useState("VII");
-  const [periode, setPeriode] = useState(store.getActivePeriode());
-  const periodeOptions = getPeriodeOptions();
-  const [addModal, setAddModal] = useState(null); // "sumatif" | "kuis" | null
-  const [deleteTarget, setDeleteTarget] = useState(null); // { tipe, label } | null
-  const [detailTarget, setDetailTarget] = useState(null); // siswa object | null
-  const [downloading, setDownloading] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const fileNilaiRef = useRef(null); // input file Import Excel, dibuka dari menu
-  const [importPreview, setImportPreview] = useState(null); // rows hasil parse, nunggu konfirmasi
-  const [tempel, setTempel] = useState(false); // modal tempel nilai (mis. SAS dari CBT)
-  const [pratinjauRekap, setPratinjauRekap] = useState(null); // { daftar:[snapshot], pilih: snapshot|null }
-  const [toast, setToast] = useState("");
-  // Filter tabel menurut nilai akhir (batas KKTP 70). id: "semua" | "bawah" | "atas" | "kosong".
-  // ids = daftar siswa yang DITAHAN saat filter dipilih, supaya baris tidak hilang atau bergeser
-  // waktu guru sedang mengisi nilai (salah ketik ke baris siswa lain itu fatal untuk rapor).
-  const [saring, setSaring] = useState({ id: "semua", ids: null });
-
-  const siswaList = store.getAllSiswa(jenjang);
-  const siswaIds = siswaList.map(s => s.id);
-
-  // Nilai akhir dihitung sekali per siswa, lalu dipakai untuk hitungan filter dan baris tabel.
-  // Batas sama dengan warna chip di kolom Nilai Akhir: < 70 di bawah KKTP, >= 70 tuntas.
-  const barisNilai = siswaList.map(s => ({ s, result: store.computeNilaiAkhir(s.id, mapel, jenjang, periode) }));
-  const golongan = na => na === null ? "kosong" : na < 70 ? "bawah" : "atas";
-  const jumlahSaring = { semua: barisNilai.length, bawah: 0, atas: 0, kosong: 0 };
-  barisNilai.forEach(b => { jumlahSaring[golongan(b.result.nilaiAkhir)]++; });
-  const idsGolongan = id => new Set(barisNilai.filter(b => golongan(b.result.nilaiAkhir) === id).map(b => b.s.id));
-  const pilihSaring = id => setSaring({ id, ids: id === "semua" ? null : idsGolongan(id) });
-  const saringAktif = saring.id;
-  // Ganti mapel/kelas/periode: daftar ditahan ulang untuk konteks baru.
-  useEffect(() => { setSaring(p => p.id === "semua" ? p : { id: p.id, ids: null }); }, [mapel, jenjang, periode]);
-  useEffect(() => { if (saring.id !== "semua" && !saring.ids) setSaring({ id: saring.id, ids: idsGolongan(saring.id) }); });
-  const idsTampil = saring.id === "semua" ? null : (saring.ids || idsGolongan(saring.id));
-  const barisTampil = idsTampil ? barisNilai.filter(b => idsTampil.has(b.s.id)) : barisNilai;
-  // Daftar yang ditahan bisa basi setelah nilai diubah: ada yang sudah pindah golongan, atau ada yang baru masuk.
-  const sudahPindah = idsTampil ? barisTampil.filter(b => golongan(b.result.nilaiAkhir) !== saring.id).length : 0;
-  const daftarBasi = !!idsTampil && (sudahPindah > 0 || jumlahSaring[saring.id] !== barisTampil.length - sudahPindah);
-  const OPSI_SARING = [
-    { id: "semua", l: "Semua" },
-    { id: "bawah", l: "Di bawah 70" },
-    { id: "atas", l: "70 ke atas" },
-    ...(jumlahSaring.kosong > 0 || saring.id === "kosong" ? [{ id: "kosong", l: "Belum ada nilai" }] : []),
-  ];
-  const kosongSaring = { bawah: "Tidak ada siswa dengan nilai akhir di bawah 70.", atas: "Belum ada siswa dengan nilai akhir 70 ke atas.", kosong: "Semua siswa sudah punya nilai akhir." };
-
-  const babKolom = store.getKolomDinamisList(siswaIds, mapel, jenjang, periode, "sumatif");
-  const kuisKolom = store.getKolomDinamisList(siswaIds, mapel, jenjang, periode, "kuis");
-
-  function showToast(msg) { setToast(msg); setTimeout(() => setToast(""), 2200); }
-
-  async function handleCellSave(siswaId, tipe, kolomKey, val) {
-    try {
-      await store.updateNilaiKolom(siswaId, mapel, jenjang, periode, tipe, kolomKey, val);
-    } catch (e) {
-      showToast("Gagal menyimpan nilai: " + (e?.message || "cek koneksi/izin akses"));
-    }
-  }
-  async function handleManualSave(siswaId, field, val) {
-    try {
-      await store.updateNilaiManual(siswaId, mapel, jenjang, periode, field, val);
-    } catch (e) {
-      showToast("Gagal menyimpan nilai: " + (e?.message || "cek koneksi/izin akses"));
-    }
-  }
-  async function handleLanjutanSave(siswaId, val) {
-    try { await store.updateAsesmenLanjutan(siswaId, mapel, jenjang, periode, val); }
-    catch (e) { showToast("Gagal menyimpan nilai: " + (e?.message || "cek koneksi/izin akses")); }
-  }
-  async function handleAddKolom(tipe, label) {
-    const trimmed = label.trim();
-    if (!trimmed) return;
-    const existing = tipe === "sumatif" ? babKolom : kuisKolom;
-    if (existing.includes(trimmed)) { showToast("Kolom dengan nama itu sudah ada."); return; }
-    try {
-      await store.addKolomDinamis(siswaIds, mapel, jenjang, periode, tipe, trimmed);
-      setAddModal(null);
-      showToast(`Kolom "${trimmed}" ditambahkan ke semua siswa.`);
-    } catch (e) {
-      showToast("Gagal menambah kolom: " + (e?.message || "cek koneksi/izin akses"));
-    }
-  }
-  async function handleDeleteKolom() {
-    if (!deleteTarget) return;
-    try {
-      await store.hapusKolomDinamis(siswaIds, mapel, jenjang, periode, deleteTarget.tipe, deleteTarget.label);
-      setDeleteTarget(null);
-      showToast(`Kolom "${deleteTarget.label}" dihapus.`);
-    } catch (e) {
-      showToast("Gagal menghapus kolom: " + (e?.message || "cek koneksi/izin akses"));
-    }
-  }
-
-  async function handleDownloadTemplate() {
-    setDownloading(true);
-    try {
-      await downloadTemplateNilaiAkhir(store, mapel, jenjang, periode, siswaList, babKolom, kuisKolom);
-    } catch (e) {
-      showToast("Gagal membuat template: " + (e?.message || "coba lagi"));
-    } finally {
-      setDownloading(false);
-    }
-  }
-
-  async function handleExportRekap() {
-    setExporting(true);
-    try {
-      await exportRekapNilaiAkhir(store, mapel, jenjang, periode, siswaList, babKolom, kuisKolom);
-    } catch (e) {
-      showToast("Gagal export rekap: " + (e?.message || "coba lagi"));
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  async function handleImportFile(file, resetInput) {
-    if (!file) return;
-    try {
-      const rows = await parseNilaiAkhirExcel(file);
-      // Cuma terima baris yang ID siswa-nya cocok dengan siswa di kelas ini (proteksi salah upload file kelas lain)
-      const validRows = rows.filter(r => siswaIds.includes(r.siswaId));
-      if (validRows.length === 0) {
-        showToast("Tidak ada baris valid. Pastikan kolom 'ID Siswa' cocok dengan siswa kelas ini.");
-        resetInput?.();
-        return;
-      }
-      setImportPreview({ rows: validRows, skipped: rows.length - validRows.length });
-    } catch (e) {
-      showToast("Gagal membaca file: " + (e?.message || "format tidak dikenali"));
-    }
-    resetInput?.();
-  }
-
-  async function handleConfirmImport() {
-    if (!importPreview) return;
-    try {
-      const count = await store.bulkImportNilaiAkhir(importPreview.rows, mapel, jenjang, periode);
-      setImportPreview(null);
-      showToast(`${count} siswa berhasil diimport.`);
-    } catch (e) {
-      showToast("Gagal import: " + (e?.message || "cek koneksi/izin akses"));
-    }
-  }
-
-  return (
-    <div className="page">
-      {(() => {
-        const published = store.isNilaiPublished(mapel, jenjang, periode);
-        const togglePublish = async () => {
-          try {
-            if (published) await store.unpublishNilai(mapel, jenjang, periode);
-            else await store.publishNilai(mapel, jenjang, periode);
-          } catch (e) { alert("Gagal: " + (e?.message || "error")); }
-        };
-        return (
-          <div className="na2-head">
-            <div className="gr-judul"><h1>Nilai Akhir</h1><p>Kelas {jenjang} · {periode} · KKTP 70</p></div>
-            <div className="na2-aksi">
-              <MenuAksi className="btn btn-outline" label={exporting || downloading ? "Menyiapkan…" : "Excel & CBT"} items={[
-                { l: "Tempel dari CBT", ket: "Salin nama + nilai dari file lain", onClick: () => setTempel(true) },
-                { l: "Import Excel", ket: "Dari template yang sudah diisi", onClick: () => fileNilaiRef.current?.click() },
-                { l: "Unduh template", ket: "File kosong untuk diisi", onClick: handleDownloadTemplate, disabled: downloading },
-                { l: "Export rekap nilai", ket: `Kelas ${jenjang} · ${mapel}`, onClick: handleExportRekap, disabled: exporting },
-              ]} />
-              <input ref={fileNilaiRef} type="file" accept=".xlsx,.xls" style={{ display: "none" }} onChange={e => handleImportFile(e.target.files[0], () => { e.target.value = ""; })} />
-              <button type="button" className={`btn ${published ? "btn-outline" : "btn-primary"}`} onClick={togglePublish}><I n={published ? "check" : "flag"} s={15} /> {published ? "Diterbitkan · tarik" : "Terbitkan ke siswa"}</button>
-            </div>
-          </div>
-        );
-      })()}
-
-      <div className="na2-rekap">
-        <RekapGuruPanel
-          periode={store.getActivePeriode()}
-          kelas={["VII", "VIII"].map(j => ({ ...store.statusRekap(j), label: `Kelas ${j}` }))}
-          onPratinjau={async j => { const { hasil } = store.hitungRekap(j); const daftar = Object.values(hasil).sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id")); if (!daftar.length) throw new Error(`belum ada siswa Kelas ${j} yang mengumpulkan tugas semester ini`); setPratinjauRekap({ daftar, pilih: null }); }}
-          onTerbitkan={async (j, ulang) => { const n = await store.terbitkanRekap(j, ulang); showToast(`Rekap ${n} siswa Kelas ${j} ${ulang ? "dihitung ulang" : "diterbitkan"}.`); }}
-          onTarik={async j => { await store.tarikRekap(j); showToast(`Rekap Kelas ${j} ditarik.`); }}
-        />
-      </div>
-
-      <div className="na2-kontrol">
-        <div className="ui-tabs" role="tablist" aria-label="Mapel">
-          {["IPA", "Informatika"].map(m => <button key={m} type="button" role="tab" aria-selected={mapel === m} onClick={() => setMapel(m)}>{m}</button>)}
-        </div>
-        <select className="inp" aria-label="Kelas" value={jenjang} onChange={e => setJenjang(e.target.value)}>
-          <option value="VII">Kelas VII</option>
-          <option value="VIII">Kelas VIII</option>
-        </select>
-        <select className="inp" aria-label="Periode" value={periode} onChange={e => setPeriode(e.target.value)}>
-          {periodeOptions.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <span className="na2-sp" />
-        <button type="button" className="btn btn-soft btn-sm" onClick={() => setAddModal("sumatif")}><I n="plus" s={12} /> BAB</button>
-        <button type="button" className="btn btn-soft btn-sm" onClick={() => setAddModal("kuis")}><I n="plus" s={12} /> Kuis</button>
-      </div>
-      <details className="na2-bobot"><summary>Bobot nilai dan poin</summary><p>Sumatif 10% · Tugas Astrolab 20% · STS 20% · SAS 20% · Kuis 10% · Portofolio 20% <span>· Sumatif, STS, SAS +100% poin · Kuis, Portofolio +10% poin</span></p></details>
-
-      {siswaList.length > 0 && (
-        <div className="na2-saring" role="group" aria-label="Saring siswa menurut nilai akhir">
-          {OPSI_SARING.map(o => (
-            <button key={o.id} type="button" className={`na2-saring-b ${o.id}`} aria-pressed={saringAktif === o.id} onClick={() => pilihSaring(o.id)}>
-              {o.id !== "semua" && <i aria-hidden="true" />}
-              <span>{o.l}</span>
-              <b>{jumlahSaring[o.id]}</b>
-            </button>
-          ))}
-        </div>
-      )}
-      {daftarBasi && (
-        <p className="na2-saring-info">Daftar ditahan selama kamu mengisi nilai. <button type="button" onClick={() => pilihSaring(saring.id)}>Perbarui daftar</button></p>
-      )}
-
-      {pratinjauRekap && !pratinjauRekap.pilih && (
-        <div className="modal-overlay" onClick={() => setPratinjauRekap(null)}>
-          <div className="modal" onClick={e => e.stopPropagation()} role="dialog" aria-labelledby="pr-j" style={{ maxWidth: 420 }}>
-            <h3 id="pr-j">Pratinjau rekap siswa</h3>
-            <p style={{ fontSize: 13, color: "var(--ink-3)", marginTop: -4 }}>Dihitung dari data sekarang. Belum disimpan dan belum terlihat siswa.</p>
-            <div style={{ maxHeight: 360, overflowY: "auto", border: "1px solid var(--line-soft)", borderRadius: 10 }}>
-              {pratinjauRekap.daftar.map(r => (
-                <button key={r.id} type="button" onClick={() => setPratinjauRekap(p => ({ ...p, pilih: r }))} style={{ all: "unset", cursor: "pointer", display: "flex", justifyContent: "space-between", gap: 10, width: "100%", boxSizing: "border-box", padding: "10px 14px", borderBottom: "1px solid var(--line-soft)", fontSize: 13.5 }}>
-                  <b style={{ fontWeight: 600 }}>{r.nama}</b><span style={{ color: "var(--accent)", fontWeight: 700, fontSize: 12.5 }}>{r.gelar?.nama}</span>
-                </button>
-              ))}
-            </div>
-            <div className="modal-actions"><button type="button" className="btn btn-outline btn-sm" onClick={() => setPratinjauRekap(null)}>Tutup</button></div>
-          </div>
-        </div>
-      )}
-      {pratinjauRekap?.pilih && <RekapStory data={pratinjauRekap.pilih} foto={store.getPhoto(pratinjauRekap.pilih.id)} onTutup={() => setPratinjauRekap(p => ({ ...p, pilih: null }))} />}
-      {tempel && <TempelNilaiModal store={store} mapel={mapel} jenjang={jenjang} periode={periode} siswaList={siswaList} kolomSumatif={babKolom} kolomKuis={kuisKolom} onClose={() => setTempel(false)} onSelesai={m => { setTempel(false); showToast(m); }} />}
-      {siswaList.length === 0 ? (
-        <Card><div className="empty">Belum ada siswa di kelas {jenjang}.</div></Card>
-      ) : barisTampil.length === 0 ? (
-        <Card cls="na2-kartu"><div className="na2-kosong">{kosongSaring[saringAktif]}<button type="button" className="btn btn-soft btn-sm" onClick={() => pilihSaring("semua")}>Tampilkan semua</button></div></Card>
-      ) : (
-        <Card pad="none" cls="na2-kartu" style={{ overflow: "hidden" }}>
-          <div style={{ overflowX: "auto" }}>
-            <table className="na2-tabel" style={{ borderCollapse: "collapse", width: "100%", fontSize: 13.5 }}>
-              <thead>
-                <tr style={{ background: "var(--surface-alt)", borderBottom: "2px solid var(--line)" }}>
-                  <th style={{ ...thStyle, position: "sticky", left: 0, background: "var(--surface-alt)", zIndex: 2, minWidth: 140, textAlign: "left" }}>Nama</th>
-                  {babKolom.map(k => (
-                    <th key={k} style={{ ...thStyle, minWidth: 90 }}>
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
-                        <span>{k}</span>
-                        <button onClick={() => setDeleteTarget({ tipe: "sumatif", label: k })} title="Hapus kolom" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--bad)", padding: 0, fontSize: 12, lineHeight: 1 }}>×</button>
-                      </div>
-                      <div style={{ fontSize: 9, fontWeight: 400, color: "var(--ink-3)" }}>Sumatif</div>
-                    </th>
-                  ))}
-                  <th style={{ ...thStyle, minWidth: 80, background: "var(--accent-tint)" }}>Sumatif<br/>Avg</th>
-                  <th style={{ ...thStyle, minWidth: 90, background: "var(--surface)" }}>Tugas<br/>Astrolab<div style={{ fontSize: 9, fontWeight: 400, color: "var(--ink-3)" }}>auto</div></th>
-                  <th style={{ ...thStyle, minWidth: 80 }}>STS</th>
-                  <th style={{ ...thStyle, minWidth: 92, background: "var(--surface)" }} title="Nilai Asesmen Lanjutan setelah STS. Hanya untuk Rapor Perkembangan, tidak masuk nilai akhir dan tidak memberi poin.">Asesmen<br/>Lanjutan<div style={{ fontSize: 9, fontWeight: 400, color: "var(--ink-3)" }}>tidak dihitung</div></th>
-                  <th style={{ ...thStyle, minWidth: 80 }}>SAS</th>
-                  {kuisKolom.map(k => (
-                    <th key={k} style={{ ...thStyle, minWidth: 90 }}>
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
-                        <span>{k}</span>
-                        <button onClick={() => setDeleteTarget({ tipe: "kuis", label: k })} title="Hapus kolom" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--bad)", padding: 0, fontSize: 12, lineHeight: 1 }}>×</button>
-                      </div>
-                      <div style={{ fontSize: 9, fontWeight: 400, color: "var(--ink-3)" }}>Kuis</div>
-                    </th>
-                  ))}
-                  <th style={{ ...thStyle, minWidth: 80, background: "var(--accent-tint)" }}>Kuis<br/>Avg</th>
-                  <th style={{ ...thStyle, minWidth: 80 }}>Portofolio</th>
-                  <th style={{ ...thStyle, minWidth: 90 }}>Nilai<br/>Akhir</th>
-                </tr>
-              </thead>
-              <tbody>
-                {barisTampil.map(({ s, result }) => {
-                  const rec = result.rec;
-                  return (
-                    <tr key={s.id} style={{ borderBottom: "1px solid var(--line-soft)" }}>
-                      <td style={{ ...tdStyle, position: "sticky", left: 0, background: "var(--surface)", zIndex: 1, textAlign: "left", fontWeight: 600, cursor: "pointer", color: "var(--accent-2)" }} onClick={() => setDetailTarget(s)} title="Klik untuk lihat detail">{s.nama}</td>
-                      {babKolom.map(k => (
-                        <td key={k} style={tdStyle}>
-                          <EditableCell value={rec.sumatif?.[k]} onSave={v => handleCellSave(s.id, "sumatif", k, v)} />
-                        </td>
-                      ))}
-                      <td style={{ ...tdStyle, background: "var(--accent-tint)", fontWeight: 700, color: "var(--accent-2)" }}>{result.sumatifAvg !== null ? Math.round(result.sumatifAvg) : "—"}</td>
-                      <td style={{ ...tdStyle, background: "var(--surface-alt)", color: "var(--ink-2)" }}>{result.tugasAvg !== null ? result.tugasAvg : "—"}</td>
-                      <td style={tdStyle}><EditableCell value={rec.uts} onSave={v => handleManualSave(s.id, "uts", v)} /></td>
-                      <td style={{ ...tdStyle, background: "var(--surface-alt)" }}><EditableCell value={rec.asesmenLanjutan} onSave={v => handleLanjutanSave(s.id, v)} /></td>
-                      <td style={tdStyle}><EditableCell value={rec.uas} onSave={v => handleManualSave(s.id, "uas", v)} /></td>
-                      {kuisKolom.map(k => (
-                        <td key={k} style={tdStyle}>
-                          <EditableCell value={rec.kuis?.[k]} onSave={v => handleCellSave(s.id, "kuis", k, v)} />
-                        </td>
-                      ))}
-                      <td style={{ ...tdStyle, background: "var(--accent-tint)", fontWeight: 700, color: "var(--accent-2)" }}>{result.kuisAvg !== null ? Math.round(result.kuisAvg) : "—"}</td>
-                      <td style={tdStyle}><EditableCell value={rec.portofolio} onSave={v => handleManualSave(s.id, "portofolio", v)} /></td>
-                      <td style={tdStyle} className="na2-akhir">
-                        {result.nilaiAkhir !== null ? <span className={`na2-chip ${result.nilaiAkhir < 70 ? "kurang" : "ok"}`}>{result.nilaiAkhir}</span> : "—"}
-                        {!result.lengkap && <small>belum lengkap</small>}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
-
-      <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 10, lineHeight: 1.6 }}>
-        💡 Klik sel untuk edit nilai. Nilai tersimpan otomatis saat kamu klik di luar sel (blur). Kolom "Tugas Astrolab" otomatis diambil dari rata-rata nilai tugas {mapel} siswa di Astrolab — tidak bisa diedit manual.
-      </div>
-
-
-      {addModal && <AddKolomModal tipe={addModal} onClose={() => setAddModal(null)} onSave={label => handleAddKolom(addModal, label)} />}
-      {detailTarget && <DetailSiswaNilaiModal siswa={detailTarget} store={store} mapel={mapel} jenjang={jenjang} periode={periode} onClose={() => setDetailTarget(null)} onSaveManual={handleManualSave} onSaveKolom={handleCellSave} />}
-      {importPreview && <ImportPreviewModal preview={importPreview} siswaList={siswaList} onClose={() => setImportPreview(null)} onConfirm={handleConfirmImport} />}
-      {deleteTarget && <Confirm title="Hapus kolom?" desc={`Kolom "${deleteTarget.label}" akan dihapus dari SEMUA siswa. Nilai yang sudah diisi di kolom ini akan hilang permanen.`} onOk={handleDeleteKolom} onCancel={() => setDeleteTarget(null)} />}
-      {toast && <div style={{ position: "fixed", bottom: 80, left: "50%", transform: "translateX(-50%)", background: "var(--ink)", color: "#fff", padding: "10px 20px", borderRadius: 99, fontSize: 13, fontWeight: 600, zIndex: 500, boxShadow: "var(--shadow)" }}>{toast}</div>}
-    </div>
-  );
-}
-
-// Modal tambah kolom dinamis (BAB Sumatif / Kuis)
-function AddKolomModal({ tipe, onClose, onSave }) {
-  const [label, setLabel] = useState("");
-  const isKuis = tipe === "kuis";
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 400 }} onClick={e => e.stopPropagation()}>
-        <h3>{isKuis ? "Tambah Kolom Kuis" : "Tambah Kolom Sumatif (BAB)"}</h3>
-        <p style={{ fontSize: 12, color: "var(--ink-3)", marginBottom: 14 }}>
-          Kolom baru akan muncul untuk semua siswa di kelas & mapel ini. Nilai bisa diisi belakangan.
-        </p>
-        <label className="lbl">{isKuis ? "Label Kuis (misal: '5 Agustus' atau 'Kuis Bab 2')" : "Nama BAB (misal: 'BAB 1: Metode Ilmiah')"}</label>
-        <input className="inp" autoFocus value={label} onChange={e => setLabel(e.target.value)} placeholder={isKuis ? "5 Agustus" : "BAB 1: Metode Ilmiah"} maxLength={40} onKeyDown={e => { if (e.key === "Enter") onSave(label); }} />
-        <div className="modal-actions" style={{ marginTop: 16 }}>
-          <button className="btn btn-ghost btn-sm" onClick={onClose}>Batal</button>
-          <button className="btn btn-primary btn-sm" disabled={!label.trim()} onClick={() => onSave(label)}>Tambah</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── DETAIL NILAI SISWA (modal) ───
-// Klik nama siswa di grid → breakdown lengkap 6 komponen + semua nilai BAB/Kuis individual + Nilai Akhir.
-// Semua sel tetap editable di sini juga (reuse EditableCell + handler yang sama dari grid).
-function DetailSiswaNilaiModal({ siswa, store, mapel, jenjang, periode, onClose, onSaveManual, onSaveKolom }) {
-  const result = store.computeNilaiAkhir(siswa.id, mapel, jenjang, periode);
-  const rec = result.rec;
-  const babEntries = Object.entries(rec.sumatif || {});
-  const kuisEntries = Object.entries(rec.kuis || {});
-  const boosts = store.getBoosts(siswa.id, mapel, jenjang, periode);
-  const [boostModal, setBoostModal] = useState(null); // { mode: "add"|"edit", boost?: ... }
-  const [toast, setToast] = useState("");
-  function showToast(msg) { setToast(msg); setTimeout(() => setToast(""), 2500); }
-
-  const komponenLabels = { sumatif: "Sumatif per BAB", tugasAstrolab: "Tugas Astrolab", uts: "STS", uas: "SAS", kuis: "Kuis Harian", portofolio: "Portofolio" };
-
-  async function handleDeleteBoost(boostId) {
-    if (!confirm("Hapus bonus nilai ini? Nilai akhir akan diperbarui otomatis.")) return;
-    try {
-      await store.removeBoost(siswa.id, mapel, jenjang, periode, boostId);
-      showToast("Bonus dihapus.");
-    } catch (e) { showToast("Gagal hapus: " + (e?.message || "error")); }
-  }
-
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 620, maxHeight: "85vh", display: "flex", flexDirection: "column" }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-          <div>
-            <h3 style={{ margin: 0 }}>{siswa.nama}</h3>
-            <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 2 }}>{mapel} · Kelas {jenjang} · {periode}</div>
-          </div>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "var(--ink-3)", padding: 0, lineHeight: 1 }}>×</button>
-        </div>
-
-        {/* Nilai Akhir besar */}
-        <div style={{ textAlign: "center", padding: "16px 0", background: "var(--accent-2)", borderRadius: 10, color: "#fff", margin: "10px 0 16px" }}>
-          <div style={{ fontSize: 11, opacity: .85, fontWeight: 600, letterSpacing: ".05em", textTransform: "uppercase" }}>Nilai Akhir</div>
-          <div style={{ fontSize: 40, fontWeight: 800, fontFamily: "var(--mono)", lineHeight: 1.1 }}>{result.nilaiAkhir !== null ? result.nilaiAkhir : "—"}</div>
-          {!result.lengkap && <div style={{ fontSize: 11, opacity: .85, marginTop: 4 }}>⚠ Ada komponen yang belum diisi</div>}
-          {boosts.length > 0 && <div style={{ fontSize: 11, opacity: .85, marginTop: 4 }}>✨ {boosts.length} bonus nilai aktif</div>}
-        </div>
-
-        <div style={{ overflowY: "auto", flex: 1, marginRight: -4, paddingRight: 4 }}>
-          {/* Breakdown 6 komponen — tampilin base + boost kalau ada */}
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-2)", marginBottom: 8 }}>Breakdown Komponen</div>
-            {result.komponen.map((k, i) => {
-              const hasBoost = k.boost > 0 && typeof k.base === "number";
-              return (
-                <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--line-soft)", fontSize: 13 }}>
-                  <div>{k.label} <span style={{ color: "var(--ink-3)", fontSize: 11 }}>({Math.round(k.bobot * 100)}%)</span></div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    {hasBoost && (
-                      <span style={{ fontSize: 10, color: "var(--ink-3)", fontFamily: "var(--mono)" }}>
-                        {Math.round(k.base * 100) / 100} + <span style={{ color: "var(--accent-2)", fontWeight: 700 }}>{k.boost}</span> =
-                      </span>
-                    )}
-                    <div style={{ fontFamily: "var(--mono)", fontWeight: 700, color: typeof k.val === "number" ? (hasBoost ? "var(--accent-2)" : "var(--ink-1)") : "var(--ink-3)" }}>
-                      {typeof k.val === "number" ? Math.round(k.val * 100) / 100 : "belum diisi"}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* ═══ SECTION BONUS NILAI ═══ */}
-          <div style={{ marginBottom: 16, padding: "12px 14px", background: "var(--accent-tint)", borderRadius: 10, border: "1px solid var(--accent)" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "var(--accent-2)", display: "flex", alignItems: "center", gap: 6 }}>
-                  <I n="star" s={13} /> Bonus Nilai ({boosts.length})
-                </div>
-                <div style={{ fontSize: 10.5, color: "var(--ink-3)", marginTop: 2 }}>
-                  Intervensi manual: tambah nilai ke komponen tertentu (cap total: 100).
-                </div>
-              </div>
-              <button className="btn btn-primary btn-sm" onClick={() => setBoostModal({ mode: "add" })}>
-                <I n="plus" s={12} /> Tambah
-              </button>
-            </div>
-
-            {boosts.length === 0 ? (
-              <div style={{ padding: "10px 0", textAlign: "center", fontSize: 11, color: "var(--ink-3)", fontStyle: "italic" }}>
-                Belum ada bonus nilai untuk siswa ini.
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {boosts.map(b => {
-                  const tugasSrc = b.tugasRefId ? store.getTugas().find(t => t.id === b.tugasRefId) : null;
-                  return (
-                    <div key={b.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", background: "var(--surface)", borderRadius: 6, border: "1px solid var(--line-soft)" }}>
-                      <div style={{ width: 34, height: 34, borderRadius: 6, background: "var(--accent-tint)", color: "var(--accent-2)", display: "grid", placeItems: "center", fontFamily: "var(--mono)", fontSize: 13, fontWeight: 800, flexShrink: 0 }}>
-                        +{b.nilai}
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-1)" }}>{komponenLabels[b.komponen] || b.komponen}</div>
-                        <div style={{ fontSize: 10.5, color: "var(--ink-3)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.alasan}</div>
-                        {tugasSrc && <div style={{ fontSize: 9.5, color: "var(--accent-2)", marginTop: 1, fontWeight: 600 }}>↳ dari: {tugasSrc.judul}</div>}
-                      </div>
-                      <button className="btn btn-ghost btn-sm" style={{ padding: "3px 6px", fontSize: 10 }} onClick={() => setBoostModal({ mode: "edit", boost: b })} title="Edit">
-                        <I n="edit" s={11} />
-                      </button>
-                      <button className="btn btn-ghost btn-sm" style={{ padding: "3px 6px", color: "var(--bad)", fontSize: 10 }} onClick={() => handleDeleteBoost(b.id)} title="Hapus">
-                        <I n="trash" s={11} />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Detail Sumatif per BAB */}
-          {babEntries.length > 0 && (
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-2)", marginBottom: 8 }}>Sumatif per BAB</div>
-              {babEntries.map(([label, val]) => (
-                <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--line-soft)" }}>
-                  <div style={{ fontSize: 12, flex: 1, marginRight: 8 }}>{label}</div>
-                  <EditableCell value={val} onSave={v => onSaveKolom(siswa.id, "sumatif", label, v)} />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Detail Kuis */}
-          {kuisEntries.length > 0 && (
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-2)", marginBottom: 8 }}>Kuis Harian</div>
-              {kuisEntries.map(([label, val]) => (
-                <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--line-soft)" }}>
-                  <div style={{ fontSize: 12, flex: 1, marginRight: 8 }}>{label}</div>
-                  <EditableCell value={val} onSave={v => onSaveKolom(siswa.id, "kuis", label, v)} />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* STS / SAS / Portofolio */}
-          <div style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-2)", marginBottom: 8 }}>Nilai Manual</div>
-            {[
-              { label: "STS", field: "uts", val: rec.uts },
-              { label: "SAS", field: "uas", val: rec.uas },
-              { label: "Portofolio", field: "portofolio", val: rec.portofolio },
-            ].map(item => (
-              <div key={item.field} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--line-soft)" }}>
-                <div style={{ fontSize: 12 }}>{item.label}</div>
-                <EditableCell value={item.val} onSave={v => onSaveManual(siswa.id, item.field, v)} />
-              </div>
-            ))}
-          </div>
-
-          <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 4, lineHeight: 1.5 }}>
-            💡 Tugas Astrolab: <b>{result.tugasAvg !== null ? result.tugasAvg : "—"}</b> — otomatis dari rata-rata nilai tugas {mapel} siswa di Astrolab, tidak bisa diedit manual.
-          </div>
-        </div>
-
-        <div className="modal-actions" style={{ marginTop: 14 }}>
-          <button className="btn btn-primary btn-sm" onClick={onClose}>Tutup</button>
-        </div>
-
-        {toast && <div style={{ position: "fixed", bottom: 30, left: "50%", transform: "translateX(-50%)", background: "var(--ink)", color: "#fff", padding: "10px 20px", borderRadius: 99, fontSize: 13, fontWeight: 600, zIndex: 999 }}>{toast}</div>}
-      </div>
-
-      {boostModal && (
-        <BoostModal
-          mode={boostModal.mode}
-          boost={boostModal.boost}
-          siswa={siswa}
-          mapel={mapel}
-          jenjang={jenjang}
-          periode={periode}
-          store={store}
-          onClose={() => setBoostModal(null)}
-          onSuccess={(msg) => { setBoostModal(null); showToast(msg); }}
-        />
-      )}
-    </div>
-  );
-}
-
-// Modal input/edit bonus nilai
-function BoostModal({ mode, boost, siswa, mapel, jenjang, periode, store, onClose, onSuccess }) {
-  const [komponen, setKomponen] = useState(boost?.komponen || "");
-  const [nilai, setNilai] = useState(boost?.nilai || "");
-  const [alasan, setAlasan] = useState(boost?.alasan || "");
-  const [tugasRefId, setTugasRefId] = useState(boost?.tugasRefId || "");
-  const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState("");
-
-  // Ambil daftar tugas personal untuk siswa ini di mapel+jenjang tsb (bisa jadi source)
-  const tugasSources = store.getTugas().filter(t =>
-    t.mapel === mapel &&
-    t.jenjang === jenjang &&
-    Array.isArray(t.assignedTo) &&
-    t.assignedTo.includes(siswa.id)
-  );
-
-  const komponenOpts = [
-    { value: "sumatif", label: "Sumatif per BAB" },
-    { value: "tugasAstrolab", label: "Tugas Astrolab" },
-    { value: "uts", label: "STS" },
-    { value: "uas", label: "SAS" },
-    { value: "kuis", label: "Kuis Harian" },
-    { value: "portofolio", label: "Portofolio" },
-  ];
-
-  async function handleSave() {
-    setErr("");
-    const nilaiNum = Number(nilai);
-    if (!komponen) { setErr("Pilih komponen dulu."); return; }
-    if (!nilaiNum || nilaiNum <= 0 || nilaiNum > 100) { setErr("Nilai bonus harus 1-100."); return; }
-    if (!alasan || alasan.trim().length < 5) { setErr("Alasan wajib diisi (minimal 5 karakter)."); return; }
-    setSaving(true);
-    try {
-      if (mode === "add") {
-        await store.addBoost(siswa.id, mapel, jenjang, periode, komponen, nilaiNum, alasan.trim(), tugasRefId || null);
-        onSuccess(`Bonus +${nilaiNum} ditambahkan ke ${komponenOpts.find(k => k.value === komponen)?.label || komponen}.`);
-      } else {
-        await store.updateBoost(siswa.id, mapel, jenjang, periode, boost.id, {
-          komponen, nilai: nilaiNum, alasan: alasan.trim(), tugasRefId: tugasRefId || null,
-        });
-        onSuccess(`Bonus diperbarui.`);
-      }
-    } catch (e) { setErr(e?.message || "Gagal simpan."); setSaving(false); }
-  }
-
-  return (
-    <div className="modal-overlay" onClick={e => { e.stopPropagation(); onClose(); }} style={{ zIndex: 1100 }}>
-      <div className="modal" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-          <div>
-            <h3 style={{ margin: 0 }}>{mode === "add" ? "Tambah Bonus Nilai" : "Edit Bonus Nilai"}</h3>
-            <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 2 }}>{siswa.nama} · {mapel}</div>
-          </div>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "var(--ink-3)", padding: 0, lineHeight: 1 }}>×</button>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div className="fg">
-            <label className="lbl">Komponen yang dinaikkan</label>
-            <select className="inp" value={komponen} onChange={e => setKomponen(e.target.value)}>
-              <option value="">— Pilih komponen —</option>
-              {komponenOpts.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
-            </select>
-          </div>
-
-          <div className="fg">
-            <label className="lbl">Jumlah bonus (1-100)</label>
-            <input className="inp" type="number" min={1} max={100} value={nilai} onChange={e => setNilai(e.target.value)} placeholder="Misal: 5" />
-            <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 4 }}>
-              Total (base + bonus) akan di-cap maksimal 100.
-            </div>
-          </div>
-
-          <div className="fg">
-            <label className="lbl">Alasan (wajib, min 5 karakter)</label>
-            <textarea className="inp" value={alasan} onChange={e => setAlasan(e.target.value)} rows={2} placeholder="Misal: Menyelesaikan Latihan Khusus BAB 2 dengan baik." />
-          </div>
-
-          {tugasSources.length > 0 && (
-            <div className="fg">
-              <label className="lbl">Kaitkan dengan tugas (opsional)</label>
-              <select className="inp" value={tugasRefId} onChange={e => setTugasRefId(e.target.value)}>
-                <option value="">— Tidak terkait tugas spesifik —</option>
-                {tugasSources.map(t => <option key={t.id} value={t.id}>{t.judul}</option>)}
-              </select>
-              <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 4 }}>
-                Hanya tugas Latihan Khusus yang bisa dipilih di sini.
-              </div>
-            </div>
-          )}
-
-          {err && <div style={{ color: "var(--bad)", fontSize: 12, padding: "8px 12px", background: "var(--bad-bg)", borderRadius: 6, border: "1px solid #fca5a5" }}>{err}</div>}
-        </div>
-
-        <div className="modal-actions" style={{ marginTop: 16, gap: 8 }}>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={saving}>Batal</button>
-          <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>
-            {saving ? "Menyimpan..." : (mode === "add" ? "Tambah Bonus" : "Simpan Perubahan")}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Modal konfirmasi sebelum commit hasil import Excel ke database
-function ImportPreviewModal({ preview, siswaList, onClose, onConfirm }) {
-  const [saving, setSaving] = useState(false);
-  async function handleConfirm() {
-    setSaving(true);
-    try {
-      await onConfirm();
-    } finally {
-      setSaving(false);
-    }
-  }
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
-        <h3>Konfirmasi Import</h3>
-        <p style={{ fontSize: 12, color: "var(--ink-3)", marginBottom: 14 }}>
-          <b>{preview.rows.length} siswa</b> siap diimport. Nilai yang sudah ada akan ditimpa dengan nilai baru dari file, kolom yang tidak ada di file tidak akan berubah.
-        </p>
-        {preview.skipped > 0 && (
-          <div style={{ padding: "8px 12px", background: "#fef3c7", borderRadius: 6, fontSize: 12, color: "#92400e", marginBottom: 14 }}>
-            ⚠ {preview.skipped} baris dilewati karena ID Siswa tidak cocok dengan kelas ini.
-          </div>
-        )}
-        <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid var(--line)", borderRadius: 6, padding: "8px 10px" }}>
-          {preview.rows.slice(0, 10).map(r => {
-            const s = siswaList.find(x => x.id === r.siswaId);
-            return <div key={r.siswaId} style={{ fontSize: 12, padding: "3px 0", color: "var(--ink-2)" }}>{s?.nama || r.siswaId}</div>;
-          })}
-          {preview.rows.length > 10 && <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 4 }}>...dan {preview.rows.length - 10} siswa lainnya</div>}
-        </div>
-        <div className="modal-actions" style={{ marginTop: 16 }}>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={saving}>Batal</button>
-          <button className="btn btn-primary btn-sm" onClick={handleConfirm} disabled={saving}>{saving ? "Mengimport..." : `Import ${preview.rows.length} Siswa`}</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const thStyle = { padding: "8px 6px", fontSize: 10, fontWeight: 700, color: "var(--ink-2)", textAlign: "center", whiteSpace: "nowrap" };
-const tdStyle = { padding: "6px", textAlign: "center", fontFamily: "var(--mono)" };
-
-// Sel editable — local state sync dari prop, save on blur kalau berubah
-function EditableCell({ value, onSave }) {
-  const [local, setLocal] = useState(value ?? "");
-  const [focused, setFocused] = useState(false);
-
-  useEffect(() => { if (!focused) setLocal(value ?? ""); }, [value, focused]);
-
-  function handleBlur() {
-    setFocused(false);
-    const numVal = local === "" ? null : Number(local);
-    if (numVal !== (value ?? null)) onSave(local === "" ? "" : numVal);
-  }
-
-  return (
-    <input
-      type="number"
-      min={0}
-      max={100}
-      value={local}
-      onFocus={() => setFocused(true)}
-      onChange={e => setLocal(e.target.value)}
-      onBlur={handleBlur}
-      placeholder="—"
-      style={{
-        width: 52, padding: "4px 2px", textAlign: "center", border: "1px solid transparent",
-        borderRadius: 4, fontFamily: "var(--mono)", fontSize: 12, background: "transparent",
-        outline: "none",
-      }}
-      onMouseEnter={e => e.target.style.border = "1px solid var(--line)"}
-      onMouseLeave={e => { if (document.activeElement !== e.target) e.target.style.border = "1px solid transparent"; }}
-    />
-  );
-}
-
-
-// Modal detail laporan — guru bisa update status + tambah catatan internal
-function LaporanDetailModal({ report, store, kategoriLabel, onClose, onDelete }) {
-  const [status, setStatus] = useState(report.status);
-  const [catatan, setCatatan] = useState(report.catatanGuru || "");
-  const [saving, setSaving] = useState(false);
-
-  const isChanged = status !== report.status || catatan !== (report.catatanGuru || "");
-
-  async function handleSave() {
-    setSaving(true);
-    try {
-      await store.updateReportStatus(report.id, status, catatan);
-      onClose();
-    } catch (e) {
-      alert("Gagal menyimpan: " + (e?.message || "coba lagi"));
-      setSaving(false);
-    }
-  }
-
-  const kategoriTxt = report.kategori === "lainnya" && report.kategoriLain ? report.kategoriLain : (kategoriLabel[report.kategori] || report.kategori);
-
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 520 }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-          <h3 style={{ margin: 0 }}>Detail Laporan</h3>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "var(--ink-3)", padding: 0, lineHeight: 1 }}>×</button>
-        </div>
-
-        {/* Meta pelapor */}
-        <div style={{ padding: "10px 12px", background: "var(--surface-alt)", borderRadius: 6, marginBottom: 14, fontSize: 12, lineHeight: 1.7 }}>
-          <div><span style={{ color: "var(--ink-3)" }}>Pelapor:</span> <b>{report.pelaporNama}</b> <span style={{ color: "var(--ink-3)" }}>({report.pelaporId})</span></div>
-          <div><span style={{ color: "var(--ink-3)" }}>Kelas:</span> {report.jenjang}</div>
-          <div><span style={{ color: "var(--ink-3)" }}>Kategori:</span> <b>{kategoriTxt}</b></div>
-          <div><span style={{ color: "var(--ink-3)" }}>Dilaporkan:</span> {new Date(report.createdAt).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}</div>
-        </div>
-
-        {/* Isi laporan */}
-        <label className="lbl">Isi Laporan</label>
-        <div style={{ padding: "12px 14px", background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 6, fontSize: 13, lineHeight: 1.6, whiteSpace: "pre-wrap", marginBottom: 14, maxHeight: 200, overflowY: "auto" }}>
-          {report.deskripsi}
-        </div>
-
-        {/* Status */}
-        <label className="lbl">Status Penanganan</label>
-        <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
-          {[
-            { v: "baru", l: "Baru", color: "var(--accent)" },
-            { v: "diproses", l: "Diproses", color: "var(--ink-2)" },
-            { v: "selesai", l: "Selesai", color: "var(--ink-3)" },
-          ].map(s => (
-            <button key={s.v} onClick={() => setStatus(s.v)} style={{
-              flex: 1, padding: "8px 10px", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer",
-              border: `1.5px solid ${status === s.v ? s.color : "var(--line)"}`,
-              background: status === s.v ? s.color : "var(--surface)",
-              color: status === s.v ? "#fff" : "var(--ink-2)",
-            }}>{s.l}</button>
-          ))}
-        </div>
-
-        {/* Catatan guru */}
-        <label className="lbl">Catatan Internal (opsional)</label>
-        <textarea className="inp" rows={3} placeholder="Catatan tindak lanjut, hasil pembicaraan dengan siswa, dll..." value={catatan} onChange={e => setCatatan(e.target.value)} style={{ resize: "vertical" }} maxLength={500} />
-        <div style={{ fontSize: 10, color: "var(--ink-3)", textAlign: "right", marginTop: 2, marginBottom: 14 }}>{catatan.length}/500 · Catatan hanya terlihat oleh guru</div>
-
-        <div className="modal-actions" style={{ justifyContent: "space-between" }}>
-          <button className="btn btn-ghost btn-sm" onClick={onDelete} disabled={saving} style={{ color: "var(--bad)" }}>
-            <I n="trash" s={12} /> Hapus
-          </button>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={saving}>Tutup</button>
-            <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={!isChanged || saving}>
-              {saving ? "Menyimpan..." : "Simpan"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ─── PUSH NOTIFICATIONS HOOK ───
 function usePushNotifications(user) {
@@ -5923,9 +2254,9 @@ function useNotifications(user, store, route) {
   }
 
   // Tugas baru (siswa) — react to store._tugas changes
-  const tugasList = store._tugas;
+  const tugasList = store._tugas, memuat = store.loading; // selama datanya belum lengkap belum ada yang bisa disebut baru
   useEffect(() => {
-    if (!user || user.role !== "siswa") return;
+    if (!user || user.role !== "siswa" || memuat) return;
     tugasList.forEach(t => {
       if (!t.createdAt) return;
       const createdMs = new Date(t.createdAt).getTime();
@@ -5937,14 +2268,14 @@ function useNotifications(user, store, route) {
       const r = routeRef.current;
       if (r === "tugas" || r === "tugas-detail" || r === "kerjakan") return;
       seenIds.add(eventKey);
-      pushNotif({ type: "tugas", title: "Tugas baru!", message: `${t.judul} · ${t.mapel}` });
+      pushNotif({ type: "tugas", title: "Tugas baru!", message: `${t.judul}, ${t.mapel}` });
     });
-  }, [tugasList, user?.uid, user?.role]);
+  }, [tugasList, user?.uid, user?.role, memuat]);
 
   // Submission baru (guru) — react to store._subs changes
   const subsList = store._subs;
   useEffect(() => {
-    if (!user || user.role !== "guru") return;
+    if (!user || user.role !== "guru" || memuat) return;
     subsList.forEach(s => {
       if (!s.submittedAt) return;
       const subMs = new Date(s.submittedAt).getTime();
@@ -5957,15 +2288,14 @@ function useNotifications(user, store, route) {
       const tugas = store.getTugas().find(x => x.id === s.tugasId);
       const siswaName = siswa?.nama || s.siswaId;
       const tugasName = tugas?.judul || "Tugas";
-      const nilaiStr = s.nilai != null ? ` · ${s.nilai}/100` : "";
-      pushNotif({ type: "submission", title: "Submission baru", message: `${siswaName} kumpul ${tugasName}${nilaiStr}` });
+      pushNotif({ type: "submission", title: `${siswaName} mengumpulkan tugas`, message: `${tugasName}${s.nilai != null ? `, nilai ${s.nilai}` : ""}` });
     });
-  }, [subsList, user?.uid, user?.role]);
+  }, [subsList, user?.uid, user?.role, memuat]);
 
   // Pesan baru — react to store._messages changes
   const rawMessages = store._messages;
   useEffect(() => {
-    if (!user || !user.id) return;
+    if (!user || !user.id || memuat) return;
     Object.entries(rawMessages).forEach(([tid, thread]) => {
       if (!tid.includes(user.id)) return;
       Object.entries(thread).forEach(([msgId, msg]) => {
@@ -5978,19 +2308,19 @@ function useNotifications(user, store, route) {
         seenIds.add(eventKey);
         const siswaList = store.getAllSiswa();
         const guru = store.fbGuru;
-        const sender = siswaList.find(x => x.id === msg.fromId) || (guru?.id === msg.fromId ? guru : null);
+        const sender = siswaList.find(x => x.id === msg.fromId) || (guru?.id === msg.fromId ? guru : store.kontakOrtu().find(x => x.id === msg.fromId));
         const senderName = sender?.namaDisplay || sender?.nama || msg.fromId;
         const text = msg.text || "";
         pushNotif({ type: "pesan", title: `Pesan dari ${senderName}`, message: text.length > 60 ? text.slice(0, 60) + "..." : text });
       });
     });
-  }, [rawMessages, user?.uid, user?.id]);
+  }, [rawMessages, user?.uid, user?.id, memuat]);
 
   // Badge baru (siswa) — react to store._badgesData changes
   const badgesData = store._badgesData;
   const prevBadgesRef = useRef(null);
   useEffect(() => {
-    if (!user || user.role !== "siswa" || !user.id) return;
+    if (!user || user.role !== "siswa" || !user.id || memuat) return;
     const myBadges = Object.keys(badgesData[user.id] || {});
     if (prevBadgesRef.current === null) { prevBadgesRef.current = new Set(myBadges); return; }
     const prevSet = prevBadgesRef.current;
@@ -6005,65 +2335,58 @@ function useNotifications(user, store, route) {
       pushNotif({ type: "badge", title: "Badge baru!", message: `${b.name}` });
     });
     prevBadgesRef.current = new Set(myBadges);
-  }, [badgesData, user?.uid, user?.role, user?.id]);
+  }, [badgesData, user?.uid, user?.role, user?.id, memuat]);
 
   return { notifs, dismissNotif };
 }
 
 // ─── ERROR BOUNDARY ───
 class ErrorBoundary extends Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-  static getDerivedStateFromError(error) {
-    return { hasError: true, error };
-  }
-  componentDidCatch(error, info) {
-    console.error("[ErrorBoundary]", error, info);
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 20, background: "#f8fafc" }}>
-          <div style={{ maxWidth: 420, textAlign: "center", padding: 24, background: "#fff", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-            <div style={{ width: 56, height: 56, borderRadius: "50%", background: "#fee2e2", color: "#dc2626", display: "grid", placeItems: "center", margin: "0 auto 14px" }}>
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.7L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.7a2 2 0 00-3.4 0zM12 9v4M12 17h.01" /></svg>
-            </div>
-            <h3 style={{ margin: "0 0 8px", fontSize: 16 }}>Oops, ada gangguan teknis</h3>
-            <p style={{ fontSize: 13, color: "#64748b", marginBottom: 16, lineHeight: 1.5 }}>Aplikasi mengalami error tak terduga. Klik tombol di bawah untuk reset, jawaban yang tersimpan tidak akan hilang.</p>
-            <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-              <button style={{ padding: "8px 16px", border: "1px solid #cbd5e1", borderRadius: 6, background: "#fff", cursor: "pointer", fontSize: 13 }} onClick={() => window.location.reload()}>Reload Halaman</button>
-              <button style={{ padding: "8px 16px", border: "none", borderRadius: 6, background: "#0d6b7a", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }} onClick={() => {
-                try {
-                  Object.keys(localStorage).forEach(k => {
-                    if (k.startsWith("astrolab.quiz.")) localStorage.removeItem(k);
-                  });
-                } catch {}
-                window.location.reload();
-              }}>Reset Quiz State</button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
+  state = { galat: null };
+  static getDerivedStateFromError(galat) { return { galat }; }
+  componentDidCatch(galat, info) { console.error("[ErrorBoundary]", galat, info); }
+  render() { return this.state.galat ? <Gangguan /> : this.props.children; }
 }
-
 
 // Link khusus ujian (dipakai Safe Exam Browser di lab): ...vercel.app/?ujian → siswa langsung ke ruang ujian
 const ruteAwalSiswa = () => { try { return new URLSearchParams(window.location.search).has("ujian") ? "ujian" : "home"; } catch { return "home"; } };
-// Dialog dan halaman yang masih tinggal di berkas ini, dipakai layar baru di src/a6
-const cetakKartu = (list, j, win) => printKartuLogin(list.map(s => ({ ...s, password: s.password || "—" })), j, win);
-const K = { KerjakanTugas, LaporModal, BuatTugas, NilaiEssayModal, IntervensiNilaiModal, MateriManagerModal, TambahSiswaModal, ImportSiswaModal, AuditPoinGanda, LaporanDetailModal, NilaiAkhirPage, HapusJawabanModal, withTimeout, cetakKartu };
+// Kunci semester untuk tanggal SAS dan persiapan SAS. Sengaja berbeda dari kunciPeriode di rekap-hitung (yang memakai tanda
+// hubung untuk garis miring); datanya sudah terlanjur tersimpan dengan bentuk ini.
+const kunciSAS = p => String(p || "").replace(/[.#$/[\]\s]/g, "_");
+// Bekal aplikasi orang tua: datanya dibaca sendiri, tidak lewat useStore
+const FB_ORTU = { db, ref, get, set, update, push, remove, onValue, query, orderByChild, equalTo, GURU_UID }, EXT_ORTU = { callPush, periodeAktif: getPeriodeAktif, kunciSAS };
+
+const tunggu = ms => new Promise(r => setTimeout(r, ms));
+// Profil akun yang masuk. Internet putus bukan alasan melempar orang ke layar masuk: dicoba lagi sampai tersambung.
+async function ambilProfil(uid) {
+  for (let i = 0; ; i++) {
+    try { return (await get(ref(db, `users/${uid}`))).val(); }
+    catch (e) { if (i > 90 || /permission|denied/i.test(`${e?.code} ${e?.message}`)) throw e; await tunggu(2000); }
+  }
+}
+const RUMAH = { guru: "home-guru", ortu: "pekan" };
+
+// Layar tiap peran diunduh terpisah, jadi HP siswa tidak ikut mengunduh layar guru. Peran terakhir di perangkat ini diunduh lebih dulu.
+const LAYAR = { siswa: () => import("./a6/siswa/aplikasi"), guru: () => import("./a6/guru/aplikasi"), ortu: () => import("./a6/ortu/aplikasi") };
+try { LAYAR[localStorage.getItem("a6.peran")]?.().catch(() => {}); } catch { /* penyimpanan ditutup */ }
+async function muatLayar(peran) {
+  const P = LAYAR[peran] ? peran : "siswa"; try { localStorage.setItem("a6.peran", P); } catch { /* abaikan */ }
+  for (let i = 0; ; i++) {
+    try { return (await LAYAR[P]()).default; }
+    catch (e) {
+      // Berkasnya tidak ada lagi karena versi baru baru saja terpasang: halamannya dimuat ulang, paling sering sekali semenit
+      let kapan = 0; try { kapan = Number(sessionStorage.getItem("a6.ulang")) || 0; } catch { /* abaikan */ }
+      if (i > 1 && navigator.onLine && Date.now() - kapan > 60000) { try { sessionStorage.setItem("a6.ulang", String(Date.now())); } catch { /* abaikan */ } window.location.reload(); await tunggu(10000); }
+      if (i > 90) throw e; await tunggu(1500);
+    }
+  }
+}
 
 function AppInner() {
   const [user, setUser] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(true), [Layar, setLayar] = useState(null);
   const store = useStore();
-  const perkakas = adalahTab(user?.role === "guru");
-  const { jejak, navigate, kembali, route } = useJejak("home", perkakas);
+  const { jejak, navigate, kembali, route } = useJejak("home", adalahTab(user?.role));
   const { notifs, dismissNotif } = useNotifications(user, store, route);
   const push = usePushNotifications(user);
 
@@ -6071,42 +2394,28 @@ function AppInner() {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       try {
-        if (firebaseUser) {
-          const snap = await get(ref(db, `users/${firebaseUser.uid}`));
-          if (snap.exists()) {
-            const profile = snap.val();
-            // Ensure namaDisplay is properly capitalized
-            const namaDisplay = profile.namaDisplay
-              ? profile.namaDisplay.charAt(0).toUpperCase() + profile.namaDisplay.slice(1)
-              : (getFirstName(profile.nama || "") || profile.id);
-            // Auto-fix di Firebase kalau masih lowercase
-            if (namaDisplay !== profile.namaDisplay) {
-              update(ref(db, `users/${firebaseUser.uid}`), { namaDisplay });
-              const accId = profile.id;
-              if (accId) update(ref(db, `accounts/${accId}`), { namaDisplay });
-            }
-            const u = { ...profile, uid: firebaseUser.uid, namaDisplay };
-            await Gerhana.janji; // datang dari layar masuk: tunggu langitnya tertutup dulu
-            setUser(u);
-            store.setCurrentUser(u);
-            navigate(profile.role === "guru" ? "home-guru" : ruteAwalSiswa(), {}, { reset: true });
-            Gerhana.buka();
-            setTimeout(() => setOnline(firebaseUser.uid), 500);
-          } else {
-            await signOut(auth);
-            setUser(null);
-          }
-        } else {
-          setUser(null);
-        }
+        if (!firebaseUser) { setUser(null); store.setCurrentUser(null); return; }
+        const profile = await ambilProfil(firebaseUser.uid);
+        if (!profile) { await signOut(auth); setUser(null); store.setCurrentUser(null); return; }
+        const nd = profile.namaDisplay || getFirstName(profile.nama || "") || profile.id, namaDisplay = nd.charAt(0).toUpperCase() + nd.slice(1);
+        if (namaDisplay !== profile.namaDisplay) update(ref(db, `users/${firebaseUser.uid}`), { namaDisplay }).catch(() => {});
+        const u = { ...profile, uid: firebaseUser.uid, namaDisplay };
+        const [L] = await Promise.all([muatLayar(profile.role), Gerhana.janji]); // datang dari layar masuk: tunggu juga langitnya tertutup
+        setLayar(() => L);
+        setUser(u);
+        store.setCurrentUser(u);
+        navigate(RUMAH[profile.role] || ruteAwalSiswa(), {}, { reset: true });
+        setTimeout(() => setOnline(firebaseUser.uid), 500);
       } catch {
-        setUser(null); // gagal memuat profil: kembali ke layar masuk
+        setUser(null); store.setCurrentUser(null); Gerhana.batal(); // gagal memuat profil: kembali ke layar masuk
       } finally {
         setAuthLoading(false);
       }
     });
     return () => unsub();
   }, []);
+  // Langit baru dibuka sesudah datanya ada, jadi layar pertama tidak sempat kosong
+  useEffect(() => { if (user && user.role !== "ortu" && !store.loading) Gerhana.buka(); }, [user, store.loading]);
 
   async function handleLogout() {
     if (user) setOffline(user.uid);
@@ -6122,7 +2431,7 @@ function AppInner() {
       keys.forEach(k => localStorage.removeItem(k));
     } catch {}
     await signOut(auth);
-    setUser(null); navigate("home", {}, { reset: true });
+    setUser(null); store.setCurrentUser(null); navigate("home", {}, { reset: true });
   }
 
   // Presence
@@ -6144,9 +2453,9 @@ function AppInner() {
   }, [user]);
 
   useEffect(() => { document.documentElement.classList.add("a6"); }, []);
-  if (store.loading || authLoading) return <Pembuka />;
+  if (authLoading || (user && (store.loading || !Layar))) return <Pembuka />;
   if (!user) return <Masuk masuk={masukAkun} />;
-  return <Aplikasi key={user.uid} user={user} store={store} jejak={jejak} navigate={navigate} kembali={kembali} onLogout={handleLogout} notifs={notifs} dismissNotif={dismissNotif} push={push} K={K} />;
+  return <Layar key={user.uid} user={user} store={store} jejak={jejak} navigate={navigate} kembali={kembali} onLogout={handleLogout} notifs={notifs} dismissNotif={dismissNotif} push={push} fb={FB_ORTU} ext={EXT_ORTU} />;
 }
 
 export default function App() {

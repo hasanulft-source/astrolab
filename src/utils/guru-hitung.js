@@ -1,10 +1,10 @@
 // Hitungan untuk layar guru: murni, tanpa tampilan dan tanpa menulis ke Firebase.
 import { normal, verifikasiSandbox } from "./rumus";
-import { deadlineEnd } from "./tugas";
+import { KKTP, deadlineEnd } from "./tugas";
 import { NAMA_TIPE } from "./kuis-nilai";
-import { getLevel } from "../components/gamification";
+import { getLevel } from "./level";
 
-export const KKTP = 70;
+export { KKTP };
 const HARI = 864e5;
 const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 const bulat = v => (v == null ? null : Math.round(v));

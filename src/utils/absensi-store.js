@@ -80,5 +80,5 @@ export function useAbsensiStore(fb, currentUser, ext = {}) {
     return { ditulis: Object.keys(patch).length, dilewati };
   };
 
-  return { getBel, simpanBel, getJadwal, getJadwalTerakhirLain, simpanJadwal, getKelasAjar, getAbsensi, getAbsensiKelas, getSemuaKelasAbsensi, simpanAbsensi, hapusAbsensi, imporAbsensi, siapAbsensi };
+  return { getBel, simpanBel, getJadwal, getJadwalTerakhirLain, simpanJadwal, getKelasAjar, getAbsensi, getAbsensiKelas, getSemuaKelasAbsensi, simpanAbsensi, hapusAbsensi, imporAbsensi, siapAbsensi, _absensi: absensi };
 }

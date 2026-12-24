@@ -6,6 +6,7 @@ export const poinTugas = t => (t.graded === false ? Math.round((t.poinMax || 0) 
 export const isLewat = t => fmtDl(t.deadline).tone === "bad"; // lewat = sudah lewat hari tenggat
 export const untukSaya = (t, uid) => !Array.isArray(t.assignedTo) || t.assignedTo.includes(uid);
 export const nSoal = t => t.soal?.length || 0;
+export const KKTP = 70; // batas tuntas, sama di semua layar
 
 // Tenggat tanpa jam = akhir hari itu (23.59 lokal)
 export function deadlineEnd(dl) {
@@ -59,4 +60,33 @@ export function kemajuanKelas(store, t) {
   const siswa = Array.isArray(t.assignedTo) ? store.getAllSiswa(t.jenjang).filter(s => t.assignedTo.includes(s.id)) : store.getAllSiswa(t.jenjang);
   const sudah = new Set(store.getSubs().filter(s => s.tugasId === t.id).map(s => s.siswaId));
   return { siswa, sudah, n: siswa.filter(s => sudah.has(s.id)).length, total: siswa.length };
+}
+
+// ─── Tugas yang ikut menghitung nilai satu semester ───
+const uraiSemester = p => { const m = /(Ganjil|Genap) (\d{4})\/(\d{4})/.exec(p || ""); return m && { genap: m[1] === "Genap", y1: Number(m[2]), y2: Number(m[3]) }; };
+const akhirSemester = p => { const s = uraiSemester(p); return s ? new Date(s.y2, s.genap ? 6 : 0, 1).getTime() : Infinity; }; // Ganjil berakhir 31 Desember, Genap 30 Juni
+const urutSemester = p => { const s = uraiSemester(p); return s ? s.y1 * 2 + (s.genap ? 1 : 0) : 0; };
+// Tugas lama yang tidak mencatat semesternya dianggap milik semester yang berjalan. Tugas yang diarsipkan tidak dihitung lagi, kecuali diarsipkannya
+// sesudah nilainya terbit atau sesudah semesternya berakhir: nilai yang sudah dilihat siswa tidak boleh berubah hanya karena arsipnya dirapikan.
+export function tugasSemester(tugas, mapel, jenjang, periode, berjalan, terbit) {
+  const sejak = Math.min(akhirSemester(periode), terbit?.published && terbit.publishedAt ? terbit.publishedAt : Infinity);
+  return tugas.filter(t => t.mapel === mapel && t.jenjang === jenjang && (t.periode || berjalan) === periode && (!t.arsip || (Number(t.arsipAt) || 0) >= sejak));
+}
+// Semester yang nilainya pernah diterbitkan, terbaru dulu: [{ periode, jenjang }]. data = isi nilaiPublish.
+export function semesterTerbit(data) {
+  const L = new Map(); Object.values(data || {}).forEach(x => { if (x?.published && x.periode && x.jenjang) L.set(x.periode + x.jenjang, { periode: x.periode, jenjang: x.jenjang }); });
+  return [...L.values()].sort((a, b) => urutSemester(b.periode) - urutSemester(a.periode));
+}
+
+// Rata-rata tugas satu siswa untuk satu mapel, dari tugas yang sudah disaring tugasSemester. Tugas yang lewat tenggat dan tidak dikerjakan dihitung 0, supaya yang melewatkan
+// tugas tidak diuntungkan. Kecuali: susulannya masih terbuka, tugas latihan (graded: false), atau tugas khusus siswa lain.
+export function rataTugas(tugas, subs, isSusulanAktif, siswaId, mapel, jenjang) {
+  const V = [];
+  tugas.forEach(t => {
+    if (t.mapel !== mapel || t.jenjang !== jenjang || t.status === "scheduled" || t.graded === false || !untukSaya(t, siswaId)) return;
+    const sub = subs.find(s => s.siswaId === siswaId && s.tugasId === t.id);
+    if (sub && typeof sub.nilai === "number") V.push(sub.nilai);
+    else if (isLewat(t) && !isSusulanAktif(t.id, siswaId)) V.push(0);
+  });
+  return V.length ? Math.round(V.reduce((a, b) => a + b, 0) / V.length) : null;
 }

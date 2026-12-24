@@ -3,15 +3,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { B, Nilai, muncul, tenang } from '../pegas';
 import { Langit, useSalam, useTarikSegar } from '../langit';
 import { Lembar, useLebar, useRangka } from '../rangka';
-import { Bagian, Baris, Cap, CincinIsi, HARI, HR, Muka, Tmb, Ubin, awalHari, bedaHari, jamTulis, tulisTgl, useKini } from '../dasar';
+import { Bagian, Baris, Cap, CincinIsi, HARI, HR, Muka, Tmb, Ubin, awalHari, bedaHari, jamTulis, salamJam, tulisTgl, useKini } from '../dasar';
 import { Ik, Logo } from '../ikon';
 import { LembarSetelan } from '../setelan-lembar';
-import { salamJam } from '../siswa/beranda';
 import { LembarSusulanMasuk } from '../bersama/pesan';
 import { belSah, hariMengajar, isoTgl, tulisMenit, tulisSlot, waktuSlot } from '../../utils/jadwal';
 import { deadlineEnd } from '../../utils/tugas';
 import { JENJANG, KKTP, LembarSapa, alasan, babKini, depan, kata, kataKecil, mapelJenjang, penerima, perluDinilai, tKe, usePerhatian } from './bersama';
 
+import { panggilanAnak, tulisRentang } from '../../utils/ortu-store';
 const W = { IPA: ['amber', '#f5a524'], Informatika: ['langit', '#a9d3ff'], lain: ['petrol', '#8fdbe0'] }, warna = s => (s.jenjang === 'VIII' ? W.lain : W[s.mapel] || W.lain);
 
 // ─── Cincin jam mengajar ───
@@ -40,6 +40,8 @@ export function hitungMenunggu(store, kini) {
   (store.getUjianList?.() || []).filter(u => u.status === 'aktif').forEach(u => L.push({ k: 'uj' + u.id, i: 'sidik', w: 'karang', j: `${u.judul} sedang berlangsung`, s: `${u.mapel} kelas ${u.jenjang}${u.berakhirAt ? `, sampai ${jamTulis(u.berakhirAt)}` : ''}`, ke: ['ujian-guru', { id: u.id }] }));
   tugas.map(t => { const S = semua.filter(x => x.tugasId === t.id && perluDinilai(x)); return { t, n: S.length, t0: Math.min(...S.map(x => tKe(x.submittedAt))) }; }).filter(x => x.n).sort((a, b) => a.t0 - b.t0).slice(0, 4).forEach(({ t, n, t0 }) => { const h = -bedaHari(t0, kini); L.push({ k: 'es' + t.id, n, w: 'amber', j: `Esai ${t.judul}`, s: h > 0 ? `Paling lama menunggu ${h === 1 ? 'sejak kemarin' : `${kataKecil(h)} hari`}` : 'Masuk hari ini', ke: ['nilai-esai', { tugasId: t.id }] }); });
   const akses = store.getAksesPending?.() || []; if (akses.length) L.push({ k: 'akses', n: akses.length, w: 'langit', j: 'Minta susulan', s: `${akses.slice(0, 2).map(r => String(r.siswaName).split(' ')[0]).join(' dan ')}${akses.length > 2 ? ` dan ${akses.length - 2} lainnya` : ''}`, akses: true });
+  const surat = (store.suratOrtu?.() || []).filter(x => !x.dibaca), namaSurat = x => String(store.getAllSiswa().find(s => s.id === x.siswaId)?.namaDisplay || 'Siswa'); if (surat.length) L.push({ k: 'surat', n: surat.length, w: 'langit', j: surat.length === 1 ? `Surat izin ${namaSurat(surat[0])}` : 'Surat izin', s: surat.length === 1 ? tulisRentang(surat[0].dari, surat[0].sampai) : `${surat.slice(0, 2).map(namaSurat).join(' dan ')}${surat.length > 2 ? ` dan ${surat.length - 2} lainnya` : ''}`, ke: ['orang-tua', {}] });
+  (store.daftarOrtu?.() || []).filter(o => o.minta?.hapus).forEach(o => L.push({ k: 'minta' + o.siswaId, i: 'keluarga', w: 'karang', j: `Orang tua ${panggilanAnak(o.profil)} minta datanya dihapus`, s: 'Bicarakan dulu, lalu jawab', ke: ['orang-tua', {}] }));
   const lapor = store.getUnreadReportCount?.() || 0; if (lapor) L.push({ k: 'lapor', i: 'bendera', w: 'karang', j: `${kata(lapor)} laporan siswa`, s: 'Hanya kamu yang bisa membacanya', ke: ['laporan-guru', {}] });
   JENJANG.filter(j => store.isMissionActive?.(j)).forEach(j => L.push({ k: 'misi' + j, i: 'roket', w: 'langit', j: `Misi kelas ${j} sedang berjalan`, s: store.getMission(j)?.judul || 'Belajar dari rumah', ke: ['mission-guru', { jenjang: j }] }));
   const sas = store.getTanggalSAS?.(); if (sas) {

@@ -4,7 +4,7 @@ import { Tulisan } from '../dasar';
 import { Foto, Kode, Tabel, labelRefleksi } from './main';
 import { koma } from '../pegas';
 import { HURUF, bacaAngka } from '../../utils/kuis-nilai';
-import { SandboxReview } from '../../components/sandbox';
+import { BahasTabel } from './tabel';
 
 const angka = v => String(v ?? '').replace('.', ',');
 const Kosong = ({ children = 'Tidak dijawab' }) => <em className="a-kosong-jawab">{children}</em>;
@@ -42,7 +42,7 @@ export function IsiBahas({ soal: q, r, lanjut = [], milik = 'Jawabanmu' }) {
     case 'refleksi': return <>{['k1', 'k2', 'k3', 'k4'].map((k, i) => <Jawab key={k} label={labelRefleksi(q, i)}>{r?.jawabanRefleksi?.[k] ? <Tulisan>{r.jawabanRefleksi[k]}</Tulisan> : <Kosong />}</Jawab>)}<Nilaian r={r} q={q} /></>;
     case 'pseudocode': return <><Kode teks={q.kode} /><div className="a-dua-jawab"><Jawab label={milik} w={w} mono>{r?.pickedText || <Kosong />}</Jawab>{!betul && <Jawab label="Kunci" w="petrol" mono>{q.jawabanBenar}</Jawab>}</div></>;
     case 'debug': { const p = r?.pickedDebug; return <><Kode teks={q.kodeBuggy} bug={Number(q.barisBug)} /><Jawab label={p?.baris ? `${milik}, baris ${p.baris}` : milik} w={w} mono>{p?.perbaikan || <Kosong />}</Jawab>{!betul && <Jawab label={`Kunci, baris ${q.barisBug}`} w="petrol" mono>{q.perbaikanBenar}</Jawab>}</>; }
-    case 'sandbox': return <><div className="a-lama a-lama-sisip"><SandboxReview soal={q} results={[r, ...lanjut].filter(Boolean)} /></div>{(q.lanjutan || []).map((x, k) => <div key={k} className="a-lanjutan"><h4>{x.pertanyaan}</h4><Opsi opsi={x.opsi || []} kunci={x.jawaban} pilih={lanjut[k]?.pickedAnswer} milik={milik} /><Uraian>{x.pembahasan}</Uraian></div>)}</>;
+    case 'sandbox': return <><BahasTabel soal={q} results={[r, ...lanjut].filter(Boolean)} milik={milik} />{(q.lanjutan || []).map((x, k) => <div key={k} className="a-lanjutan"><h4>{x.pertanyaan}</h4><Opsi opsi={x.opsi || []} kunci={x.jawaban} pilih={lanjut[k]?.pickedAnswer} milik={milik} /><Uraian>{x.pembahasan}</Uraian></div>)}</>;
     default: return null;
   }
 }
@@ -51,4 +51,4 @@ function Nilaian({ r, q }) {
   if (r?.statusNilai !== 'dinilai') return null; const R = q.rubrik || [], ada = Array.isArray(r.rubrikOk) ? r.rubrikOk : null;
   return <>{R.length > 0 && ada && <ul className="a-rubrik-hasil">{R.map((x, i) => <li key={i} className={ada.includes(i) ? 'a-ya' : ''}><Ik n={ada.includes(i) ? 'cek' : 'minus'} u={17} />{x.teks}</li>)}</ul>}{r.komentarGuru && <Jawab label="Catatan guru" w="amber"><Tulisan>{r.komentarGuru}</Tulisan></Jawab>}</>;
 }
-export const Pelengkap = ({ q }) => <>{q.tabel && <Tabel isi={q.tabel} huruf={!q.tabelPolos} />}{q.gambar && <Foto src={q.gambar} />}</>;
+export const Pelengkap = ({ q }) => <>{q.tabel && q.type !== 'sandbox' && <Tabel isi={q.tabel} huruf={!q.tabelPolos} />}{q.gambar && <Foto src={q.gambar} />}</>;

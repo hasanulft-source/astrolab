@@ -18,14 +18,18 @@ export const dekat = (d, kini = Date.now()) => { const n = bedaHari(d, kini); re
 // Angka dan satuannya tetap satu baris (spasi yang tidak bisa dipatahkan)
 export const rapat = s => String(s ?? '').replace(/(\d) (?=(?:°[CFR]?|K|[kcmdµn]?m[²³]?|[kmµ]?g|[mkM]?[JNWVALs]|k?Hz|Pa|mol|cd|kal|km\/jam|m\/s²?|m\/menit|g\/cm³|kg\/m³|J\/\(kg|poin|menit|jam|detik|sekon|siswa|soal|kali|persen)(?![\p{L}]))/gu, '$1\u00a0');
 export const kapital = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
+export const salamJam = t => { const j = new Date(t).getHours(); return j < 11 ? 'Pagi' : j < 15 ? 'Siang' : j < 18 ? 'Sore' : 'Malam'; };
+export const kapanTenggat = t => (Number.isFinite(t) && t ? `${dekat(t)} ${jamTulis(t)}` : 'tanpa tenggat');
+export const guruSaya = store => { const g = store.fbGuru?.namaDisplay || 'Pak Fatta'; return /^(pak|bu|buk|bapak|ibu)\b/i.test(g) ? g : 'Pak ' + g; };
 
 // ─── Orang ───
 const W_MUKA = ['#0f7c8b', '#2f7fc1', '#b86a00', '#7a5bb8', '#c04a32', '#2f7d5b', '#8a4d6e', '#4a6572'];
 const hash = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
-export const inisial = n => { const p = String(n || '?').trim().split(/\s+/).filter(Boolean); return !p.length ? '?' : p.length === 1 ? p[0].slice(0, 2).toUpperCase() : (p[0][0] + p[p.length - 1][0]).toUpperCase(); };
+const tanpaGelar = n => String(n || '').split(',')[0]; // "M. Hasanul Fatta, S.Pd." tetap MF, warnanya juga tetap
+export const inisial = n => { const p = (tanpaGelar(n) || '?').trim().split(/\s+/).filter(Boolean); return !p.length ? '?' : p.length === 1 ? p[0].slice(0, 2).toUpperCase() : (p[0][0] + p[p.length - 1][0]).toUpperCase(); };
 export function Muka({ nama, u = 44, foto, className = '', style, hidup }) {
   const [rusak, setRusak] = useState(false);
-  return <span className={'a-muka ' + className} style={{ '--u': u + 'px', background: W_MUKA[hash(nama) % W_MUKA.length], ...style }} aria-hidden="true">{foto && !rusak ? <img src={foto} alt="" draggable="false" onError={() => setRusak(true)} /> : inisial(nama)}{hidup && <i className="a-hadir" />}</span>;
+  return <span className={'a-muka ' + className} style={{ '--u': u + 'px', background: W_MUKA[hash(tanpaGelar(nama)) % W_MUKA.length], ...style }} aria-hidden="true">{foto && !rusak ? <img src={foto} alt="" draggable="false" onError={() => setRusak(true)} /> : inisial(nama)}{hidup && <i className="a-hadir" />}</span>;
 }
 
 // ─── Potongan kecil ───

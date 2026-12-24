@@ -1,0 +1,37 @@
+/* Layar orang tua. Potongan yang juga dipakai guru (kertas surat, kalender) ada di gaya.css. */
+.a-kalimat-hari{padding:16px 24px 6px;text-align:center;min-height:94px}
+.a-kalimat-hari p{font:700 1.125rem/1.38 var(--judul);text-wrap:balance}
+.a-kalimat-hari p+p{font:500 1rem/1.45 var(--teks);color:var(--tinta-2);margin-top:2px}
+.a-pekan{grid-template-columns:repeat(var(--n,5),minmax(0,1fr))}
+.a-pekan button{display:grid;justify-items:center;gap:7px;font-size:.8125rem;font-weight:650;color:var(--tinta-2);padding:4px 0 6px;border-radius:22px;--kempis:.93}
+.a-pekan button[aria-pressed=true]{color:var(--tinta);font-weight:800}
+.a-pekan button[aria-pressed=true] .a-kancing{outline:3px solid var(--amber);outline-offset:3px}
+.a-pekan .a-sakit{background:var(--amber);color:#2c1a00}
+.a-pekan .a-alpa{background:var(--karang);color:#fff}
+.a-pekan .a-putus{box-shadow:none;border:2px dashed var(--alur)}
+.a-pekan .a-lepas{background:var(--dasar);color:var(--tinta-3)}
+.a-saran{margin:0 16px 14px;padding:18px 20px 16px;border-radius:28px;background:var(--dasar);display:grid;justify-items:start}
+.a-saran p{line-height:1.5}
+.a-saran>p:first-child{font:700 1.0625rem/1.42 var(--judul);text-wrap:pretty;margin-bottom:10px}
+.a-saran .a-lipat{width:100%}
+.a-jawab-saran{color:var(--tinta-2);padding-bottom:14px}
+.a-jawab-saran b{color:var(--tinta)}
+.a-titipan{margin:0 16px 10px;padding:16px 20px;border-radius:28px 28px 28px 8px;background:var(--petrol-l)}
+.a-titipan p{line-height:1.5;overflow-wrap:anywhere}
+.a-titipan small{display:block;margin-top:6px;font-size:.8125rem;color:var(--tinta-2)}
+.a-rentang-izin{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px var(--tepi) 2px}
+.a-rentang-izin b{font:700 1.1875rem/1.25 var(--judul)}
+.a-rentang-izin span{color:var(--tinta-2);font-weight:650;font-size:.9375rem;white-space:nowrap}
+.a-pilih-alasan{gap:7px}
+.a-pilih-alasan button{padding:0 14px}
+.a-status-izin{padding-top:26px}
+.a-kenal .a-pin{padding-top:0;gap:8px}
+.a-status-izin .a-ubin{border-radius:50%}
+.a-langkah-izin{padding:0 16px}
+.a-lipatan{position:absolute;left:0;right:0;top:0;transform-style:preserve-3d}
+.a-lipatan>div{position:absolute;left:0;right:0;overflow:hidden;background:var(--dasar);backface-visibility:visible}
+.a-lipatan .a-kertas{border-radius:0;background:none;margin:0}
+.a-umum-ortu{padding-top:10px}
+.a-sisi-anak{pointer-events:none}
+.a-lebaran .a-kolom-izin{max-width:560px}
+.a-lebaran .a-pekan{max-width:520px}

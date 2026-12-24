@@ -7,11 +7,14 @@ import { Ik } from '../ikon';
 import { LembarLencana, RakLencana } from '../siswa/profil';
 import { tingkat } from '../siswa/bersama';
 import { hitungKelas } from '../../utils/guru-hitung';
-import { ALL_BADGES, MANUAL_BADGES } from '../../components/gamification';
+import { ALL_BADGES, MANUAL_BADGES } from '../../utils/level';
 import { fmtDl, getSemesterAktif, getTahunAjaran, withTimeout } from '../../utils/helpers';
 import { dariIso } from '../../utils/jadwal';
 import { JENJANG, KKTP, LembarSapa, alasan, daftarSoal, depan, mapelJenjang, perluDinilai, usePerhatian } from './bersama';
 
+import { LembarOrtu } from './ortu';
+import { LembarLaporan } from './lembar-laporan';
+import { peranOrtu, sapaOrtu } from '../../utils/ortu-store';
 const URUT = [['nama', 'Nama'], ['rata', 'Rata-rata terendah'], ['kumpul', 'Paling banyak belum mengumpulkan'], ['poin', 'Poin tertinggi'], ['aktif', 'Terakhir aktif']];
 const susun = { nama: (a, b) => a.s.nama.localeCompare(b.s.nama, 'id'), rata: (a, b) => (a.rata ?? 999) - (b.rata ?? 999), kumpul: (a, b) => (a.pctKumpul ?? 999) - (b.pctKumpul ?? 999), poin: (a, b) => b.poin - a.poin, aktif: (a, b) => b.online - a.online || (b.last || 0) - (a.last || 0) };
 export const tulisAktif = (online, last) => (online ? 'Sedang membuka Astrolab' : last ? `Aktif ${dekat(last)}${dekat(last) === 'hari ini' ? ' ' + jamTulis(last) : ''}` : 'Belum pernah masuk');
@@ -39,7 +42,7 @@ export function hadirSiswa(store, s) { const p = store.getActivePeriode(); let t
 
 function IsiSiswa({ id, user, store, navigate, P, dorong }) {
   const R = useRangka(), kini = useKini(60000), s = store.getAllSiswa().find(x => x.id === id), mapels = mapelJenjang(s.jenjang), [mi, setMi] = useState(0), mapel = mapels[Math.min(mi, mapels.length - 1)], periode = store.getActivePeriode(), N = store.computeNilaiAkhir(id, mapel, s.jenjang, periode), st = store.getStats(id), L = tingkat((st.xpBawaan || 0) + (st.poin || 0)), H = hadirSiswa(store, s), p = P.find(x => x.siswa.id === id), online = store.isOnline(s.uid || id) || store.isOnline(id), last = store.getLastSeen(s.uid || id) || store.getLastSeen(id);
-  const [sapa, setSapa] = useState(false), [catat, setCatat] = useState(false), [lc, setLc] = useState(null), [beri, setBeri] = useState(false), [semua, setSemua] = useState(false), [tg, setTg] = useState(null), [hapus, setHapus] = useState(null), punya = store.getBadges(id), C = store.getCatatan?.(id) || [], catEl = useRef(null), nC = useRef(C.length);
+  const [sapa, setSapa] = useState(false), [catat, setCatat] = useState(false), [lc, setLc] = useState(null), [beri, setBeri] = useState(false), [semua, setSemua] = useState(false), [tg, setTg] = useState(null), [hapus, setHapus] = useState(null), [ortu, setOrtu] = useState(false), [cetak, setCetak] = useState(false), O = store.getOrtu?.(id), punya = store.getBadges(id), C = store.getCatatan?.(id) || [], catEl = useRef(null), nC = useRef(C.length);
   const tugas = store.getTugas().filter(t => t.jenjang === s.jenjang && t.status !== 'scheduled' && (!Array.isArray(t.assignedTo) || t.assignedTo.includes(id))).map(t => ({ t, sub: store.getSubBy(id, t.id), lewat: fmtDl(t.deadline).tone === 'bad' })).sort((a, b) => new Date(b.t.deadline || b.t.createdAt || 0) - new Date(a.t.deadline || a.t.createdAt || 0));
   const dinilai = tugas.filter(x => typeof x.sub?.nilai === 'number' && x.t.graded !== false), rata = dinilai.length ? Math.round(dinilai.reduce((a, x) => a + x.sub.nilai, 0) / dinilai.length) : null, terlewat = tugas.filter(x => !x.sub && x.lewat && !store.isSusulanAktif(x.t.id, id)).length;
   useEffect(() => { if (C.length > nC.current && catEl.current?.firstElementChild) { const b = catEl.current.firstElementChild; b.scrollIntoView({ block: 'center', behavior: tenang() ? 'auto' : 'smooth' }); if (!tenang()) B(b).set({ y: 40, s: .8, o: 0 }).ke({ y: 0, s: 1, o: 1 }, 'riang'); Bunyi.letup(); } nC.current = C.length; }, [C.length]);
@@ -50,7 +53,9 @@ function IsiSiswa({ id, user, store, navigate, P, dorong }) {
     {p && <div className="a-kotak-info" data-w="amber"><Ik n="mata" u={20} /><p><b>Perlu dilihat.</b> {alasan(p)}.</p></div>}
     <Bagian judul={`Nilai ${mapel}`}>{N.nilaiAkhir !== null && <span className="a-akhir-kecil" data-w={N.nilaiAkhir < KKTP ? 'karang' : undefined}>{String(Math.round(N.nilaiAkhir * 10) / 10).replace('.', ',')}</span>}</Bagian>{mapels.length > 1 && <div className="a-dalam-sekat" style={{ paddingTop: 0 }}><Sekat nama="Mata pelajaran" isi={mapels} nilai={mi} ubah={setMi} /></div>}
     <div className="a-komponen" key={mapel}>{N.komponen.map(k => <div className="a-btg" key={k.key}><span>{({ sumatif: 'Sumatif', tugasAstrolab: 'Tugas', kuis: 'Kuis', portofolio: 'Portofolio' })[k.key] || k.label}</span><Lajur isi={(k.val || 0) / 100} w={typeof k.val === 'number' && k.val < KKTP ? 'var(--karang)' : undefined} /><b>{typeof k.val === 'number' ? Math.round(k.val) : '–'}</b></div>)}</div>
+    <Baris sela={62} kiri={<Ubin u={48} n="cetak" />} judul="Cetak laporan hasil belajar" ket="Satu lembar A4 untuk dibagikan ke orang tua" onClick={() => setCetak(true)} />
     <Bagian judul="Catatanmu" /><div ref={catEl}>{C.length ? C.map(c => <div className="a-catatan-guru" key={c.id}><b>{c.teks}</b><small>{tulisTgl(c.t, { hari: true })}, {jamTulis(c.t)}<button type="button" onClick={() => setHapus(c)}>Hapus</button></small></div>) : <p className="a-catatan-daftar" style={{ paddingTop: 0 }}>Belum ada catatan. Hanya kamu yang bisa membacanya nanti.</p>}</div>
+    {store.ortuSiap && <Baris sela={62} kiri={<Ubin u={48} n="keluarga" w="langit" />} judul={O ? sapaOrtu(O.diri, s) : `Orang tua ${depan(s)}`} ket={O ? `${peranOrtu(O.diri, s)}. ${tulisAktif(store.isOnline(O.akun.uid), store.getLastSeen(O.akun.uid))}` : 'Belum punya akses. Ketuk untuk membuatkan'} onClick={() => setOrtu(true)} />}
     <Bagian judul="Tugasnya" aksi={tugas.length > 5 ? (semua ? 'Ringkas' : `Semua ${tugas.length}`) : undefined} onAksi={() => setSemua(!semua)} />{tugas.slice(0, semua ? 99 : 5).map(x => { const sus = store.isSusulanAktif(x.t.id, id), t = x.sub && perluDinilai(x.sub); return <Baris key={x.t.id} sela={62} kiri={x.sub ? <CincinIsi u={48} isi={(x.sub.nilai || 0) / 100} w={x.sub.nilai < KKTP ? 'var(--amber)' : undefined} dalam={x.sub.nilai ?? '–'} /> : <Ubin u={48} n={sus ? 'buka' : x.lewat ? 'jam' : 'tugas'} w={x.lewat && !sus ? 'karang' : undefined} />} judul={x.t.judul} ket={x.sub ? (t ? 'Esainya menunggu dinilai' : `${x.t.mapel}, dikumpulkan ${tulisTgl(x.sub.submittedAt || kini, { pendek: true })}`) : sus ? 'Susulan sedang dibuka' : x.lewat ? 'Terlewat' : 'Belum dikerjakan'} onClick={() => setTg(x)} />; })}{!tugas.length && <p className="a-catatan-daftar" style={{ paddingTop: 0 }}>Belum ada tugas untuk kelas {s.jenjang}.</p>}
     <Bagian judul={`Lencana, ${punya.length}`} aksi="Beri lencana" onAksi={() => setBeri(true)} />{punya.length ? <RakLencana punya={punya} semua={false} onPilih={setLc} /> : <p className="a-catatan-daftar" style={{ paddingTop: 0 }}>Belum punya lencana.</p>}</>;
   const lembar = <>{sapa && <LembarSapa p={p || { siswa: s, jenjang: s.jenjang, triggers: [] }} ket={p ? undefined : rata === null ? `Kelas ${s.jenjang}` : `Rata-rata tugas ${rata}`} user={user} store={store} navigate={navigate} onTutup={() => setSapa(false)} />}
@@ -58,6 +63,8 @@ function IsiSiswa({ id, user, store, navigate, P, dorong }) {
     {hapus && <Tanya judul="Hapus catatan ini?" ket={hapus.teks} ya="Hapus" bahaya onTutup={() => setHapus(null)} onYa={() => store.hapusCatatan(id, hapus.id)} />}
     {lc && <LembarLencana b={lc} punya onTutup={() => setLc(null)} kaki={tutup => <Tmb gaya="polos lebar" onClick={async () => { try { await store.removeBadge(id, lc.id); tutup(); R.kabari('Lencana dicabut', { sub: lc.poin ? `Poinnya berkurang ${lc.poin}` : undefined, ikon: 'medali', w: 'amber' }); } catch { R.kabari('Belum tersimpan', { ikon: 'seru', w: 'karang' }); } }}>Cabut dari {depan(s)}</Tmb>} />}
     {beri && <LembarPilihLencana s={s} store={store} onTutup={() => setBeri(false)} />}
+    {ortu && <LembarOrtu s={s} store={store} navigate={navigate} onTutup={() => setOrtu(false)} />}
+    {cetak && <LembarLaporan store={store} user={user} siswa={s} onTutup={() => setCetak(false)} />}
     {tg && <LembarTugasSiswa x={tg} s={s} store={store} navigate={navigate} onTutup={() => setTg(null)} />}</>;
   if (dorong) return <><div className="a-gulir a-ada-kaki"><KepalaPulang judul={depan(s)} /><div className="a-kolom">{isi}</div></div><div className="a-kaki"><div className="a-kolom">{aksi}</div></div>{lembar}</>;
   return <div className="a-kolom" style={{ paddingTop: 'calc(var(--atas) + 12px)' }}>{isi}{lembar}</div>;

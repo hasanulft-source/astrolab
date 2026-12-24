@@ -1,7 +1,8 @@
 // Layar masuk: cincin besar bisa diputar, logo merakit diri, lalu gerhana membuka aplikasi.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { B, Bunyi, Nilai, getar, jepit, jeda, kotakDi, muncul, tenang } from './pegas';
 import { Dial } from './cincin';
+import { Maskot, Tmb } from './dasar';
 import { Ik, Logo } from './ikon';
 
 // Bayangan bulat keluar dari tombol yang disentuh, lalu langit terbuka dari titik yang sama
@@ -27,8 +28,16 @@ export function rakitLogo(akar) {
 }
 
 export function Pembuka() { // selama akun dan data disiapkan
-  const el = useRef(null); useLayoutEffect(() => { rakitLogo(el.current); }, []);
-  return <div className="a-hp a-masuk a-pembuka" ref={el} role="status" aria-label="Membuka Astrolab"><Logo u={92} gelap /></div>;
+  const el = useRef(null), [lama, setLama] = useState(false); useLayoutEffect(() => { rakitLogo(el.current); }, []);
+  useEffect(() => { const t = setTimeout(() => setLama(true), 6000); return () => clearTimeout(t); }, []);
+  return <div className="a-hp a-masuk a-pembuka" ref={el} role="status" aria-label="Membuka Astrolab"><div><Logo u={92} gelap />{lama && <p>Menunggu internet. Astrolab terbuka sendiri begitu tersambung.</p>}</div></div>;
+}
+
+// Galat yang merobohkan seluruh aplikasi. Jawaban yang belum dikumpulkan tersimpan di perangkat ini; membuangnya pilihan terakhir.
+export function Gangguan() {
+  const [n] = useState(() => { try { const k = (Number(sessionStorage.getItem('a6.gangguan')) || 0) + 1; sessionStorage.setItem('a6.gangguan', String(k)); return k; } catch { return 1; } }), [yakin, setYakin] = useState(false);
+  const buang = () => { if (!yakin) return setYakin(true); try { Object.keys(localStorage).filter(k => k.startsWith('astrolab.quiz.')).forEach(k => localStorage.removeItem(k)); } catch { /* penyimpanan ditutup */ } window.location.reload(); };
+  return <div className="a-hp a-masuk a-pembuka" role="alert"><div><Maskot jenis="box_o" raut="sedih" l={150} /><h1>Astrolab tersangkut</h1><p>Biasanya cukup dimuat ulang. Jawaban yang belum kamu kumpulkan tetap tersimpan di perangkat ini.</p><Tmb gaya="utama lebar" onClick={() => window.location.reload()}>Muat ulang</Tmb>{n > 1 && <Tmb gaya="polos lebar" onClick={buang}>{yakin ? 'Ketuk lagi, jawaban sementara dihapus' : 'Masih tersangkut juga'}</Tmb>}</div></div>;
 }
 
 const BENDA = ['Gerak', 'Gaya', 'Kalor', 'Zat', 'Sel', 'Data', 'Bumi', 'Bulan'];

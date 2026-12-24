@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bunyi, getar } from '../pegas';
 import { useRangka } from '../rangka';
 import { Bagian, Baris, Cap, CincinIsi, Gulir, KepalaPulang, Maskot, Senyap, Tmb, TombolTahan, Tulisan, Ubin } from '../dasar';
-import { labelMisi } from '../../pages/misi';
+import { labelMisi } from '../../utils/misi';
 import { withTimeout } from '../../utils/helpers';
 
 export function Misi({ user, store, navigate }) {

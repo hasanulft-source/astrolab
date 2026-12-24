@@ -3,7 +3,13 @@
 
 import { uid, getTahunAjaran } from './helpers.js';
 import { hitungSemua, addr as alamatSel, colIdx, colName } from './rumus.js';
-import { parseTabel } from "../components/ui";
+
+// Tabel yang ditulis di satu sel berkas soal: baris dipisah "|" atau baris baru, kolom dipisah ";"
+function bacaTabelTeks(teks) {
+  const t = String(teks || "").trim(); if (!t) return null;
+  const B = t.split(/\r?\n|\s*\|\s*/).map(r => r.trim()).filter(Boolean).map(r => r.split(";").map(c => { const x = c.trim(); return x !== "" && !isNaN(Number(x)) ? Number(x) : x; }));
+  return B.length ? B : null;
+}
 
 // Centralized ExcelJS loader — used for ALL Excel read/write operations.
 // SheetJS removed from public CDNs (403), ExcelJS 4.4.0 on cdnjs is the replacement.
@@ -339,12 +345,12 @@ export async function downloadTemplateSoal() {
   a.click(); URL.revokeObjectURL(url);
 }
 
-export async function exportNilai(store, jenjang) {
+export async function exportNilai(store, jenjang, mapelSaja = null) {
   const ExcelJS = await loadExcelJS();
   const siswaList = store.getAllSiswa(jenjang);
   const tugasList = store.getTugas().filter(t => t.jenjang === jenjang);
   const subs = store.getSubs();
-  const mapelGroups = jenjang === "VII" ? ["IPA", "Informatika"] : [null];
+  const mapelGroups = mapelSaja ? [mapelSaja] : jenjang === "VII" ? ["IPA", "Informatika"] : [null];
 
   for (const mapel of mapelGroups) {
     const tugasMapel = mapel ? tugasList.filter(t => t.mapel === mapel) : tugasList;
@@ -490,7 +496,7 @@ export async function importSoalFromExcel(file) {
             const tagsRaw = (row["Tags"] || "").toString().trim();
             const tags = tagsRaw ? tagsRaw.split(",").map(t => t.trim()).filter(Boolean) : [];
             // Kolom "Tabel" (opsional): sel dipisah ";", baris dipisah baris baru atau "|". Baris pertama = judul kolom.
-            const tabel = parseTabel(row["Tabel"] || row["Tabel (opsional)"] || "");
+            const tabel = bacaTabelTeks(row["Tabel"] || row["Tabel (opsional)"] || "");
             const ext = tabel ? { tabel } : {};
 
             if (tipe === "pg") {

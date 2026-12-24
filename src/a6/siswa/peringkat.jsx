@@ -4,7 +4,7 @@ import { B, Bunyi, getar, guling, jeda, kotakDi, muncul, ribu, tenang } from '..
 import { Lembar, useLayar, useRangka } from '../rangka';
 import { Bagian, Gulir, Kepala, Maskot, Muka, Senyap, Ubin, aset, tulisTgl } from '../dasar';
 import { Ik } from '../ikon';
-import { hitungSorotan } from '../../pages/ranking';
+import { hitungSorotan } from '../../utils/peringkat';
 import { LembarTeman, terbuka } from './profil';
 
 const depan = n => String(n || '').trim().split(/\s+/)[0] || '?';
@@ -49,8 +49,9 @@ const IKON_SOROT = { top: ['piala', 'amber'], lonjak: ['naik', 'karang'], sempur
 export const Sorotan = ({ lb, subs, aku }) => { const S = hitungSorotan(lb, subs); return S.length ? <><Bagian judul="Sorotan kelas" />{S.filter(n => !n.siswa.samar).map(n => <div className="a-baris" key={n.key} style={{ '--sela': '58px' }}><Ubin n={IKON_SOROT[n.key][0]} w={IKON_SOROT[n.key][1]} /><span><b>{nama(n.siswa)}{n.siswa.id === aku ? ' (kamu)' : ''}</b><small>{n.label}. {n.sub}</small></span><span /></div>)}</> : null; };
 
 export function Peringkat({ user, store }) {
-  // Di luar tiga teratas, nama teman yang menyembunyikan posisinya tidak ditampilkan
-  const lb = store.getLeaderboard(user.jenjang).map(s => (s.rank > 3 && s.id !== user.id && !terbuka(store, s.id, 'posisi') ? { ...s, nama: 'Siswa lain', namaDisplay: 'siswa di atasmu', samar: true } : s)), [teman, setTeman] = useState(null), i = lb.findIndex(s => s.id === user.id), aku = lb[i], atas = lb[i - 1], [semua, setSemua] = useState(false), snap = store.getRankSnapshot(user.jenjang) || {}, ada = Object.keys(snap).some(k => k !== '_savedAt'), geser = id => (ada ? store.getRankMovement(user.jenjang, id) : null), S = store.getSeason?.();
+  // Di luar tiga teratas, nama teman yang menyembunyikan posisinya tidak ditampilkan. Yang ditutup orang tuanya tidak tampil di peringkat berapa pun.
+  const tutup = s => s.id !== user.id && ((s.rank > 3 && !terbuka(store, s.id, 'posisi')) || store.privasiOrtu?.[s.id]?.posisi === false);
+  const lb = store.getLeaderboard(user.jenjang).map(s => (tutup(s) ? { ...s, nama: 'Siswa lain', namaDisplay: 'siswa di atasmu', samar: true } : s)), [teman, setTeman] = useState(null), i = lb.findIndex(s => s.id === user.id), aku = lb[i], atas = lb[i - 1], [semua, setSemua] = useState(false), snap = store.getRankSnapshot(user.jenjang) || {}, ada = Object.keys(snap).some(k => k !== '_savedAt'), geser = id => (ada ? store.getRankMovement(user.jenjang, id) : null), S = store.getSeason?.();
   return <Gulir>
     <Kepala judul="Peringkat" sub={`Kelas ${user.jenjang}, ${S?.nomor > 1 ? `Season ${S.nomor}` : 'semester ini'}`} />
     {!lb.length ? <Senyap judul="Papan ini masih kosong" raut="biasa">Peringkat muncul sesudah ada tugas yang dikumpulkan.</Senyap> : <>

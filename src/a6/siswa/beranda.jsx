@@ -4,7 +4,7 @@ import { B, getar, muncul, tenang } from '../pegas';
 import { faseBulan, namaFase } from '../cincin';
 import { Langit, useSalam, useTarikSegar } from '../langit';
 import { Lembar, useLebar, useRangka } from '../rangka';
-import { Bagian, Cap, HR, Lajur, Maskot, Tmb, Ubin, aset, awalHari, bedaHari, jamTulis, kapital, tulisTgl, useKini } from '../dasar';
+import { aset, awalHari, Bagian, bedaHari, Cap, HR, jamTulis, kapital, Lajur, Maskot, salamJam, Tmb, tulisTgl, Ubin, useKini } from '../dasar';
 import { Ik, Logo } from '../ikon';
 import { BarisLewat, BarisNanti, BarisTugas, apiGambar, guruSaya, kapanTenggat, namaPendek, tingkat, useMintaAkses, useTerlihat } from './bersama';
 import { LembarKabar, susunKabar } from './kabar';
@@ -17,7 +17,6 @@ import { ribu } from '../pegas';
 const DARI = -14, SAMPAI = 21, JAM = 3600000;
 const KATA = ['Tidak ada', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan'];
 const kata = n => KATA[n] || String(n);
-export const salamJam = t => { const j = new Date(t).getHours(); return j < 11 ? 'Pagi' : j < 15 ? 'Siang' : j < 18 ? 'Sore' : 'Malam'; };
 
 // Purnama dan bulan baru yang jatuh di rentang cincin
 function hariBulan(hari0) {

@@ -7,7 +7,7 @@ import { Bagian, Baris, BarisSetelan, Bulat, Cap, KepalaPulang, Lajur, Muka, Sak
 import { Ik } from '../ikon';
 import { LAB_GAMBAR } from '../isi/gambar';
 import { angkatTangan, bahanDiskusi, cariLab, kelompokLab, labelLangkah, sesiTerbuka } from '../../utils/lab-store';
-import { LabViewer } from '../../pages/lab';
+import { LabPenuh } from '../bersama/lab-layar';
 import { withTimeout } from '../../utils/helpers';
 import { Waktu, tulisSisa, useWaktu } from './waktu';
 import { depan, kata, sapaanGuru } from './bersama';
@@ -43,7 +43,7 @@ function SatuLab({ store, navigate, materiId }) {
     {g && <Lembar judul={nama(g)} ket={g.minta ? 'Mereka menunggu di komputernya.' : g.bantu || labelLangkah(g.r, lab)} onTutup={() => setBuka(null)}>{({ tutup }) => <><div className="a-dalam-baris"><Lajur isi={g.r.tuntas ? 1 : (g.r.data || 0) / lab.data} /><p className="a-kecil-abu" style={{ marginTop: 8 }}>{g.r.tuntas ? 'Selesai' : `${g.r.data || 0} dari ${lab.data} data terisi. ${labelLangkah(g.r, lab)}`}</p></div>{g.anggota.map(a => <Baris key={a.id} sela={58} kiri={<Muka nama={a.nama} foto={store.getPhoto(a.uid || a.id)} u={44} />} judul={a.nama} ket={a.id === g.id ? 'Memegang alat' : 'Mencatat di LKPD'} kanan={<Ik n="pesan" u={20} />} onClick={() => { tutup(); navigate('obrolan', { id: a.id }, { dari: null }); }} />)}{!g.r.tuntas && <div className="a-isi-kaki"><Tmb gaya="utama lebar" onClick={async () => { try { await store.jawabTangan(lab.id, g.id); tutup(); R.kabari(`${nama(g)} diberi tahu`, { sub: `Layar mereka menulis: ${sebut} ke situ`, ikon: 'lab' }); } catch { R.kabari('Belum terkirim', { ikon: 'seru', w: 'karang' }); } }}>{sebut} ke situ</Tmb></div>}</>}</Lembar>}
     {menu && <Lembar judul={m.judul} ket={`${lab.lkpd}, kelas ${m.jenjang}`} onTutup={() => setMenu(false)}>{({ tutup }) => <><Baris sela={60} kiri={<Ubin n="main" />} judul="Coba labnya" ket="Seperti yang dilihat siswa, tanpa tersimpan" onClick={() => { tutup(); setCoba(true); }} />{!lebar && K.length > 0 && <Baris sela={60} kiri={<Ubin n="layar" w="langit" />} judul="Tayangkan" ket="Sejauh mana tiap kelompok, tanpa peringkat" onClick={() => { tutup(); setLayar(true); }} />}{K.length > 0 && <Baris sela={60} kiri={<Ubin n="sampah" w="karang" />} judul="Kosongkan data" ket="Dipakai sesudah uji coba, sebelum kelas yang sebenarnya" onClick={() => { tutup(); setKosong(true); }} />}</>}</Lembar>}
     {kosong && <Tanya judul={`Kosongkan data ${m.judul}?`} ket={`Data ${siswa.length - belum.length} siswa kelas ${m.jenjang} dihapus: ${lab.isi}. Tidak bisa dikembalikan.`} ya="Kosongkan" bahaya onTutup={() => setKosong(false)} onYa={async () => { await store.kosongkanLab(lab.id, siswa.filter(s => hasil[s.id]).map(s => s.id)); R.kabari('Data lab dikosongkan', { ikon: 'sampah' }); }} />}
-    {coba && <LabViewer materi={m} store={store} user={null} onBack={() => setCoba(false)} />}
+    {coba && <LabPenuh materi={m} store={store} user={null} onBack={() => setCoba(false)} />}
     {layar && <Proyektor lab={lab} judul={m.judul} K={K} onTutup={() => setLayar(false)} />}
   </div>;
 }

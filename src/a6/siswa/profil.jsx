@@ -8,8 +8,8 @@ import { useSetelan } from '../setelan';
 import { LembarSetelan } from '../setelan-lembar';
 import { tingkat } from './bersama';
 import { useMiring } from './hasil';
-import { ALL_BADGES, LEVELS } from '../../components/gamification';
-import { RekapStory, daftarRekap } from '../../pages/rekap';
+import { ALL_BADGES, LEVELS } from '../../utils/level';
+import { RekapCerita, daftarRekap } from '../bersama/rekap';
 import { withTimeout } from '../../utils/helpers';
 
 // ─── Cincin tingkat ───
@@ -54,12 +54,13 @@ export function LembarFoto({ user, store, foto, onTutup }) {
 }
 
 // ─── Siapa yang melihat apa. Disimpan di stats milik siswa supaya langsung berlaku di layar teman. ───
-export const terbuka = (store, id, k) => store.getStats(id)?.privasi?.[k] !== false;
+// Pilihan orang tua (privasiOrtu) lebih kuat daripada pilihan siswa.
+export const terbuka = (store, id, k) => store.getStats(id)?.privasi?.[k] !== false && store.privasiOrtu?.[id]?.[k] !== false;
 const PRIVASI = [['foto', 'Foto profil', 'Teman sekelas melihat fotomu'], ['lencana', 'Lencana', 'Teman sekelas melihat lencanamu'], ['posisi', 'Posisi peringkat', 'Teman melihat namamu di luar tiga teratas'], ['aktif', 'Terakhir aktif', 'Teman melihat kapan kamu membuka Astrolab']];
 function LembarPrivasi({ user, store, onTutup }) {
   const R = useRangka(), P = store.getStats(user.id)?.privasi || {};
   const ubah = async (k, v) => { try { await withTimeout(store.simpanPrivasi(user.id, k, v)); } catch { R.kabari('Belum tersimpan', { sub: 'Cek internetmu, lalu coba lagi', ikon: 'seru', w: 'karang' }); } };
-  return <Lembar judul="Siapa yang melihat apa" ket="Yang kamu matikan tidak ditampilkan ke teman sekelas. Gurumu tetap melihatnya." onTutup={onTutup}>{PRIVASI.map(([k, j, s]) => <div key={k} className="a-atur-baris a-tanpa-ubin"><span><b>{j}</b><small>{s}</small></span><Saklar nyala={P[k] !== false} label={j} ubah={v => ubah(k, v)} /></div>)}<div className="a-isi-kaki"><p className="a-kecil-abu">Astrolab tidak menjual data dan tidak memasang iklan.</p></div></Lembar>;
+  return <Lembar judul="Siapa yang melihat apa" ket="Yang kamu matikan tidak ditampilkan ke teman sekelas. Gurumu tetap melihatnya." onTutup={onTutup}>{PRIVASI.map(([k, j, s]) => { const O = store.privasiOrtu?.[user.id]?.[k] === false; return <div key={k} className="a-atur-baris a-tanpa-ubin"><span><b>{j}</b><small>{O ? 'Ditutup orang tuamu' : s}</small></span><Saklar nyala={!O && P[k] !== false} disabled={O} label={j} ubah={v => ubah(k, v)} /></div>; })}<div className="a-isi-kaki"><p className="a-kecil-abu">Astrolab tidak menjual data dan tidak memasang iklan.</p></div></Lembar>;
 }
 
 // ─── Lapor kejadian (kelas VII, langsung ke wali kelas) ───
@@ -106,7 +107,7 @@ export function Profil({ user, store, navigate, keluar, push }) {
     <p className="a-versi">Astrolab Classroom, {tulisTgl(kini, { tahun: true })}</p>
     {buka === 'setelan' && <LembarSetelan keluar={keluar} push={push} onTutup={() => setBuka(null)} />}{buka === 'foto' && <LembarFoto user={user} store={store} foto={foto} onTutup={() => setBuka(null)} />}{buka === 'privasi' && <LembarPrivasi user={user} store={store} onTutup={() => setBuka(null)} />}{buka === 'lapor' && <LembarLapor user={user} store={store} onTutup={() => setBuka(null)} />}
     {lc && <LembarLencana b={lc} punya={punya.includes(lc.id)} onTutup={() => setLc(null)} kaki={punya.includes(lc.id) ? tutup => <Tmb gaya="lembut lebar" style={{ marginTop: 14 }} onClick={() => { tutup(); const r = kotakDi(R.akar.current, R.akar.current); R.serpih(r.w / 2, r.h * .7, 40, 1); }}>Rayakan lagi</Tmb> : undefined} />}
-    {putar && <RekapStory data={putar.data} foto={foto} onTutup={() => { if (!putar.dilihatAt) store.tandaiRekapDilihat?.(putar.kunci).catch(() => {}); setPutar(null); }} />}
+    {putar && <RekapCerita data={putar.data} foto={foto} onTutup={() => { if (!putar.dilihatAt) store.tandaiRekapDilihat?.(putar.kunci).catch(() => {}); setPutar(null); }} />}
   </Gulir>;
 }
 

@@ -1,0 +1,387 @@
+{
+  "rules": {
+    "users": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || ($uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' && root.child('users').child(auth.uid).child('id').exists()))",
+        "namaDisplay": {
+          ".write": "auth != null && auth.uid === $uid && data.parent().exists()",
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        }
+      }
+    },
+    "accounts": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "tugas": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "submissions": {
+      ".read": "auth != null && ((auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu')) || (root.child('users').child(auth.uid).child('role').val() === 'ortu' && (query.orderByChild === 'siswaId' && query.equalTo === root.child('users').child(auth.uid).child('anak').val())))",
+      ".indexOn": [
+        "siswaId"
+      ],
+      "$subId": {
+        ".write": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (!data.exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu' && root.child('users').child(auth.uid).child('id').val() === newData.child('siswaId').val()))"
+      }
+    },
+    "stats": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      "$siswaId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'ortu' && root.child('users').child(auth.uid).child('anak').val() === $siswaId",
+        ".write": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('role').val() !== 'ortu' && root.child('users').child(auth.uid).child('id').val() === $siswaId))",
+        "xpBawaan": {
+          ".validate": "auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+        },
+        "badgeBawaan": {
+          ".validate": "auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+        },
+        "poin": {
+          ".validate": "newData.isNumber() && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || newData.val() <= (data.exists() ? data.val() : 0) + 1000)"
+        }
+      }
+    },
+    "persiapan": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "seasonArsip": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "messages": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$threadId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('id').exists() && ($threadId.beginsWith(root.child('users').child(auth.uid).child('id').val() + '__') || $threadId.endsWith('__' + root.child('users').child(auth.uid).child('id').val()))",
+        "$msgKey": {
+          ".write": "auth != null && ((!data.exists() && newData.hasChildren(['fromId', 'toId', 'text', 'ts']) && root.child('users').child(auth.uid).child('id').val() === newData.child('fromId').val() && ($threadId.beginsWith(root.child('users').child(auth.uid).child('id').val() + '__') || $threadId.endsWith('__' + root.child('users').child(auth.uid).child('id').val()))) || (data.exists() && root.child('users').child(auth.uid).child('id').val() === data.child('toId').val() && newData.child('fromId').val() === data.child('fromId').val() && newData.child('toId').val() === data.child('toId').val() && newData.child('text').val() === data.child('text').val()))"
+        }
+      }
+    },
+    "aksesRequests": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (query.orderByChild === 'siswaId' && query.equalTo === root.child('users').child(auth.uid).child('id').val()))",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".indexOn": [
+        "siswaId"
+      ],
+      "$key": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('id').val() === newData.child('siswaId').val() && newData.child('status').val() === 'pending' && (!data.exists() || data.child('siswaId').val() === root.child('users').child(auth.uid).child('id').val())"
+      }
+    },
+    "broadcasts": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || root.child('users').child(auth.uid).child('id').exists())",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "presence": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      "$uid": {
+        ".read": "auth != null && $uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' && root.child('users').child(auth.uid).child('id').exists()",
+        ".write": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || auth.uid === $uid)"
+      }
+    },
+    "photos": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      "$uid": {
+        ".read": "auth != null && (($uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' && root.child('users').child(auth.uid).child('id').exists()) || root.child('users').child(auth.uid).child('anakUid').val() === $uid)",
+        ".write": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || auth.uid === $uid)"
+      }
+    },
+    "badges": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      "$siswaId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'ortu' && root.child('users').child(auth.uid).child('anak').val() === $siswaId",
+        ".write": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('role').val() !== 'ortu' && root.child('users').child(auth.uid).child('id').val() === $siswaId))"
+      }
+    },
+    "fcmTokens": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$uid": {
+        ".write": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || auth.uid === $uid)"
+      }
+    },
+    "reports": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$reportId": {
+        ".write": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (!data.exists() && newData.hasChildren(['kategori', 'deskripsi', 'pelaporId', 'pelaporNama', 'jenjang', 'createdAt', 'status']) && root.child('users').child(auth.uid).child('id').val() === newData.child('pelaporId').val()))"
+      }
+    },
+    "nilaiAkhir": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$key": {
+        ".read": "auth != null && (data.child('siswaId').val() === root.child('users').child(auth.uid).child('id').val() || (root.child('users').child(auth.uid).child('role').val() === 'ortu' && data.child('siswaId').val() === root.child('users').child(auth.uid).child('anak').val()))"
+      }
+    },
+    "nilaiBoost": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$groupKey": {
+        ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || root.child('users').child(auth.uid).child('id').exists())"
+      }
+    },
+    "nilaiPublish": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || root.child('users').child(auth.uid).child('id').exists())",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "susulan": {
+      ".read": "auth != null && ((auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu')) || (root.child('users').child(auth.uid).child('role').val() === 'ortu' && (query.orderByChild === 'siswaId' && query.equalTo === root.child('users').child(auth.uid).child('anak').val())))",
+      ".indexOn": [
+        "siswaId"
+      ],
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "materiLatihan": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "materiPages": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "materiPagesLo": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "latihanSoal": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "latihanProgress": {
+      "$siswaId": {
+        ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('role').val() !== 'ortu' && root.child('users').child(auth.uid).child('id').val() === $siswaId))",
+        ".write": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('role').val() !== 'ortu' && root.child('users').child(auth.uid).child('id').val() === $siswaId))"
+      }
+    },
+    "missionMode": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "missionMateriDone": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$siswaId": {
+        ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('role').val() !== 'ortu' && root.child('users').child(auth.uid).child('id').val() === $siswaId))",
+        ".write": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('role').val() !== 'ortu' && root.child('users').child(auth.uid).child('id').val() === $siswaId))"
+      }
+    },
+    "missionAttendance": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      "$jenjang": {
+        "$sessionId": {
+          "$siswaId": {
+            ".write": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('role').val() !== 'ortu' && root.child('users').child(auth.uid).child('id').val() === $siswaId))"
+          }
+        }
+      }
+    },
+    "settings": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || root.child('users').child(auth.uid).child('id').exists())",
+      "season": {
+        ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+      },
+      "semester": {
+        ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+        "tanggalSAS": {
+          "$periode": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/))"
+          }
+        }
+      }
+    },
+    "tindakLanjut": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "rankSnapshots": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "rekap": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$siswaId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('id').val() === $siswaId",
+        "$periode": {
+          "dilihatAt": {
+            ".write": "auth != null && root.child('users').child(auth.uid).child('id').val() === $siswaId && data.parent().exists() && newData.isNumber()"
+          }
+        }
+      }
+    },
+    "ujian": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$ujianId": {
+        ".read": "auth != null && data.exists() && data.child('status').val() !== 'draf' && data.child('jenjang').val() === root.child('users').child(auth.uid).child('jenjang').val()"
+      }
+    },
+    "ujianAktif": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || root.child('users').child(auth.uid).child('id').exists())",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "ujianKunci": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "ujianJawaban": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$ujianId": {
+        "$siswaId": {
+          ".read": "auth != null && root.child('users').child(auth.uid).child('id').val() === $siswaId",
+          ".write": "auth != null && root.child('users').child(auth.uid).child('id').val() === $siswaId && root.child('ujian').child($ujianId).child('status').val() !== 'draf' && root.child('ujian').child($ujianId).child('jenjang').val() === root.child('users').child(auth.uid).child('jenjang').val() && !data.child('submittedAt').exists() && now <= root.child('ujian').child($ujianId).child('berakhirAt').val() + 60000"
+        }
+      }
+    },
+    "ujianLog": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$ujianId": {
+        "$siswaId": {
+          "$logId": {
+            ".write": "auth != null && root.child('users').child(auth.uid).child('id').val() === $siswaId && !data.exists() && newData.hasChildren(['jenis', 't'])"
+          }
+        }
+      }
+    },
+    "ujianHasil": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$ujianId": {
+        "$siswaId": {
+          ".read": "auth != null && root.child('users').child(auth.uid).child('id').val() === $siswaId && root.child('ujian').child($ujianId).child('hasilTerbit').val() === true"
+        }
+      }
+    },
+    "absensi": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "labHasil": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "$labId": {
+        "$siswaId": {
+          ".read": "auth != null && root.child('users').child(auth.uid).child('id').val() === $siswaId",
+          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() !== 'ortu' && (root.child('users').child(auth.uid).child('id').val() === $siswaId || (!data.exists() && newData.child('oleh').val() === root.child('users').child(auth.uid).child('id').val()) || (data.child('oleh').val() === root.child('users').child(auth.uid).child('id').val() && (!newData.exists() || newData.child('oleh').val() === root.child('users').child(auth.uid).child('id').val())))",
+          "keadaan": {
+            ".validate": "newData.isString() && newData.val().length < 8000"
+          }
+        }
+      }
+    },
+    "jadwalMengajar": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'"
+    },
+    "ortu": {
+      ".read": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      ".write": "auth != null && auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1'",
+      "_kelas": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'ortu'"
+      },
+      "$siswaId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'ortu' && root.child('users').child(auth.uid).child('anak').val() === $siswaId",
+        "diri": {
+          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'ortu' && root.child('users').child(auth.uid).child('anak').val() === $siswaId",
+          ".validate": "newData.hasChildren(['nama', 'hubungan'])",
+          "nama": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "hubungan": {
+            ".validate": "newData.val() === 'Ibu' || newData.val() === 'Ayah' || newData.val() === 'Wali'"
+          },
+          "wa": {
+            ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 14 && newData.val().matches(/^62[0-9]+$/)"
+          },
+          "t": {
+            ".validate": "newData.isNumber()"
+          },
+          "$lain": {
+            ".validate": false
+          }
+        },
+        "izin": {
+          "$k": {
+            ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'ortu' && root.child('users').child(auth.uid).child('anak').val() === $siswaId && ((!data.exists() && newData.child('oleh').val() === auth.uid && !newData.child('dibaca').exists()) || (!newData.exists() && data.child('oleh').val() === auth.uid && !data.child('dibaca').exists()))",
+            ".validate": "newData.hasChildren(['dari', 'sampai', 'jenis', 'oleh', 't']) && newData.child('dari').val().matches(/^20[0-9]{2}-[0-1][0-9]-[0-3][0-9]$/) && newData.child('sampai').val().matches(/^20[0-9]{2}-[0-1][0-9]-[0-3][0-9]$/) && newData.child('dari').val() <= newData.child('sampai').val()",
+            "dari": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
+            },
+            "sampai": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
+            },
+            "jenis": {
+              ".validate": "newData.val() === 'sakit' || newData.val() === 'keluarga' || newData.val() === 'lain'"
+            },
+            "ket": {
+              ".validate": "newData.isString() && newData.val().length <= 300"
+            },
+            "oleh": {
+              ".validate": "newData.isString() && newData.val().length <= 128"
+            },
+            "nama": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "hubungan": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "dibaca": {
+              ".validate": "newData.isNumber()"
+            },
+            "$lain": {
+              ".validate": false
+            }
+          }
+        },
+        "setelan": {
+          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'ortu' && root.child('users').child(auth.uid).child('anak').val() === $siswaId",
+          "kabar": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$lain": {
+            ".validate": false
+          }
+        },
+        "minta": {
+          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'ortu' && root.child('users').child(auth.uid).child('anak').val() === $siswaId",
+          "hapus": {
+            ".validate": "newData.hasChildren(['t'])",
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "ket": {
+              ".validate": "newData.isString() && newData.val().length <= 300"
+            },
+            "$lain": {
+              ".validate": false
+            }
+          },
+          "$lain": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "privasiOrtu": {
+      ".read": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('id').exists() && root.child('users').child(auth.uid).child('role').val() !== 'ortu'))",
+      "$siswaId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'ortu' && root.child('users').child(auth.uid).child('anak').val() === $siswaId",
+        ".write": "auth != null && (auth.uid === 'bSfqRHsI3iadcjX56cShfDiuupq1' || (root.child('users').child(auth.uid).child('role').val() === 'ortu' && root.child('users').child(auth.uid).child('anak').val() === $siswaId))",
+        "$k": {
+          ".validate": "newData.isBoolean() && ($k === 'foto' || $k === 'posisi' || $k === 'aktif')"
+        }
+      }
+    },
+    "$other": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}

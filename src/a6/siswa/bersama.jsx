@@ -1,14 +1,13 @@
 // Potongan yang dipakai banyak layar siswa.
 import { useEffect, useRef, useState } from 'react';
-import { CincinIsi, HARI, Ubin, aset, bedaHari, dekat, jamTulis, tulisTgl } from '../dasar';
+import { CincinIsi, HARI, Ubin, aset, bedaHari, guruSaya, kapanTenggat, tulisTgl } from '../dasar';
 import { Ik } from '../ikon';
 import { nSoal, poinTugas, sisaWaktu, statusAkses, ts } from '../../utils/tugas';
-import { TIERS, getLevel, getLevelProgress } from '../../components/gamification';
+import { TIERS, getLevel, getLevelProgress } from '../../utils/level';
 
 export const namaPendek = u => u.namaDisplay || String(u.nama || '').split(' ')[0] || u.id;
-export const guruSaya = store => { const g = store.fbGuru?.namaDisplay || 'Pak Fatta'; return /^(pak|bu|buk|bapak|ibu)\b/i.test(g) ? g : 'Pak ' + g; };
+export { guruSaya, kapanTenggat };
 // "hari ini 23.59", "Sabtu 23.59", "2 Jan 07.00"
-export const kapanTenggat = t => (Number.isFinite(t) && t ? `${dekat(t)} ${jamTulis(t)}` : 'tanpa tenggat');
 export const soalEsai = t => (t.soal || []).some(s => s.type === 'essay' || s.type === 'refleksi');
 
 export function tingkat(exp) {

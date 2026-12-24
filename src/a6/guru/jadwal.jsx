@@ -11,7 +11,7 @@ import { exportRekapAbsensi } from '../../utils/excel';
 import { skorNama } from '../../utils/guru-hitung';
 import { withTimeout } from '../../utils/helpers';
 import { kata, kataKecil } from './bersama';
-import { Kalender } from './tanggal';
+import { Kalender } from '../bersama/kalender';
 
 const WARNA = { VII_IPA: 'petrol', VII_Informatika: 'langit', VIII_IPA: 'amber' }, warna = s => WARNA[`${s.jenjang}_${s.mapel}`];
 
