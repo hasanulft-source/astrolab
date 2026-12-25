@@ -28,14 +28,15 @@ html.a6 #root{height:100%}
 .a-hp .a-tekan{scale:var(--kempis,.955);transition:scale .09s ease-out}
 
 /* ---------- perangkat ---------- */
-.a-hp{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overflow:clip;touch-action:pan-y;background:#04171c;color:var(--tinta);font-size:1rem;user-select:none;-webkit-user-select:none;font-family:var(--teks);font-weight:500;line-height:1.5;-webkit-text-size-adjust:100%;--atas:calc(10px + env(safe-area-inset-top,0px));--tepi:20px}
+.a-hp{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-action:pan-y;background:#04171c;color:var(--tinta);font-size:1rem;user-select:none;-webkit-user-select:none;font-family:var(--teks);font-weight:500;line-height:1.5;-webkit-text-size-adjust:100%;--atas:calc(10px + env(safe-area-inset-top,0px));--tepi:20px}
 .a-hp::before{content:'';position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#05222a;z-index:35;pointer-events:none}
 .a-hp :is(input,textarea,select,[contenteditable]){user-select:text;-webkit-user-select:text}
 .a-hp[data-ketik] .a-bilah{display:none}
 .a-hp[data-ketik] .a-gulir{padding-bottom:40px}
-.a-belakang{position:absolute;inset:0;overflow:hidden;overflow:clip;background:var(--latar);transform-origin:50% 0}
-.a-tumpuk{position:absolute;inset:0;overflow:hidden;overflow:clip}
-.a-layar{position:absolute;inset:0;background:var(--latar);overflow:hidden;overflow:clip;contain:layout style}
+.a-belakang{position:absolute;inset:0;overflow:hidden;background:var(--latar);transform-origin:50% 0}
+.a-tumpuk{position:absolute;inset:0;overflow:hidden}
+.a-layar{position:absolute;inset:0;background:var(--latar);overflow:hidden;contain:layout style}
+@supports (overflow:clip){.a-hp,.a-belakang,.a-tumpuk,.a-layar{overflow:clip}}
 .a-layar.a-dorong{will-change:transform}
 .a-isi-layar{position:absolute;inset:0}
 .a-mantel{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;width:100%}
@@ -440,6 +441,7 @@ html.a6 #root{height:100%}
 
 /* ---------- lembar bawah ---------- */
 .a-bungkus-lembar{position:absolute;inset:0}
+.a-sisa *{animation:none!important}
 .a-tirai{position:absolute;inset:0;background:rgb(4 23 28/.5);opacity:0}
 .a-lembar{position:absolute;left:0;right:0;bottom:0;max-height:88%;display:flex;flex-direction:column;background:var(--latar);border-radius:34px 34px 0 0;transform:translateY(100%);box-shadow:0 60px 0 60px var(--latar)}
 .a-lembar.a-penuh{height:93%;max-height:93%}

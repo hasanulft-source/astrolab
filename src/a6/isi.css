@@ -34,6 +34,7 @@
 /* ---------- detail tugas ---------- */
 .a-judul-besar.a-rapat{padding-top:4px}
 .a-judul-besar.a-rapat h1{font-size:1.75rem;margin:0}
+:where(.a-judul-besar.a-rapat:has(>p:last-child)+:not(.a-bagian)){margin-top:12px}
 .a-kotak-info{display:grid;grid-template-columns:22px 1fr;gap:12px;margin:12px 16px 0;padding:14px 18px 14px 16px;border-radius:24px;background:var(--dasar);font-size:.9375rem;line-height:1.45;color:var(--tinta-2)}
 .a-kotak-info b{color:var(--tinta)}
 .a-kotak-info .a-ik{margin-top:1px;color:var(--tinta-3)}
@@ -529,6 +530,10 @@ button.a-baris-rank:disabled{opacity:1;cursor:default}
 .a-lab-panggil.a-dijawab{background:var(--petrol-4)}
 
 .a-judul-besar>p+.a-tmb{margin-top:12px}
+
+/* ─── Sambungan putus ─── */
+.a-sambungan{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:97;margin-inline:auto;width:max-content;padding:0 16px 0 13px;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:#b3341c;color:#fff;font:700 .875rem/1 var(--teks);box-shadow:0 8px 22px #04171c40;pointer-events:none;transition:background-color .25s}
+.a-sambungan[data-s=kembali]{background:#167a45}
 
 /* ─── Potongan kecil yang dipakai siswa, orang tua, dan guru ─── */
 .a-dalam-baris{padding:14px 16px 0}

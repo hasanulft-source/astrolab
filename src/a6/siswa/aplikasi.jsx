@@ -4,6 +4,7 @@ import { Muka, Penjaga } from '../dasar';
 import { INDUK, SET, TAB_SISWA } from '../peta';
 import { AjakNotifikasi, useAjak } from '../bersama/ajak';
 import { ButirKabar } from '../bersama/butir';
+import { Sambungan } from '../bersama/sambungan';
 import { Lab } from '../bersama/lab';
 import { Materi } from '../bersama/materi';
 import { DaftarPesan, Obrolan } from '../bersama/pesan';
@@ -34,6 +35,7 @@ export default function AplikasiSiswa({ user, store, jejak, navigate, kembali, o
     <Rangka jejak={jejak} navigate={navigate} kembali={kembali} tabs={tabs} menu={[{ isi: tabs.map(t => ({ ...t, muka: undefined })) }]} isiLayar={(r, p) => <Penjaga key={r}>{layar(r, p, u, { keluar: onLogout, push })}</Penjaga>} terkunci={kunci}
       tabDari={r => (SET.siswa.has(r) ? r : INDUK[r] && SET.siswa.has(INDUK[r]) ? INDUK[r] : null)} mundurTab={jejak[0].route === 'home' ? null : () => navigate('home')}
       kakiSamping={<button type="button" className="a-sisi-orang" onClick={() => navigate('profil')}><Muka nama={user.nama} foto={foto} u={42} /><span><b>{user.namaDisplay}</b><small>Kelas {user.jenjang}</small></span></button>}>
+      <Sambungan ket={kunci(atas.route) ? ', jawabanmu aman' : ''} />
       <ButirKabar notifs={notifs} dismiss={dismissNotif} navigate={navigate} atas={atas.route} />
       {ajak && !kunci(atas.route) && <AjakNotifikasi ket="Tugas baru, tenggat yang hampir lewat, dan pesan dari guru langsung muncul di HP-mu." izinkan={push.requestPushPermission} nanti={nanti} />}
       <RekapOtomatis store={store} tahan={ajak || menunggu || kunci(atas.route)} />

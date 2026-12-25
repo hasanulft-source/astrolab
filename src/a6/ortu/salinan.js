@@ -16,6 +16,7 @@ export function halamanSalinan(O, nilai = [], kini = Date.now()) {
 ${PITA_CETAK}
 main{max-width:180mm;margin:20px auto;background:#fff;padding:14mm;border-radius:10px}h1{font:700 21pt/1.15 var(--judul);margin:0 0 2mm}h2{font:700 14pt/1.2 var(--judul);margin:8mm 0 2mm;break-after:avoid}p{margin:0 0 2mm}.kosong{color:#4b6468}
 table{width:100%;border-collapse:collapse;font-size:10pt}th{text-align:left;font-weight:700;border-bottom:.4mm solid #07434e;padding:1.6mm 2mm}td{padding:1.6mm 2mm;border-bottom:.2mm solid #d5e0e1;vertical-align:top}tr{break-inside:avoid}dl{display:grid;grid-template-columns:46mm 1fr;gap:1mm 4mm;margin:0}dt{color:#4b6468}dd{margin:0;font-weight:600}
+@media screen and (max-width:640px){main{margin:0;padding:22px 18px 60px;border-radius:0}h1{font-size:19pt}dl{grid-template-columns:38% 1fr}th,td{padding:7px 5px}td{overflow-wrap:anywhere}}
 @media print{body{background:#fff}main{margin:0;padding:0;max-width:none;border-radius:0}}</style></head><body>
 ${pitaCetak(`Salinan data ${p.nama}`, 'Cetak, atau simpan sebagai PDF')}<main>
 <h1>Salinan data ${aman(p.nama)}</h1><p>Diambil dari Astrolab Classroom, ${jam(kini)}, atas permintaan orang tua.</p>

@@ -1,16 +1,40 @@
-# React + Vite
+# Astrolab Classroom
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplikasi kelas untuk siswa, guru, dan orang tua. Dibuat dengan React 19, Vite 8, dan Firebase Realtime Database, dipasang sebagai PWA di Vercel.
 
-Currently, two official plugins are available:
+## Menjalankan
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev      # coba di komputer
+npm run build    # periksa sebelum dikirim
+npx eslint src/a6
+```
 
-## React Compiler
+## Letak berkas
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Letak | Isi |
+| --- | --- |
+| `src/App.jsx` | Data (`useStore`), notifikasi, dan pintu masuk. Tidak ada tampilan di sini. |
+| `src/a6/siswa`, `src/a6/guru`, `src/a6/ortu` | Layar tiap peran. `aplikasi.jsx` di tiap folder memetakan nama rute ke layarnya. |
+| `src/a6/peta.js` | Menu bawah, menu guru, dan rute yang termasuk tab. |
+| `src/a6/rangka.jsx` | Kerangka: tab, layar dorong, lembar, kabar, tombol kembali. |
+| `src/a6/dasar.jsx`, `src/a6/ikon.jsx` | Potongan bersama: baris, tombol, sakelar, ikon. |
+| `src/a6/pegas.js` | Semua gerak, bunyi, dan getar. |
+| `src/a6/soal` | Empat belas bentuk soal: mengerjakan dan pembahasannya. |
+| `src/a6/bersama` | Layar yang dipakai lebih dari satu peran: pesan, materi, lab, rekap semester. |
+| `src/utils` | Hitungan tanpa tampilan: nilai, tugas, absensi, jadwal, ujian, rapor. |
+| `public/lab` | Delapan lab dalam enam berkas HTML yang bisa dibuka tanpa internet. |
 
-## Expanding the ESLint configuration
+Tiap peran diunduh terpisah, jadi HP siswa tidak ikut mengunduh layar guru.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Warna, huruf, dan jarak ada di bagian atas `src/a6/gaya.css`. Kelas CSS berawalan `a-`, khusus rekap semester `rp-`.
+
+## Rules Firebase
+
+Ditempel sendiri di Firebase Console, bagian Realtime Database, tab Rules.
+
+| Berkas | Kapan dipakai |
+| --- | --- |
+| `database.rules.json` | Selama versi lama masih dipakai siswa. Cocok untuk versi lama dan baru. |
+| `database.rules.tahap2.json` | Sesudah versi baru terbit di `main`. Lebih ketat: siswa hanya bisa membaca percakapan dan permintaan susulannya sendiri. |

@@ -24,14 +24,16 @@ const simpanKolom = (store, k, id, mapel, jenjang, periode, v) => withTimeout(k.
 
 // Satu sel. Enter dan panah berpindah ke siswa berikutnya, Escape membatalkan, nilainya tersimpan saat selnya ditinggalkan.
 function Sel({ nilai, kolom, label, simpan }) {
-  const R = useRangka(), [t, setT] = useState(null), [st, setSt] = useState(''), el = useRef(null), batal = useRef(false);
+  const R = useRangka(), [t, setT] = useState(null), [st, setSt] = useState(''), el = useRef(null), batal = useRef(false), baru = useRef(false);
   const selesai = async () => {
     if (batal.current) { batal.current = false; setT(null); return; } if (t === null) return; const v = t.trim(), n = v === '' ? null : bacaAngka(v);
     if (v !== '' && (n === null || n < 0 || n > 100)) { B(el.current).set({ x: 8 }).ke({ x: 0 }, 'riang'); getar(30); setT(null); R.kabari('Nilai harus 0 sampai 100', { sub: label, ikon: 'seru', w: 'karang' }); return; }
     if (n === (typeof nilai === 'number' ? nilai : null)) { setT(null); return; } setSt('a-menyimpan'); try { await simpan(n === null ? '' : n); setSt('a-tersimpan'); setTimeout(() => setSt(''), 900); } catch (e) { setSt(''); R.kabari('Belum tersimpan', { sub: e?.message || 'Cek internetmu, lalu coba lagi', ikon: 'seru', w: 'karang' }); } setT(null);
   };
-  const pindah = d => { const S = [...el.current.closest('[data-isian-nilai]').querySelectorAll(`[data-kol="${CSS.escape(kolom)}"]`)], n = S[S.indexOf(el.current) + d]; if (n) { n.focus(); n.select(); n.scrollIntoView({ block: 'nearest' }); } else el.current.blur(); };
-  return <input ref={el} className={`a-sel ${st}`} data-kol={kolom} inputMode="decimal" enterKeyHint="next" maxLength={5} placeholder="–" value={t ?? tulis(nilai)} aria-label={label} onFocus={e => e.target.select()} onChange={e => setT(e.target.value.replace(/[^\d,.]/g, ''))} onBlur={selesai} onKeyDown={e => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); pindah(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); pindah(-1); } else if (e.key === 'Escape' && t !== null) { e.stopPropagation(); batal.current = true; el.current.blur(); } }} />;
+  const pindah = d => { const S = [...el.current.closest('[data-isian-nilai]').querySelectorAll(`[data-kol="${CSS.escape(kolom)}"]`)], n = S[S.indexOf(el.current) + d]; if (n) { n.focus(); n.scrollIntoView({ block: 'nearest' }); } else el.current.blur(); };
+  // Isi lama langsung terpilih, jadi angka baru menggantikannya. Safari membatalkan pilihan itu begitu tetikus atau jari diangkat, karena itu dipilih sekali lagi.
+  const pilih = () => el.current?.setSelectionRange(0, el.current.value.length), masuk = () => { const v = el.current.value; baru.current = true; pilih(); setTimeout(() => { const x = el.current; if (x && document.activeElement === x && x.value === v && x.selectionStart === x.selectionEnd) pilih(); }, 80); };
+  return <input ref={el} className={`a-sel ${st}`} data-kol={kolom} inputMode="decimal" enterKeyHint="next" maxLength={5} placeholder="–" value={t ?? tulis(nilai)} aria-label={label} onFocus={masuk} onMouseUp={e => { if (baru.current) { baru.current = false; e.preventDefault(); pilih(); } }} onChange={e => { baru.current = false; setT(e.target.value.replace(/[^\d,.]/g, '')); }} onBlur={selesai} onKeyDown={e => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); pindah(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); pindah(-1); } else if (e.key === 'Escape' && t !== null) { e.stopPropagation(); batal.current = true; el.current.blur(); } }} />;
 }
 
 export function NilaiAkhir({ store, user, jenjang: j0, mapel: m0, tempel }) {

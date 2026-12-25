@@ -21,11 +21,12 @@ export const tenang = () => Setelan.tenang || tenangSistem.matches;
 
 /* Satu putaran rAF untuk semua benda yang bergerak */
 export const Detak = {
-  isi: new Set(), jalan: false, t: 0,
-  tambah(f) { this.isi.add(f); if (!this.jalan) { this.jalan = true; this.t = performance.now(); requestAnimationFrame(Detak.putar); } },
+  isi: new Set(), jalan: false, t: 0, lalu: 0,
+  tambah(f) { this.isi.add(f); if (!this.jalan) { this.jalan = true; this.t = performance.now(); this.lalu = 0; requestAnimationFrame(Detak.putar); } },
   buang(f) { this.isi.delete(f); },
   putar(kini) {
-    const dt = Math.min(.034, Math.max(.001, (kini - Detak.t) / 1000)); Detak.t = kini;
+    // Satu gambar yang tersendat tidak membuat benda meloncat. Kalau HP-nya memang lambat terus, geraknya tetap selesai tepat waktu.
+    const asli = Math.max(.001, (kini - Detak.t) / 1000), dt = Math.min(asli, .1, Math.max(.034, Detak.lalu * 1.25)); Detak.t = kini; Detak.lalu = asli;
     for (const f of [...Detak.isi]) { let r; try { r = f(dt, kini); } catch (e) { console.error(e); r = false; } if (r === false) Detak.isi.delete(f); }
     if (Detak.isi.size) requestAnimationFrame(Detak.putar); else Detak.jalan = false;
   }
@@ -74,7 +75,9 @@ export class Benda {
   }
   lupa() { this.g = {}; Detak.buang(this.tik); this.p = { x: 0, y: 0, s: 1, sx: 1, sy: 1, r: 0, rx: 0, ry: 0, o: 1 }; this.el.style.transform = ''; if (this.pakaiO) this.el.style.opacity = ''; return this; }
 }
-export const B = el => { let b = SIMPAN.get(el); if (!b) SIMPAN.set(el, b = new Benda(el)); return b; };
+// Elemen yang sudah hilang dari layar diganti elemen kosong, supaya gerak tidak pernah menggagalkan penyimpanan.
+const HAMPA = document.createElement('i');
+export const B = e => { const el = e || HAMPA; let b = SIMPAN.get(el); if (!b) SIMPAN.set(el, b = new Benda(el)); return b; };
 /* Muncul berurutan: tiap elemen telat sedikit dari sebelumnya */
 export const muncul = (els, { dari = { y: 18, o: 0 }, pegas = 'lembut', selang = 28, tunda = 0 } = {}) => Promise.all([...els].map(async (el, i) => { const b = B(el).set(dari), ke = {}; for (const k in dari) ke[k] = k === 's' || k === 'o' || k === 'sx' || k === 'sy' ? 1 : 0; await jeda(tunda + Math.min(i, 12) * selang); await b.ke(ke, pegas); }));
 

@@ -361,23 +361,39 @@ export function Rangka({ jejak, navigate, kembali, tabs, menu, kakiSamping, tabD
 }
 
 // ─── Lembar: dari bawah di HP, di tengah di laptop. Isinya boleh fungsi yang menerima { tutup } ───
+const lukisLembar = (el, tirai, lebar, latar) => v => {
+  if (lebar) { el.style.transform = `translate3d(-50%,calc(-50% + ${(v * 70).toFixed(1)}px),0) scale(${(1 - Math.max(0, v) * .04).toFixed(4)})`; el.style.opacity = jepit(1 - v, 0, 1).toFixed(3); } else el.style.transform = `translate3d(0,${(Math.max(v, -.06) * el.offsetHeight).toFixed(1)}px,0)`;
+  if (tirai) tirai.style.opacity = jepit(1 - v, 0, 1); latar(1 - v);
+};
+// Lembar yang hilang karena datanya berubah (misalnya baru dihapus) tetap pergi dengan halus: salinannya yang turun, lalu dibuang
+function sisaLembar(asli, lapis, dari, lebar, latar) {
+  const c = asli.cloneNode(true), atas = asli.querySelector('.a-gulir-lembar')?.scrollTop || 0, K = asli.querySelectorAll('canvas');
+  c.querySelectorAll('canvas').forEach((k, i) => { try { k.getContext('2d').drawImage(K[i], 0, 0); } catch { /* biarkan kosong */ } });
+  c.querySelectorAll('iframe,video,audio').forEach(e => e.remove()); c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); c.classList.add('a-pergi', 'a-sisa'); c.inert = true; c.setAttribute('aria-hidden', 'true');
+  queueMicrotask(() => {
+    if (asli.isConnected || !lapis.isConnected) return latar(0); lapis.appendChild(c); const g = c.querySelector('.a-gulir-lembar'); if (g) g.scrollTop = atas;
+    const x = new Nilai(dari, lukisLembar(c.querySelector('.a-lembar'), c.querySelector('.a-tirai'), lebar, o => { if (!penutup.length) latar(o); })); x.ambang = .03; x.set(dari); x.ke(1.04, 'lembut').then(() => { c.remove(); if (!penutup.length) latar(0); });
+  });
+}
 export function Lembar({ onTutup, penuh = false, besar = false, judul, ket, kunci = false, children, kelas = '' }) {
-  const R = useRangka(), bungkus = useRef(null), L = useRef(null), tirai = useRef(null), sc = useRef(null), n = useRef(null), mati = useRef(false), selesai = useRef(onTutup); selesai.current = onTutup;
+  const R = useRangka(), bungkus = useRef(null), L = useRef(null), tirai = useRef(null), sc = useRef(null), n = useRef(null), mati = useRef(false), lepasDaftar = useRef(null), selesai = useRef(onTutup); selesai.current = onTutup;
   const tutup = useCallback((v = 0) => {
-    if (mati.current) return Promise.resolve(); mati.current = true; bungkus.current?.classList.add('a-pergi'); const h = L.current?.offsetHeight || 1;
+    // Dilepas dari daftar begitu mulai menutup, supaya Esc dan tombol kembali berikutnya mengenai lembar di bawahnya
+    if (mati.current) return Promise.resolve(); mati.current = true; lepasDaftar.current?.(); bungkus.current?.classList.add('a-pergi'); const h = L.current?.offsetHeight || 1;
     if (!n.current) { selesai.current?.(); return Promise.resolve(); }
+    n.current.ambang = .03; // begitu keluar dari layar, yang di bawahnya langsung bisa disentuh
     return n.current.ke(1.04, 'lembut', (typeof v === 'number' ? v : 0) / h).then(() => { selesai.current?.(); });
   }, []);
   const lapis = R?.lapis;
   useLayoutEffect(() => {
     if (!lapis || !L.current) return; const el = L.current, lebar = lebarKini(), blk = R.belakang.current;
-    const latar = o => { if (!penuh || lebar || !blk) return; const t = jepit(o, 0, 1); blk.style.transform = t ? `translate3d(0,${(t * 12).toFixed(1)}px,0) scale(${(1 - t * .065).toFixed(4)})` : ''; blk.style.borderRadius = t ? 30 * t + 'px' : ''; };
-    const x = new Nilai(1, v => { if (lebar) { el.style.transform = `translate3d(-50%,calc(-50% + ${(v * 70).toFixed(1)}px),0) scale(${(1 - Math.max(0, v) * .04).toFixed(4)})`; el.style.opacity = jepit(1 - v, 0, 1).toFixed(3); } else el.style.transform = `translate3d(0,${(Math.max(v, -.06) * el.offsetHeight).toFixed(1)}px,0)`; if (tirai.current) tirai.current.style.opacity = jepit(1 - v, 0, 1); latar(1 - v); });
+    const latar = o => { if (!penuh || lebar || !blk) return; const t = jepit(o, 0, 1), sudut = t < .02 ? '' : t < .35 ? '12px' : t < .7 ? '22px' : '30px'; blk.style.transform = t ? `translate3d(0,${(t * 12).toFixed(1)}px,0) scale(${(1 - t * .065).toFixed(4)})` : ''; if (blk.style.borderRadius !== sudut) blk.style.borderRadius = sudut; }; // sudutnya berubah bertahap, karena melukis ulang tiap gambar berat di HP lama
+    const x = new Nilai(1, lukisLembar(el, tirai.current, lebar, latar)), asli = bungkus.current;
     x.ambang = .0006; n.current = x; x.set(1); x.ke(0, 'lembut').then(() => { if (lebar && !mati.current) el.style.opacity = ''; });
     const h = () => el.offsetHeight || 1, g = { gerak: d => x.set(d > 0 ? d / h() : karet(d, 60) / h()), lepas: (d, v) => { if (d + lempar(v) * .6 > h() * .38 && !kunci) tutup(v); else x.ke(0, 'lembut', v / h()); } };
     if (!lebar) { const gg = el.querySelector('.a-gagang'); if (gg) seret(gg, { sumbu: 'y', akar: R.akar.current, ambang: 3, gerak: e => g.gerak(e.dy), lepas: e => g.lepas(e.dy, e.vy) }); if (sc.current) tarikBawah(sc.current, { boleh: e => !(e.target.closest && e.target.closest('[data-tahan],input[type=range],textarea')), gerak: g.gerak, lepas: g.lepas }); }
-    const lepas = daftarPenutup(() => { if (!kunci) tutup(); }); if (blk) blk.inert = true; const dulu = document.activeElement; el.focus({ preventScroll: true });
-    return () => { lepas(); latar(0); if (blk && !penutup.length) blk.inert = false; if (dulu?.isConnected) dulu.focus?.({ preventScroll: true }); };
+    const lepas = lepasDaftar.current = daftarPenutup(() => { if (!kunci) tutup(); }); if (blk) blk.inert = true; const dulu = document.activeElement; el.focus({ preventScroll: true });
+    return () => { lepas(); if (mati.current) latar(0); else sisaLembar(asli, lapis, x.x, lebar, latar); if (blk && !penutup.length) blk.inert = false; if (dulu?.isConnected) dulu.focus?.({ preventScroll: true }); };
   }, [lapis]);
   if (!lapis) return null;
   const api = { tutup };

@@ -55,7 +55,7 @@ const ALAT_TOPIK = { ilmiah: ['mistar', 'gelasukur', 'termometer'], zat: ['gelas
 // ─── Resep soal ───
 const NAMA = { ok: 'perbesaran lensa okuler', ob: 'perbesaran lensa objektif' }, sebut = (R, f) => NAMA[f] || R.q[f].nama;
 const aduk = (a, r) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = r(0, i); [x[i], x[j]] = [x[j], x[i]]; } return x; };
-const kapital = s => s[0].toUpperCase() + s.slice(1), kalimat = s => String(s).split(/(?<=\.)\s/)[0].replace(/\.$/, '');
+const kapital = s => s[0].toUpperCase() + s.slice(1), kalimat = x => { const s = String(x), i = s.search(/\.\s/); return (i < 0 ? s : s.slice(0, i)).replace(/\.$/, ''); };
 const pg = (tanya, benar, salah, r, x = {}) => { const S = aduk([...new Set(salah.filter(s => s !== benar))], r).slice(0, 3), O = aduk([benar, ...S], r); return { type: 'pg', pertanyaan: tanya, opsi: O, jawaban: O.indexOf(benar), poin: 10, ...x }; };
 const caraHitung = (R, tanya, n) => { const sat = f => R.q[f].sat[0][0], h = hitung(R, tanya, n); return `${bentuk(R, tanya).benar}\n${bentuk(R, tanya, f => denganSatuan(n[f], sat(f))).benar} = ${denganSatuan(h, sat(tanya))}`; };
 const lengkap = (R, n) => { const x = { ...n }; for (const f of Object.keys(R.q)) if (x[f] === undefined) x[f] = hitung(R, f, x); return x; };

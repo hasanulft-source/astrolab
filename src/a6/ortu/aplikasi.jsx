@@ -5,6 +5,7 @@ import { Rangka, useRangka } from '../rangka';
 import { Baris, Gulir, Kepala, Muka, Penjaga, Senyap, Tmb, bedaHari, dekat, guruSaya, jamTulis, tulisTgl } from '../dasar';
 import { Gerhana, Pembuka } from '../masuk';
 import { AjakNotifikasi, useAjak } from '../bersama/ajak';
+import { Sambungan } from '../bersama/sambungan';
 import { Obrolan, Pengumuman, isiSingkat } from '../bersama/pesan';
 import { Rapor } from '../siswa/rapor';
 import { useOrtu, panggilanAnak, peranOrtu, tulisRentang } from '../../utils/ortu-store';
@@ -42,6 +43,7 @@ export default function AplikasiOrtu({ fb, ext, user, jejak, navigate, kembali, 
   const layar = (r, p) => <Penjaga key={r}>{r === 'surat' ? <Izin O={O} /> : r === 'chat' ? (p.openChat ? <Obrolan user={user} store={O} navigate={navigate} id={O.fbGuru.id} /> : <PesanOrtu O={O} navigate={navigate} />) : r === 'obrolan' ? <Obrolan user={user} store={O} navigate={navigate} id={O.fbGuru.id} /> : r === 'data-anak' ? <DataAnak O={O} /> : r === 'rapor' ? <Rapor user={siswa} store={O} navigate={navigate} anak={anak} /> : r === 'tugas-anak' ? <TugasAnak O={O} /> : <Pekan O={O} navigate={navigate} keluar={onLogout} push={push} />}</Penjaga>;
   return <Rangka jejak={jejak} navigate={navigate} kembali={kembali} tabs={tabs} menu={[{ isi: tabs }]} isiLayar={layar} tabDari={r => (ID.has(r) ? r : INDUK[r] || null)} mundurTab={jejak[0].route === 'pekan' ? null : () => navigate('pekan')}
     kakiSamping={<Baris as="div" className="a-sisi-anak" sela={54} kiri={<Muka nama={O.profil.nama} foto={O.getPhoto(O.anakId)} u={42} />} judul={O.profil.nama} ket={`Kelas ${O.kelas.rombel || O.profil.jenjang}. ${peranOrtu(O.milik.diri, O.profil)}`} kanan={null} />}>
+    <Sambungan />
     <KabarOrtu O={O} navigate={navigate} atas={atas} />
     {kenal && <LembarDiri O={O} pertama onTutup={() => { setKenal(false); try { sessionStorage.setItem('a6.kenal', '1'); } catch { /* abaikan */ } }} />}
     {ajak && !kenal && !perlu && <AjakNotifikasi ket={`Pesan dari ${guruSaya(O)} dan kabar surat izin langsung muncul di HP Ibu dan Bapak.`} izinkan={push.requestPushPermission} nanti={nanti} />}

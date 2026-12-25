@@ -5,6 +5,7 @@ import { Muka, Penjaga } from '../dasar';
 import { INDUK, MENU_GURU, SET, TAB_GURU } from '../peta';
 import { AjakNotifikasi, useAjak } from '../bersama/ajak';
 import { ButirKabar } from '../bersama/butir';
+import { Sambungan } from '../bersama/sambungan';
 import { Lab } from '../bersama/lab';
 import { Materi } from '../bersama/materi';
 import { DaftarPesan, Obrolan } from '../bersama/pesan';
@@ -37,6 +38,7 @@ export default function AplikasiGuru({ user, store, jejak, navigate, kembali, on
     <Rangka jejak={jejak} navigate={navigate} kembali={kembali} tabs={TAB_GURU.map(isi)} menu={MENU_GURU.map(g => ({ ...g, isi: g.isi.map(isi) }))} isiLayar={(r, p) => <Penjaga key={r}>{layar(r, p, u, { keluar: onLogout, push })}</Penjaga>}
       tabDari={r => { const S = set(); if (S.has(r)) return r; const i = INDUK[r]; return i && S.has(i) ? i : lebarKini() ? null : 'lainnya'; }} mundurTab={jejak[0].route === 'home-guru' ? null : () => navigate('home-guru')}
       kakiSamping={<button type="button" className="a-sisi-orang" onClick={() => navigate('profil-guru')}><Muka nama={user.nama} foto={foto} u={42} /><span><b>{'Pak ' + (user.namaDisplay || 'Guru').replace(/^Pak /, '')}</b><small>{user.mapel}</small></span></button>}>
+      <Sambungan />
       <ButirKabar notifs={notifs} dismiss={dismissNotif} navigate={navigate} guru atas={atas.route} />
       {ajak && <AjakNotifikasi ket="Siswa mengumpulkan tugas atau mengirim pesan, HP-mu langsung memberi tahu." izinkan={push.requestPushPermission} nanti={nanti} />}
       <PenjagaWaktu />
