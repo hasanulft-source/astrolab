@@ -26,6 +26,13 @@
     <!-- Microsoft tile -->
     <meta name="msapplication-TileColor" content="#062f36" />
     <meta name="msapplication-TileImage" content="/icon-192.png" />
+    <style>
+      /* iPhone: aplikasi yang dipasang di layar utama dibuka lebih pendek satu bilah status (WebKit 301108), jadi semua yang menempel di bawah ikut naik.
+         Halaman yang setinggi layar membuat iOS memberikan tinggi penuhnya. Sengaja di sini, supaya sudah beres sebelum tampilannya muncul. */
+      @media (display-mode: standalone), (display-mode: fullscreen) {
+        html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

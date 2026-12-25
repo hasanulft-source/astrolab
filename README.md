@@ -26,6 +26,7 @@ npx eslint src/a6
 | `src/utils` | Hitungan tanpa tampilan: nilai, tugas, absensi, jadwal, ujian, rapor. |
 | `src/utils/kelas.js` | Daftar kelas dan mapelnya. Semua layar membaca dari sini, gurunya mengubah lewat layar Kelas dan mapel. |
 | `src/utils/jadwal-sekolah.js` | Jadwal mengajar dan jam bel resmi sekolah, dipakai sebagai isian awal. Ganti berkas ini kalau jadwalnya berganti. |
+| `src/utils/layar-ios.js` | Tinggi layar aplikasi yang dipasang di iPhone, dan jarak aman untuk poni. Pasangannya aturan `min-height` di `index.html`. |
 | `src/a6/siswa/panggung.js` | Panggung tiga besar di Peringkat, digambar di satu kanvas dari potongan 3D di `src/a6/aset/pg_*.webp`. |
 | `public/lab` | Delapan lab dalam enam berkas HTML yang bisa dibuka tanpa internet. |
 

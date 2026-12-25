@@ -254,7 +254,7 @@
 .a-opsi.a-redup{opacity:.5}
 .a-opsi:disabled{cursor:default}
 .a-terkunci{display:contents}
-.a-umpan{position:relative;z-index:2;padding:18px var(--tepi) calc(18px + env(safe-area-inset-bottom,0px));border-radius:30px 30px 0 0;background:var(--petrol-l);box-shadow:0 200px 0 200px var(--petrol-l)}
+.a-umpan{position:relative;z-index:2;padding:18px var(--tepi) max(18px,calc(var(--aman-b) + 2px));border-radius:30px 30px 0 0;background:var(--petrol-l);box-shadow:0 200px 0 200px var(--petrol-l)}
 .a-umpan.a-salah{background:var(--karang-l);box-shadow:0 200px 0 200px var(--karang-l)}
 .a-umpan-isi{max-height:34vh;overflow:hidden auto;overscroll-behavior:contain;margin-bottom:14px;scrollbar-width:none}
 .a-umpan h3{display:flex;align-items:center;gap:12px;font-size:1.25rem;color:var(--petrol-t)}
@@ -325,7 +325,7 @@
 .a-bingkai{position:relative;background:var(--dasar)}
 .a-bingkai p{position:absolute;inset:0;display:grid;place-items:center;color:var(--tinta-2)}
 .a-bingkai iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
-.a-kaki-web{display:flex;padding:12px var(--tepi) calc(14px + env(safe-area-inset-bottom,0px))}
+.a-kaki-web{display:flex;padding:12px var(--tepi) max(14px,var(--aman-b))}
 .a-kaki-web .a-tmb{flex:1}
 .a-pahlawan.a-tinggi{height:min(400px,50vh)}
 .a-pahlawan.a-tinggi img{width:128%;max-width:none;margin-left:-14%;height:108%}
@@ -394,7 +394,7 @@
 
 /* ---------- ruang ujian ---------- */
 .a-layar-ujian{position:absolute;inset:0;overflow:hidden auto;background:linear-gradient(#05222a,#0a4d58 70%,#12707d);color:#fff}
-.a-layar-ujian>div{min-height:100%;max-width:440px;margin:0 auto;display:grid;align-content:center;justify-items:center;text-align:center;gap:10px;padding:calc(var(--atas) + 16px) 24px calc(20px + env(safe-area-inset-bottom,0px))}
+.a-layar-ujian>div{min-height:100%;max-width:440px;margin:0 auto;display:grid;align-content:center;justify-items:center;text-align:center;gap:10px;padding:calc(var(--atas) + 16px) 24px calc(20px + var(--aman-b))}
 .a-layar-ujian h1{font-size:1.75rem;line-height:1.12}
 .a-layar-ujian p{color:#cfe4e6;max-width:32ch}
 .a-layar-ujian .a-tmb{margin-top:8px}
@@ -513,7 +513,7 @@ button.a-baris-rank:disabled{opacity:1;cursor:default}
 .a-daftar-rumus .a-ya{color:var(--petrol-t)}
 
 /* ─── Lab 3D penuh layar. Dua warna latarnya = kepala dan lembar lab, supaya area poni dan garis bawah iPhone menyatu ─── */
-.a-lab-penuh{position:absolute;inset:0;z-index:99;display:flex;background:linear-gradient(var(--petrol-6) 50%,#fff 50%);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.a-lab-penuh{position:absolute;inset:0;z-index:99;display:flex;background:linear-gradient(var(--petrol-6) 50%,#fff 50%);padding:var(--aman-t) env(safe-area-inset-right,0px) var(--aman-b) env(safe-area-inset-left,0px)}
 .a-lab-penuh iframe{flex:1;width:100%;border:0;display:block}
 .a-lab-muat{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:10px;padding:32px 28px;text-align:center;background:radial-gradient(90% 60% at 50% 22%,#0d5a67,var(--petrol-8) 72%);color:#fff}
 .a-lab-muat img{width:min(320px,74vw);aspect-ratio:16/10;object-fit:cover;border-radius:28px;margin-bottom:12px;box-shadow:0 24px 60px #0006}
@@ -524,7 +524,7 @@ button.a-baris-rank:disabled{opacity:1;cursor:default}
 .a-lab-jalan{position:relative;width:180px;height:6px;border-radius:3px;background:#ffffff24;overflow:hidden;margin-top:6px}
 .a-lab-jalan::after{content:'';position:absolute;inset:0;width:40%;border-radius:3px;background:var(--amber);animation:a-lab-jalan 1.3s ease-in-out infinite alternate}
 @keyframes a-lab-jalan{to{transform:translateX(150%)}}
-.a-lab-panggil{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:5;display:flex;align-items:center;gap:9px;min-height:46px;padding:0 17px 0 13px;border-radius:23px;background:#04171cb8;color:#fff;font:700 .9375rem/1.1 var(--teks);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background-color .2s,color .2s,scale .16s}
+.a-lab-panggil{position:absolute;left:12px;top:calc(12px + var(--aman-t));z-index:5;display:flex;align-items:center;gap:9px;min-height:46px;padding:0 17px 0 13px;border-radius:23px;background:#04171cb8;color:#fff;font:700 .9375rem/1.1 var(--teks);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background-color .2s,color .2s,scale .16s}
 .a-lab-panggil:active{scale:.94}
 .a-lab-panggil.a-minta{background:var(--amber);color:#2c1a00}
 .a-lab-panggil.a-dijawab{background:var(--petrol-4)}
@@ -532,7 +532,7 @@ button.a-baris-rank:disabled{opacity:1;cursor:default}
 .a-judul-besar>p+.a-tmb{margin-top:12px}
 
 /* ─── Sambungan putus ─── */
-.a-sambungan{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:97;margin-inline:auto;width:max-content;padding:0 16px 0 13px;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:#b3341c;color:#fff;font:700 .875rem/1 var(--teks);box-shadow:0 8px 22px #04171c40;pointer-events:none;transition:background-color .25s}
+.a-sambungan{position:absolute;left:0;right:0;top:calc(var(--aman-t) + 6px);z-index:97;margin-inline:auto;width:max-content;padding:0 16px 0 13px;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:#b3341c;color:#fff;font:700 .875rem/1 var(--teks);box-shadow:0 8px 22px #04171c40;pointer-events:none;transition:background-color .25s}
 .a-sambungan[data-s=kembali]{background:#167a45}
 
 /* ─── Potongan kecil yang dipakai siswa, orang tua, dan guru ─── */

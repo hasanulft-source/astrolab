@@ -1,3 +1,4 @@
+import { amanAtas } from '../utils/layar-ios';
 import { TAU, jepit, campur, Nilai, Detak, seret, titik, karet, lempar, getar, Bunyi } from './pegas';
 import bulanUrl from './aset/bulan.webp';
 
@@ -25,7 +26,7 @@ export class Dial {
   buang() { this.ro.disconnect(); this.batal?.(); for (const n of [this.n, this.jari, this.paku]) { n.tiap = null; Detak.buang(n.tik); } }
   ubah(o) { Object.assign(this.o, o); this.gambar(); }
   tuju(x) { return this.o.tujuan ? this.o.tujuan(x) : jepit(Math.round(x), this.o.dari, this.o.sampai); }
-  ukur() { const w = this.kv.clientWidth, h = this.kv.clientHeight, d = Math.min(2.5, devicePixelRatio || 1); if (!w) return; this.W = w; this.Hh = h; this.d = d; this.kv.width = Math.round(w * d); this.kv.height = Math.round(h * d); this.R = this.o.R ? this.o.R(w, h) : w * 1.02; this.tebal = this.o.tebal || 60; this.y1 = this.o.y1 || h - 122; this.cx = w / 2; this.cy = this.y1 + this.R; this.gambar(); }
+  ukur() { const w = this.kv.clientWidth, h = this.kv.clientHeight, d = Math.min(2.5, devicePixelRatio || 1); if (!w) return; this.W = w; this.Hh = h; this.d = d; this.kv.width = Math.round(w * d); this.kv.height = Math.round(h * d); this.R = this.o.R ? this.o.R(w, h) : w * 1.02; this.tebal = this.o.tebal || 60; this.y1 = this.o.y1 || h - 122; this.aman = this.o.yBulan ? amanAtas() : 0; this.cx = w / 2; this.cy = this.y1 + this.R; this.gambar(); }
   ke(i, pegas = 'dial', v) { const t = this.tuju(i), arah = Math.sign(t - this.pilihan); const ganti = t !== this.pilihan; this.pilihan = t; const p = this.n.ke(t, pegas, v); if (ganti) this.o.pilih && this.o.pilih(t, arah); return p; }
   pasang() {
     const el = this.o.tempat || this.kv; let n0 = 0; const per = () => this.R * this.rad;
@@ -38,11 +39,11 @@ export class Dial {
   tombol() { const k = this.kv; k.tabIndex = 0; k.setAttribute('role', 'slider'); k.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); if (this.o.busur) { const T = this.o.busur.map(b => b.id), i = jepit(T.indexOf(this.pilihan) + d, 0, T.length - 1); this.ke(T[i]); } else this.ke(this.pilihan + d); }); }
   warna(n) { return getComputedStyle(this.kv).getPropertyValue(n).trim(); }
   gambar() {
-    if (!this.W) return; const c = this.kv.getContext('2d'), { W, Hh, R, cx, cy, y1, tebal: T, o, rad } = this, n = this.n.x; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, W, Hh); const di = (a, r) => [cx + Math.sin(a) * r, cy - Math.cos(a) * r];
+    if (!this.W) return; const c = this.kv.getContext('2d'), { W, Hh, R, cx, cy, y1, tebal: T, o, rad, aman } = this, n = this.n.x, yB = (o.yBulan || 122) + aman; /* di HP berponi semuanya turun setinggi bilah status, sama seperti tulisannya */ c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, W, Hh); const di = (a, r) => [cx + Math.sin(a) * r, cy - Math.cos(a) * r];
     /* bintang ikut berputar pelan mengelilingi kutub yang sama */
-    c.fillStyle = '#fff'; if (!o.surya) for (const [a, b, u] of this.r) { let q = a - n * rad * .3; q = ((q + .95) % 1.9 + 1.9) % 1.9 - .95; const [x, y] = di(q, R + 16 + b * (y1 + 26)); if (y < -4 || x < -4 || x > W + 4) continue; c.globalAlpha = (.16 + u * .6) * (x < W * .6 && y > 66 && y < 176 ? .22 : 1); c.beginPath(); c.arc(x, y, .5 + u * 1.05, 0, TAU); c.fill(); } c.globalAlpha = 1;
-    if (o.surya) { const u = jepit(((o.jamDari ? o.jamDari(n) : n) - 5.5) / 13, 0, 1), x = campur(W * .68, W * .93, u), y = (o.yBulan || 122) + 74 - Math.sin(u * Math.PI) * 92, r = 25, tg = Math.sin(u * Math.PI), h = c.createRadialGradient(x, y, r * .7, x, y, r * 3.6); h.addColorStop(0, `rgba(255,${Math.round(campur(176, 226, tg))},${Math.round(campur(92, 160, tg))},.5)`); h.addColorStop(1, 'rgba(255,210,120,0)'); c.fillStyle = h; c.beginPath(); c.arc(x, y, r * 3.6, 0, TAU); c.fill(); c.fillStyle = `rgb(255,${Math.round(campur(190, 232, tg))},${Math.round(campur(104, 170, tg))})`; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
-    if (o.bulan) gambarBulan(c, W - 82, o.yBulan || 122, 41, o.bulan(n));
+    c.fillStyle = '#fff'; if (!o.surya) for (const [a, b, u] of this.r) { let q = a - n * rad * .3; q = ((q + .95) % 1.9 + 1.9) % 1.9 - .95; const [x, y] = di(q, R + 16 + b * (y1 + 26)); if (y < -4 || x < -4 || x > W + 4) continue; c.globalAlpha = (.16 + u * .6) * (x < W * .6 && y > 66 + aman && y < 176 + aman ? .22 : 1); c.beginPath(); c.arc(x, y, .5 + u * 1.05, 0, TAU); c.fill(); } c.globalAlpha = 1;
+    if (o.surya) { const u = jepit(((o.jamDari ? o.jamDari(n) : n) - 5.5) / 13, 0, 1), x = campur(W * .68, W * .93, u), y = yB + 74 - Math.sin(u * Math.PI) * 92, r = 25, tg = Math.sin(u * Math.PI), h = c.createRadialGradient(x, y, r * .7, x, y, r * 3.6); h.addColorStop(0, `rgba(255,${Math.round(campur(176, 226, tg))},${Math.round(campur(92, 160, tg))},.5)`); h.addColorStop(1, 'rgba(255,210,120,0)'); c.fillStyle = h; c.beginPath(); c.arc(x, y, r * 3.6, 0, TAU); c.fill(); c.fillStyle = `rgb(255,${Math.round(campur(190, 232, tg))},${Math.round(campur(104, 170, tg))})`; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+    if (o.bulan) gambarBulan(c, W - 82, yB, 41, o.bulan(n));
     /* tanah: isi layar mulai dari sini, melengkung mengikuti cincin */
     c.fillStyle = this.warna('--latar'); c.beginPath(); c.arc(cx, cy, R - T, 0, TAU); c.fill();
     /* cincin */

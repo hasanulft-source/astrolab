@@ -62,7 +62,7 @@
 .a-rel i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#3fb0b8}
 .a-trl{position:absolute;left:0;top:-27px}
 .a-proyektor footer{display:flex;justify-content:space-between;color:#cfe4e6;font-size:.9375rem;font-weight:600;margin-top:8px}
-@media(max-width:999px){.a-proyektor{padding:calc(14px + env(safe-area-inset-top,0px)) 18px 18px}.a-proyektor h1{font-size:1.75rem}.a-proyektor p{font-size:1rem}.a-jamnya{font-size:2rem}.a-proyektor header>div:last-child{gap:12px}.a-lintasan.a-dua{grid-template-columns:1fr}.a-jalur-lab{grid-template-columns:104px 1fr;font-size:1rem;gap:10px}}
+@media(max-width:999px){.a-proyektor{padding:calc(14px + var(--aman-t)) 18px 18px}.a-proyektor h1{font-size:1.75rem}.a-proyektor p{font-size:1rem}.a-jamnya{font-size:2rem}.a-proyektor header>div:last-child{gap:12px}.a-lintasan.a-dua{grid-template-columns:1fr}.a-jalur-lab{grid-template-columns:104px 1fr;font-size:1rem;gap:10px}}
 /* koreksi */
 .a-antre{display:flex;gap:8px;overflow:auto hidden;padding:2px 16px 12px;scrollbar-width:none;scroll-snap-type:x proximity}
 .a-antre button{flex:none;display:flex;align-items:center;gap:10px;max-width:240px;min-height:44px;padding:0 8px 0 16px;border-radius:22px;background:var(--dasar);font-weight:700;font-size:.875rem;scroll-snap-align:center}
