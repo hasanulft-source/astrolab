@@ -8,7 +8,7 @@ import { hitungSemua, addr as alamatSel, colIdx, colName } from './rumus.js';
 // Tabel yang ditulis di satu sel berkas soal: baris dipisah "|" atau baris baru, kolom dipisah ";"
 function bacaTabelTeks(teks) {
   const t = String(teks || "").trim(); if (!t) return null;
-  const B = t.split(/\r?\n|\s*\|\s*/).map(r => r.trim()).filter(Boolean).map(r => r.split(";").map(c => { const x = c.trim(); return x !== "" && !isNaN(Number(x)) ? Number(x) : x; }));
+  const B = t.split(/\r?\n|\s*\|\s*/).map(r => r.trim()).filter(Boolean).map(r => r.split(";").map(c => { const x = c.trim(); return x !== "" && String(Number(x)) === x ? Number(x) : x; })); // "1.200" tetap teks, bukan 1,2
   return B.length ? B : null;
 }
 

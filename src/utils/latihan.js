@@ -10,6 +10,9 @@ export function latihanSoalKey(pertanyaan) {
   return "q" + h.toString(36);
 }
 
+// Soal bawaan punya kunci sendiri, jadi kemajuannya tidak hilang kalau kalimatnya diperbaiki atau angkanya berganti
+export const kunciSoal = s => s.kunci || latihanSoalKey(s.pertanyaan);
+
 // Dedup soal latihan by teks pertanyaan (soal sama bisa datang dari tugas & upload guru).
 export function dedupSoal(arr) {
   const seen = new Set();

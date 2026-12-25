@@ -1,6 +1,6 @@
 // Aplikasi siswa: rute ke layar, menu, dan yang muncul sendiri (kabar, ajakan notifikasi, rekap semester).
 import { Rangka } from '../rangka';
-import { Muka, Penjaga } from '../dasar';
+import { Gulir, KepalaPulang, Muka, Penjaga, Senyap } from '../dasar';
 import { INDUK, SET, TAB_SISWA } from '../peta';
 import { AjakNotifikasi, useAjak } from '../bersama/ajak';
 import { ButirKabar } from '../bersama/butir';
@@ -24,6 +24,11 @@ import { TanyaBot } from './bot';
 import { Persiapan } from './persiapan';
 import { Misi } from './misi';
 import { Ujian } from './ujian';
+import { HalamanBab } from '../bab/halaman';
+import { Cek } from '../bab/cek';
+import { Nanti, muatPelajaran } from '../bab/muat';
+import { cariBab } from '../isi/bab/katalog';
+import { bolehDibuka } from '../../utils/isi-bab';
 
 export default function AplikasiSiswa({ user, store, jejak, navigate, kembali, onLogout, notifs, dismissNotif, push }) {
   const atas = jejak[jejak.length - 1], [ajak, nanti, menunggu] = useAjak(push), foto = store.getPhoto(user.uid || user.id), nPesan = store.getUnreadCount(user.id);
@@ -43,8 +48,11 @@ export default function AplikasiSiswa({ user, store, jejak, navigate, kembali, o
   );
 }
 
+const BUTUH_ISI = ['pelajaran', 'cek', 'latihan'];
 function layar(r, p, u, { keluar, push }) {
-  const { user, store } = u;
+  const { user, store } = u, b = p.isi ? cariBab(p.isi) : null;
+  // Isi BAB yang belum diterbitkan (atau baru ditarik gurunya) tidak bisa dibuka, dari mana pun datangnya
+  if (b && !bolehDibuka(store, user.jenjang, b)) { if (BUTUH_ISI.includes(r)) return <Gulir><KepalaPulang judul="Bab" /><Senyap judul="Bab ini belum dibuka gurumu" raut="biasa">Lihat bab lainnya di Mandiri.</Senyap></Gulir>; p = { ...p, isi: undefined }; }
   switch (r) {
     case 'leaderboard': return <Peringkat {...u} />;
     case 'tugas': return <DaftarTugas {...u} />;
@@ -56,10 +64,13 @@ function layar(r, p, u, { keluar, push }) {
     case 'rapor': return <Rapor {...u} />;
     case 'latihan-mandiri': return <Mandiri {...u} />;
     case 'latihan': return <Latihan {...u} {...p} />;
-    case 'kartu': return <KartuIngat user={user} mapel={p.mapel} bab={p.bab} />;
-    case 'bot': return <TanyaBot user={user} mapel={p.mapel} bab={p.bab} />;
+    case 'kartu': return <KartuIngat user={user} {...p} />;
+    case 'bot': return <TanyaBot user={user} {...p} />;
+    case 'bab': return <HalamanBab {...u} {...p} />;
+    case 'pelajaran': return <Nanti nama="Pelajaran" muat={muatPelajaran} {...u} id={p.isi} p={p.p} />;
+    case 'cek': return <Cek key={p.isi + p.jenis} {...u} {...p} />;
     case 'materi': return <Materi {...u} materiId={p.materiId} />;
-    case 'lab': return <Lab store={store} user={user} materiId={p.materiId} />;
+    case 'lab': return <Lab store={store} user={user} {...p} />;
     case 'persiapan': return <Persiapan {...u} paketId={p.paketId} mapel={p.mapel} />;
     case 'mission': return <Misi {...u} />;
     case 'ujian': return <Ujian user={user} store={store} />;

@@ -16,11 +16,18 @@ import { PenjagaWaktu, Sesi } from './sesi';
 import { PantauLab } from './pantau';
 import { Koreksi, jumlahKoreksi } from './koreksi';
 import { DaftarSiswa, LencanaGuru, SatuSiswa } from './siswa';
-import { BuatTugas } from './buat';
+import { BuatDariPaket, BuatTugas } from './buat';
 import { AnalisisTugas, TugasGuru } from './tugas';
 import { NilaiAkhir } from './nilai';
 import { AbsensiGuru } from './jadwal';
 import { MateriGuru } from './rak';
+import { IsiBab } from './isi-bab';
+import { Cek } from '../bab/cek';
+import { Nanti, muatPelajaran } from '../bab/muat';
+import { Latihan } from '../siswa/latihan';
+import { KartuIngat } from '../siswa/kartu';
+import { TanyaBot } from '../siswa/bot';
+import { cariBab } from '../isi/bab/katalog';
 import { LaporanGuru } from './lapor';
 import { ArsipTugas } from './arsip';
 import { AkunSiswa } from './akun';
@@ -48,17 +55,23 @@ export default function AplikasiGuru({ user, store, jejak, navigate, kembali, on
 }
 
 function layar(r, p, u, { keluar, push }) {
-  const { user, store, navigate } = u;
+  const { user, store, navigate } = u, S = { ...u, user: { ...user, jenjang: cariBab(p.isi)?.tingkat || user.jenjang } }; // S: melihat isi bab seperti siswa di tingkat itu
   switch (r) {
     case 'absensi-guru': case 'jadwal': return <AbsensiGuru key={r + JSON.stringify(p)} store={store} navigate={navigate} tab={r === 'jadwal' ? 'jadwal' : p.tab} />;
     case 'tugas-guru': return <TugasGuru {...u} />;
-    case 'buat-tugas': return <BuatTugas {...u} {...p} />;
+    case 'buat-tugas': return p.paket ? <BuatDariPaket {...u} {...p} /> : <BuatTugas {...u} {...p} />;
     case 'edit-tugas': return <BuatTugas {...u} key={p.tugasId} editId={p.tugasId} />;
     case 'leaderboard': return <PapanGuru store={store} navigate={navigate} />;
     case 'chat': return p.openChat ? <Obrolan user={user} store={store} navigate={navigate} id={p.openChat} /> : <DaftarPesan user={user} store={store} navigate={navigate} />;
     case 'obrolan': return <Obrolan user={user} store={store} navigate={navigate} id={p.id} />;
     case 'materi': return <Materi user={user} store={store} navigate={navigate} materiId={p.materiId} />;
-    case 'lab': return <Lab store={store} user={user} materiId={p.materiId} />;
+    case 'lab': return <Lab store={store} user={user} {...p} />;
+    case 'isi-bab': return <IsiBab {...u} {...p} />;
+    case 'pelajaran': return <Nanti nama="Pelajaran" muat={muatPelajaran} {...S} id={p.isi} p={p.p} />;
+    case 'latihan': return <Latihan {...S} {...p} />;
+    case 'cek': return <Cek key={p.isi + p.jenis} {...S} {...p} />;
+    case 'kartu': return <KartuIngat {...S} {...p} />;
+    case 'bot': return <TanyaBot {...S} {...p} />;
     case 'kelas': return <DaftarSiswa {...u} />;
     case 'satu-siswa': return <SatuSiswa {...u} id={p.id} />;
     case 'jawaban-siswa': return <Bahasan {...u} tugasId={p.tugasId} siswaId={p.siswaId} />;

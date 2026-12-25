@@ -7,6 +7,7 @@ import { LAB_GAMBAR } from '../isi/gambar';
 import { LabPenuh } from './lab-layar';
 import { cariLab, sesiTerbuka } from '../../utils/lab-store';
 import { judulBab } from '../../utils/bab';
+import { materiLab } from '../bab/bahan';
 
 const LANGKAH = {
   troli: ['Tarik troli dengan gaya 2, 4, 6, dan 8 N', 'Baca neraca pegas, hitung percepatannya', 'Bandingkan dua grafik, lalu simpulkan'], labi: ['Naik labi-labi menyusuri Banda Aceh', 'Ukur jarak dan waktunya, hitung kelajuannya', 'Baca grafik geraknya'],
@@ -14,8 +15,9 @@ const LANGKAH = {
   sungai: ['Ukur pH, oksigen, dan jenis ikan di empat titik', 'Cari yang menghabiskan oksigennya', 'Pilih solusi yang masuk anggaran'], waktu: ['Putar bola dunia, ukur berapa derajat tiap jam', 'Isi tabel jam empat kota', 'Atur jam rapat empat kota'],
   musim: ['Ukur lama siang di Oslo dan Banda Aceh', 'Uji dugaan jarak dan kemiringan sumbu', 'Tebak kota misterius dari lama siangnya'], bulan: ['Buat empat fase Bulan', 'Buat gerhana, lalu hitung siklusnya', 'Baca pasang surut di dermaga Lampulo']
 };
-export function Lab({ store, user, materiId }) {
-  const m = store.getMateriList().find(x => x.id === materiId), l = m && cariLab(m.labId), [buka, setBuka] = useState(false), gbr = useRef(null), ph = useRef(null);
+// Lab bawaan BAB dibuka lewat labId, tanpa menunggu guru memasangnya sebagai materi
+export function Lab({ store, user, materiId, labId }) {
+  const M = store.getMateriList(), m = M.find(x => x.id === materiId) || (labId && (M.find(x => x.tipe === 'lab' && x.labId === labId && x.jenjang === user.jenjang) || materiLab(labId, user.jenjang))), l = m && cariLab(m.labId), [buka, setBuka] = useState(false), gbr = useRef(null), ph = useRef(null);
   useEffect(() => { const p = ph.current; if (!p) return; return seret(p, { sumbu: 'x', akar: p, saring: e => titik(e, p).x > 34, gerak: d => B(gbr.current).set({ x: karet(d.dx, 46), ry: jepit(d.dx * .04, -7, 7) }), lepas: d => B(gbr.current).ke({ x: 0, ry: 0 }, 'lenting', { x: d.vx * .3 }) }); }, [!!l]);
   if (!m || !l) return <Gulir><KepalaPulang judul="Lab 3D" /><Senyap judul="Lab ini belum bisa dibuka" raut="biasa">Tutup lalu buka lagi Astrolab untuk mengambil versi terbarunya.</Senyap></Gulir>;
   const siswa = user.role === 'siswa', r = siswa ? store.getLabSaya(m.labId) : null, selesai = r?.tuntas || (siswa && store.isMateriDone(m.id)), sesi = sesiTerbuka(m, store.waktuServer?.() || Date.now());

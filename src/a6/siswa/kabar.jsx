@@ -6,6 +6,9 @@ import { Senyap, Ubin, dekat, kapital } from '../dasar';
 import { guruSaya, kapanTenggat, soalEsai } from './bersama';
 import { ts, untukSaya } from '../../utils/tugas';
 import { cariLab, sesiTerbuka } from '../../utils/lab-store';
+import { bolehDibuka, paketBab, statusIsi } from '../../utils/isi-bab';
+import { cariBab } from '../isi/bab/katalog';
+import { mapelJenjang } from '../../utils/kelas';
 
 const H = 86400000;
 export function susunKabar(store, user, kini) {
@@ -23,6 +26,7 @@ export function susunKabar(store, user, kini) {
     if (m.tipe === 'lab' && cariLab(m.labId) && sesiTerbuka(m, kini)) tambah('lb-' + m.id + m.sesi, m.sesi, 'lab', 'petrol', `${m.judul} sudah dibuka`, 'Masuk dari lab komputer, berdua satu komputer', ['lab', { materiId: m.id }]);
     else if (kini - (m.createdAt || 0) < 4 * H) tambah('mt-' + m.id, m.createdAt, 'buku', 'langit', `Materi baru: ${m.judul}`, m.bab || m.mapel, ['latihan-mandiri']);
   });
+  mapelJenjang(user.jenjang).flatMap(m => paketBab(m, user.jenjang)).map(b => cariBab(b.id)).filter(b => bolehDibuka(store, user.jenjang, b)).forEach(b => tambah('ib-' + b.id, statusIsi(store, b.id).terbit, 'buku', 'petrol', `Bab ${b.no} sudah dibuka`, `${b.judul}, ${b.p.length} pertemuan`, ['bab', { mapel: b.mapel, id: b.id }]));
   const rk = Object.entries(store.getRekapSaya?.() || {}).filter(([, r]) => r?.terbitAt).sort((a, b) => b[1].terbitAt - a[1].terbitAt)[0];
   if (rk) tambah('rk-' + rk[0], rk[1].terbitAt, 'bintang', 'amber', 'Rekap semestermu sudah jadi', 'Buka dari halaman Profil', ['profil']);
   const uj = store.getUjianSaya?.(); if (uj?.hasilTerbit) tambah('uj-' + uj.id, uj.dinilaiAt || uj.selesaiAt || kini - H, 'pena', 'petrol', `Nilai ${uj.judul} sudah terbit`, 'Ketuk untuk melihat', ['ujian']);

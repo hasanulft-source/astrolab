@@ -23,6 +23,9 @@ npx eslint src/a6
 | `src/a6/pegas.js` | Semua gerak, bunyi, dan getar. |
 | `src/a6/soal` | Empat belas bentuk soal: mengerjakan dan pembahasannya. |
 | `src/a6/bersama` | Layar yang dipakai lebih dari satu peran: pesan, materi, lab, rekap semester. |
+| `src/a6/isi/bab` | Isi bawaan tiap BAB dan katalognya. Lihat bagian di bawah. |
+| `src/a6/bab` | Halaman BAB, materi yang dibuka selangkah demi selangkah, cek awal dan cek akhir. |
+| `src/a6/alat` | Alat interaktif di dalam materi: grafik, gaya, dan percobaan kecil yang bisa digeser. |
 | `src/utils` | Hitungan tanpa tampilan: nilai, tugas, absensi, jadwal, ujian, rapor. |
 | `src/utils/kelas.js` | Daftar kelas dan mapelnya. Semua layar membaca dari sini, gurunya mengubah lewat layar Kelas dan mapel. |
 | `src/utils/jadwal-sekolah.js` | Jadwal mengajar dan jam bel resmi sekolah, dipakai sebagai isian awal. Ganti berkas ini kalau jadwalnya berganti. |
@@ -33,6 +36,21 @@ npx eslint src/a6
 Tiap peran diunduh terpisah, jadi HP siswa tidak ikut mengunduh layar guru.
 
 Warna, huruf, dan jarak ada di bagian atas `src/a6/gaya.css`. Kelas CSS berawalan `a-`, khusus rekap semester `rp-`.
+
+## Isi bawaan tiap BAB
+
+Materi, latihan, kartu ingat, Tanya Bot, cek awal, dan cek akhir tiap BAB ada di dalam aplikasi, bukan di database. Season dan semester boleh diganti kapan saja, isinya tetap ada.
+
+| Berkas | Isi |
+| --- | --- |
+| `src/a6/isi/bab/katalog.js` | Enam paket (IPA dan Informatika, kelas VII sampai IX): judul BAB, semester, nama pertemuan, dan lab. BAB tanpa `p` belum ditulis isinya, jadi siswa belum melihatnya. |
+| `src/a6/isi/bab/ipa7-4.js` | Isi untuk siswa. Ditulis dengan pembantu di `susun.js`. Pada `pg` dan `cek`, pilihan pertama selalu yang benar, urutannya diacak sendiri. |
+| `src/a6/isi/bab/ipa7-4.guru.js` | Bekal mengajar dan paket T1 sampai T4. Tidak diunduh aplikasi siswa. |
+| `src/utils/isi-bab.js` | Aturan tampilnya: terbit, semester, bab semester lalu, dan kemajuan siswa. |
+
+Yang disimpan di database hanya status terbit (`settings/semester/isi/{id}`) dan kemajuan siswa (`latihanProgress/{siswa}/isi||{id}…`). Rules yang sekarang sudah mengizinkannya.
+
+Menambah BAB baru: tulis dua berkas seperti `ipa7-4`, lalu isi `p`, `muat`, dan `guru` di katalog. BAB baru selalu mulai sebagai draf sampai guru menerbitkannya di Materi, Isi bab.
 
 ## Rules Firebase
 

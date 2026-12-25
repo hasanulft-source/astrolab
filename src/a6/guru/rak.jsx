@@ -1,4 +1,4 @@
-// Materi per bab: berkas diseret ke babnya, nama bab diganti sekali untuk semuanya, dan soal latihan di tab sebelahnya.
+// Materi: isi bab bawaan, berkas yang diseret ke babnya, dan soal latihan. Nama bab diganti sekali untuk semuanya.
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { B, Bunyi, Detak, getar, seret, tenang } from '../pegas';
@@ -17,6 +17,7 @@ import { kurangSoal } from '../../utils/soal-sah';
 import { JENJANG, PilihKombo, ambilContoh, kata, kombo, mapelJenjang, usePilihKombo } from './bersama';
 import { tingkat } from '../../utils/kelas';
 import { LembarBab } from './buat';
+import { DaftarIsi } from './isi-bab';
 import { Medan } from './editor';
 import { Tumbuh } from '../soal/main';
 
@@ -24,8 +25,10 @@ const JENIS = { pdf: ['buku', 'petrol', 'Bacaan'], youtube: ['tonton', 'karang',
 export const jenis = m => JENIS[m.tipe || 'pdf'] || JENIS.pdf;
 const ketBerkas = (m, waktu) => (m.tipe === 'lab' ? `${cariLab(m.labId)?.topik || 'Lab 3D'}${sesiTerbuka(m, waktu) ? ', sedang dibuka' : ''}` : m.tipe === 'youtube' ? 'Video' : m.tipe === 'web' ? 'Halaman interaktif' : `${m.pageCount || 0} halaman`);
 
-export function MateriGuru({ store, navigate, tab = 0 }) {
-  const { dorong } = useLayar(), R = useRangka(), [kini, setKombo, KOMBO] = usePilihKombo(), { jenjang, mapel } = kini, [ti, setTi] = useState(tab), [lembar, setLembar] = useState(null), [ganti, setGanti] = useState({}); useEffect(() => { store.archiveOldMateri?.().catch(() => {}); }, []);
+// tab: 'isi' (bawaan), 'berkas', atau 'soal'
+const BAGIAN = ['isi', 'berkas', 'soal'];
+export function MateriGuru({ store, navigate, tab = 'isi', jenjang: j0, mapel: m0 }) {
+  const { dorong } = useLayar(), R = useRangka(), [kini, setKombo, KOMBO] = usePilihKombo(j0, m0), { jenjang, mapel } = kini, [bag, setBag] = useState(BAGIAN.includes(tab) ? tab : 'isi'), ti = bag === 'soal', [lembar, setLembar] = useState(null), [ganti, setGanti] = useState({}); useEffect(() => { store.archiveOldMateri?.().catch(() => {}); }, []);
   const semua = store.getMateriList(), M = semua.filter(m => m.jenjang === jenjang && m.mapel === mapel).map(m => ({ ...m, ...(ganti[m.id] || {}) })), B_ = daftarBab(store, jenjang, mapel).filter(b => b.nama !== UMUM), isi = b => M.filter(m => (m.bab || UMUM) === b).sort((x, y) => (x.urutan || 0) - (y.urutan || 0) || (x.createdAt || 0) - (y.createdAt || 0)), luar = isi(UMUM), rak = [...(luar.length ? [{ nama: UMUM }] : []), ...B_];
   const kolam = collectLatihanPool(store, jenjang)[mapel] || {}, nSoal = Object.values(kolam).reduce((a, x) => a + x.length, 0);
   // Perubahan ditampilkan dulu, lalu ditulis. Kalau gagal, berkasnya kembali ke tempat semula.
@@ -35,11 +38,11 @@ export function MateriGuru({ store, navigate, tab = 0 }) {
     if (lama === bab) return tulis(P); const balik = { [m.id]: { bab: lama, urutan: m.urutan || 0 } }; return tulis(P, () => R.kabari(`Dipindah ke ${bab === UMUM ? 'luar bab' : nomorBab(bab) ? `Bab ${nomorBab(bab)}` : bab}`, { sub: m.judul, ikon: 'buku', aksi: ['Urungkan', () => tulis(balik)] }));
   };
   const judul = ti ? `${nSoal || 'Belum ada'} soal latihan` : luar.length ? `${kata(luar.length)} berkas belum punya bab` : M.length ? `${M.length} materi dalam ${new Set(M.map(m => m.bab)).size} bab` : 'Belum ada materi';
-  return <><Gulir isi="a-luas" kaki={ti ? <><Tmb gaya="lembut" i="excel" onClick={() => setLembar({ j: 'impor' })}>Dari Excel</Tmb><Tmb gaya="utama" i="plus" onClick={() => setLembar({ j: 'soal' })}>Tambah soal</Tmb></> : <Tmb gaya="utama" i="unggah" onClick={() => setLembar({ j: 'tambah' })}>Tambah materi</Tmb>}>
-    {dorong ? <KepalaPulang judul="Materi" kanan={<Bulat n="ubah" label="Atur nama bab" onClick={() => setLembar({ j: 'bab' })} />} /> : <header className="a-kepala"><div><h1>Materi</h1></div><Tmb gaya="lembut kecil" i="ubah" onClick={() => setLembar({ j: 'bab' })}>Atur nama bab</Tmb></header>}
-    <div className="a-dalam-sekat a-sekat-sempit" style={{ paddingTop: 4, paddingBottom: 12 }}><Sekat nama="Bagian" isi={['Materi', 'Soal latihan']} nilai={ti} ubah={setTi} /></div><PilihKombo K={KOMBO} nilai={kini} ubah={setKombo} />
-    <div className="a-judul-besar a-rapat"><h1>{judul}</h1><p>{ti ? 'Pilihan ganda dari tugas yang tenggatnya lewat masuk sendiri, ditambah yang kamu tulis di sini.' : M.length ? 'Pegang titik-titiknya, lalu seret ke bab yang cocok.' : 'Unggah bacaan, tempel tautan video, atau pasang lab 3D.'}</p></div>
-    {ti ? <SoalLatihan key={kini.l} kolam={kolam} urut={B_.map(b => b.nama)} store={store} mapel={mapel} jenjang={jenjang} /> : <Rak key={kini.l} rak={rak} isi={isi} store={store} onPindah={pindah} onBuka={m => setLembar({ j: 'berkas', id: m.id })} />}</Gulir>
+  return <><Gulir isi="a-luas" kaki={bag === 'isi' ? undefined : ti ? <><Tmb gaya="lembut" i="excel" onClick={() => setLembar({ j: 'impor' })}>Dari Excel</Tmb><Tmb gaya="utama" i="plus" onClick={() => setLembar({ j: 'soal' })}>Tambah soal</Tmb></> : <Tmb gaya="utama" i="unggah" onClick={() => setLembar({ j: 'tambah' })}>Tambah materi</Tmb>}>
+    {dorong ? <KepalaPulang judul="Materi" kanan={bag === 'isi' ? undefined : <Bulat n="ubah" label="Atur nama bab" onClick={() => setLembar({ j: 'bab' })} />} /> : <header className="a-kepala"><div><h1>Materi</h1></div>{bag !== 'isi' && <Tmb gaya="lembut kecil" i="ubah" onClick={() => setLembar({ j: 'bab' })}>Atur nama bab</Tmb>}</header>}
+    <div className="a-dalam-sekat a-sekat-sempit" style={{ paddingTop: 4, paddingBottom: 12 }}><Sekat nama="Bagian" isi={['Isi bab', 'Berkas', 'Soal latihan']} nilai={BAGIAN.indexOf(bag)} ubah={i => setBag(BAGIAN[i])} /></div><PilihKombo K={KOMBO} nilai={kini} ubah={setKombo} />
+    {bag === 'isi' ? <DaftarIsi key={kini.l} {...{ store, navigate, jenjang, mapel }} /> : <><div className="a-judul-besar a-rapat"><h1>{judul}</h1><p>{ti ? 'Pilihan ganda dari tugas yang tenggatnya lewat masuk sendiri, ditambah yang kamu tulis di sini.' : M.length ? 'Pegang titik-titiknya, lalu seret ke bab yang cocok.' : 'Unggah bacaan, tempel tautan video, atau pasang lab 3D.'}</p></div>
+    {ti ? <SoalLatihan key={kini.l} kolam={kolam} urut={B_.map(b => b.nama)} store={store} mapel={mapel} jenjang={jenjang} /> : <Rak key={kini.l} rak={rak} isi={isi} store={store} onPindah={pindah} onBuka={m => setLembar({ j: 'berkas', id: m.id })} />}</>}</Gulir>
     {lembar?.j === 'berkas' && semua.find(m => m.id === lembar.id) && <LembarBerkas m={semua.find(m => m.id === lembar.id)} store={store} navigate={navigate} onPindah={b => pindah(M.find(m => m.id === lembar.id), b)} onTutup={() => setLembar(null)} />}
     {lembar?.j === 'tambah' && <LembarTambahMateri store={store} mapel={mapel} jenjang={jenjang} semua={semua} onTutup={() => setLembar(null)} />}
     {lembar?.j === 'bab' && <LembarNamaBab store={store} jenjang={jenjang} mapel={mapel} onTutup={() => setLembar(null)} />}

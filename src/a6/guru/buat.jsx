@@ -12,7 +12,12 @@ import { uid } from '../../utils/helpers';
 import { kurangSoal, rapikanSoal } from '../../utils/soal-sah';
 import { JENJANG, PilihKelas, daftarSoal, labelHari, mapelJenjang } from './bersama';
 import { LembarSoal, ikonBentuk } from './editor';
-import { LembarArsip, LembarDraf, LembarTambah, kunciSingkat } from './sumber';
+import { LembarArsip, LembarDraf, LembarPaket, LembarTambah, kunciSingkat } from './sumber';
+import { babBerpaket, judulPaket, namaDiKelas } from './isi-bab';
+import { MuatIsi } from '../bab/muat';
+import { cariBab } from '../isi/bab/katalog';
+import { useIsi } from '../../utils/isi-bab';
+import { tingkat } from '../../utils/kelas';
 import { LembarTanggal } from './tanggal';
 import { panahSusun, pindahkan, useSusun } from './susun';
 
@@ -21,7 +26,7 @@ const bacaDraf = () => { try { const d = JSON.parse(localStorage.getItem(KUNCI))
 const buangDraf = () => { try { localStorage.removeItem(KUNCI); } catch { /* abaikan */ } };
 const simpanDraf = (form, soal) => { const isi = s => JSON.stringify({ t: Date.now(), form, soal: s }); try { localStorage.setItem(KUNCI, isi(soal)); return true; } catch { try { localStorage.setItem(KUNCI, isi(soal.map(q => ({ ...q, gambar: undefined })))); return true; } catch { return false; } } }; // gambar bisa melebihi jatah penyimpanan peramban
 const formAwal = (t, p) => ({
-  judul: t?.judul || '', mapel: t?.mapel || p.mapel || mapelJenjang(t?.jenjang || p.presetJenjang || p.jenjang || JENJANG[0])[0], jenjang: t?.jenjang || p.presetJenjang || p.jenjang || JENJANG[0], deadline: t?.deadline ? String(t.deadline).slice(0, 10) : '', deskripsi: t?.deskripsi || '', materi: t?.materi || p.bab || '',
+  judul: t?.judul || p.awal?.judul || '', mapel: t?.mapel || p.mapel || mapelJenjang(t?.jenjang || p.presetJenjang || p.jenjang || JENJANG[0])[0], jenjang: t?.jenjang || p.presetJenjang || p.jenjang || JENJANG[0], deadline: t?.deadline ? String(t.deadline).slice(0, 10) : '', deskripsi: t?.deskripsi || '', materi: t?.materi || p.bab || '',
   scheduledAt: t?.status === 'scheduled' ? t.scheduledAt || null : null, assignedTo: t?.assignedTo || (Array.isArray(p.presetAssignedTo) && p.presetAssignedTo.length ? p.presetAssignedTo : null), graded: t ? t.graded !== false : !p.presetAssignedTo
 });
 
@@ -51,9 +56,16 @@ function LembarUntuk({ store, form, set, sudah, onTutup }) {
 export const KartuSoal = ({ s, i, n, pindah, poin = true, onBuka }) => { const k = kurangSoal(s); return <div data-k={s.id} className="a-kartu-soal" data-kurang={k ? '' : undefined}><button type="button" className="a-pegangan" data-pegang="" data-tahan="" aria-label={`Pindahkan soal ${i + 1}, tekan panah atas atau bawah`} onKeyDown={panahSusun(i, n, pindah)}><Ik n="pegang" u={20} /></button><button type="button" className="a-kartu-soal-isi" onClick={onBuka}><small><Ik n={ikonBentuk(s.type)} u={16} />{i + 1}. {NAMA_TIPE[s.type] || 'Bentuk lain'}{poin ? `, ${s.poin} poin` : ''}</small><b>{rapat(s.pertanyaan?.trim() || 'Belum ada pertanyaan')}</b>{k ? <Cap w="karang">{k}</Cap> : kunciSingkat(s) && <span className="a-kunci-singkat">{rapat(kunciSingkat(s))}</span>}</button>{s.gambar && <img src={s.gambar} alt="" />}</div>; };
 
 // ─── Layar ───
+// Tugas dari paket isi bawaan BAB: soalnya diunduh dulu, lalu dibuka seperti tugas yang sedang ditulis
+export function BuatDariPaket({ paket, ...p }) {
+  const [id, kode] = String(paket).split('.'), b = cariBab(id), G = useIsi(b?.guru ? id : null, 'guru'), t = G.isi?.paket.find(x => x.id === kode);
+  if (!b?.guru || (G.isi && !t)) return <Gulir><KepalaPulang judul="Buat tugas" /><Senyap gambar="box_t" raut="sedih" judul="Paket ini sudah tidak ada" /></Gulir>;
+  if (!t) return <MuatIsi gagal={G.gagal} ulang={G.ulang} judul="Buat tugas" />; const jenjang = JENJANG.includes(p.jenjang) ? p.jenjang : JENJANG.find(j => tingkat(j) === b.tingkat) || b.tingkat;
+  return <BuatTugas {...p} paket={paket} jenjang={jenjang} mapel={b.mapel} bab={namaDiKelas(p.store, b, jenjang)} awal={{ judul: judulPaket(t), soal: t.soal }} />;
+}
 export function BuatTugas({ store, editId, ...p }) {
-  const lama = editId ? store.getTugas().find(t => t.id === editId) : null, [asal] = useState(() => (p.dariArsip ? store.getTugasArsip().find(t => t.id === p.dariArsip) : null)), R = useRangka(), polos = !editId && !['presetAssignedTo', 'presetJenjang', 'jenjang', 'mapel', 'bab', 'dariArsip'].some(k => p[k]);
-  const [draf] = useState(() => (polos ? bacaDraf() : null)), [form, setForm] = useState(() => (draf ? { ...formAwal(null, {}), ...draf.form } : asal ? { ...formAwal(asal, p), deadline: '', scheduledAt: null, assignedTo: null, graded: true } : formAwal(lama, p))), [soal, setSoal] = useState(() => (draf ? draf.soal : lama || asal ? daftarSoal(lama || asal).map(q => ({ ...q, id: q.id || uid() })) : [])), [pulih, setPulih] = useState(!!draf);
+  const lama = editId ? store.getTugas().find(t => t.id === editId) : null, [asal] = useState(() => (p.dariArsip ? store.getTugasArsip().find(t => t.id === p.dariArsip) : null)), R = useRangka(), polos = !editId && !['presetAssignedTo', 'presetJenjang', 'jenjang', 'mapel', 'bab', 'dariArsip', 'paket'].some(k => p[k]);
+  const [draf] = useState(() => (polos ? bacaDraf() : null)), [form, setForm] = useState(() => (draf ? { ...formAwal(null, {}), ...draf.form } : asal ? { ...formAwal(asal, p), deadline: '', scheduledAt: null, assignedTo: null, graded: true } : formAwal(lama, p))), [soal, setSoal] = useState(() => (draf ? draf.soal : lama || asal ? daftarSoal(lama || asal).map(q => ({ ...q, id: q.id || uid() })) : (p.awal?.soal || []).map(q => ({ ...JSON.parse(JSON.stringify(q)), id: uid() })))), [pulih, setPulih] = useState(!!draf);
   const [lembar, setLembar] = useState(null), [buka, setBuka] = useState(null), [tanya, setTanya] = useState(false), [sibuk, setSibuk] = useState(false), selesai = useRef(false), el = useRef(null), set = x => setForm(f => ({ ...f, ...x }));
   const kumpul = useMemo(() => (editId ? store.getSubs().filter(s => s.tugasId === editId) : []), [store._subs, editId]), sudah = useMemo(() => new Set(kumpul.map(s => s.siswaId)), [kumpul]);
   useEffect(() => { if (!polos) return; const t = setTimeout(() => { if (!selesai.current && (form.judul.trim() || soal.length)) simpanDraf(form, soal); }, 500); return () => clearTimeout(t); }, [form, soal]);
@@ -69,7 +81,7 @@ export function BuatTugas({ store, editId, ...p }) {
 
   async function simpan() {
     setSibuk(true);
-    const S = soal.map(q => rapikanSoal(q, { kunciTetap: kumpul.length > 0 })), data = { judul: form.judul.trim(), mapel: form.mapel, jenjang: form.jenjang, deadline: form.deadline, deskripsi: form.deskripsi.trim(), materi: form.materi, soal: S, poinMax: S.reduce((a, q) => a + q.poin, 0) || 100, assignedTo: khusus ? form.assignedTo : null, graded: form.graded, scheduledAt: jadwal ? form.scheduledAt : null, periode: lama?.periode || store.getActivePeriode(), ...(asal ? { dariArsip: asal.id } : {}) };
+    const S = soal.map(q => rapikanSoal(q, { kunciTetap: kumpul.length > 0 })), data = { judul: form.judul.trim(), mapel: form.mapel, jenjang: form.jenjang, deadline: form.deadline, deskripsi: form.deskripsi.trim(), materi: form.materi, soal: S, poinMax: S.reduce((a, q) => a + q.poin, 0) || 100, assignedTo: khusus ? form.assignedTo : null, graded: form.graded, scheduledAt: jadwal ? form.scheduledAt : null, periode: lama?.periode || store.getActivePeriode(), ...(asal ? { dariArsip: asal.id } : {}), ...(p.paket ? { dariPaket: p.paket } : {}) };
     try {
       if (editId) await store.updateTugas(editId, { ...data, status: jadwal ? 'scheduled' : 'aktif', draf: null }); else await store.addTugas(data);
       selesai.current = true; if (polos) buangDraf(); Bunyi.naik?.();
@@ -105,8 +117,9 @@ export function BuatTugas({ store, editId, ...p }) {
     {lembar === 'terbit' && <LembarTanggal judul="Waktu terbit" ket="Siswa belum melihat tugas ini sebelum waktunya." nilai={jadwal ? isoTgl(jadwal) : hariLagi(1)} jam={jadwal ? `${String(jadwal.getHours()).padStart(2, '0')}:${String(jadwal.getMinutes()).padStart(2, '0')}` : '07:00'} min={isoTgl()} maks={form.deadline || undefined} ya="Terbit" hapus={jadwal ? 'Terbitkan langsung saja' : undefined} onHapus={() => set({ scheduledAt: null })} onPilih={(t, j) => { const d = new Date(`${t}T${j}:00`); if (d.getTime() <= Date.now()) { R.kabari('Waktunya sudah lewat', { sub: 'Tugas langsung terbit begitu kamu menahan tombolnya.', ikon: 'info' }); set({ scheduledAt: null }); } else set({ scheduledAt: d.toISOString() }); }} onTutup={() => setLembar(null)} />}
     {lembar === 'untuk' && <LembarUntuk store={store} form={form} set={set} sudah={sudah} onTutup={() => setLembar(null)} />}
     {lembar === 'petunjuk' && <LembarPetunjuk nilai={form.deskripsi} onSimpan={t => set({ deskripsi: t })} onTutup={() => setLembar(null)} />}
-    {lembar === 'tambah' && <LembarTambah mapel={form.mapel} bab={form.materi} nArsip={(store.getTugasArsip?.() || []).length} onTulis={s => masuk([s])} onDraf={() => setLembar('draf')} onArsip={() => setLembar('arsip')} onMasuk={masuk} onTutup={() => setLembar(l => (l === 'tambah' ? null : l))} />}
+    {lembar === 'tambah' && <LembarTambah mapel={form.mapel} bab={form.materi} nArsip={(store.getTugasArsip?.() || []).length} onTulis={s => masuk([s])} nPaket={babBerpaket(form.mapel, form.jenjang).length} onPaket={() => setLembar('paket')} onDraf={() => setLembar('draf')} onArsip={() => setLembar('arsip')} onMasuk={masuk} onTutup={() => setLembar(l => (l === 'tambah' ? null : l))} />}
     {lembar === 'draf' && <LembarDraf mapel={form.mapel} jenjang={form.jenjang} bab={form.materi} onPakai={masuk} onTutup={() => setLembar(null)} />}
+    {lembar === 'paket' && <LembarPaket mapel={form.mapel} jenjang={form.jenjang} bab={form.materi} onPakai={masuk} onTutup={() => setLembar(null)} />}
     {lembar === 'arsip' && <LembarArsip store={store} mapel={form.mapel} jenjang={form.jenjang} onPakai={masuk} onTutup={() => setLembar(null)} />}
     {tanya && <Tanya judul="Susunan soalnya berubah" ket={`${kumpul.length} siswa sudah mengumpulkan. Nilai mereka tetap dari soal yang lama, dan pembahasannya bisa tidak cocok lagi.`} ya="Tetap simpan" onYa={simpan} onTutup={() => setTanya(false)} />}</>;
 }

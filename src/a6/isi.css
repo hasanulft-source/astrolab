@@ -181,6 +181,7 @@
 .a-uraian{display:grid;justify-items:start;gap:4px;margin-top:12px;font-size:.9375rem;line-height:1.55}
 .a-bahas .a-uraian .a-rumus{margin:0 0 2px;font-size:1.0625rem}
 .a-hitungan{font:600 1rem/1.5 var(--judul);color:var(--tinta);padding-left:12px}
+.a-hitungan>span{display:inline-block}
 .a-lanjutan{margin-top:18px;padding-top:14px;border-top:1px solid var(--garis)}
 .a-lanjutan h4{font:600 .9375rem/1.4 var(--teks);letter-spacing:0;margin-bottom:8px}
 .a-rubrik-hasil{display:grid;gap:5px;margin-top:10px;font-size:.9375rem;color:var(--tinta-3)}

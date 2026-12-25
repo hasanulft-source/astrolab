@@ -1,0 +1,55 @@
+// IPA VII, Bab 4: bekal mengajar tiap pertemuan dan paket tugas T1–T4. Hanya diunduh aplikasi guru.
+// Paketnya dibuat dari berkas Excel di folder perangkat ajar dengan uji/ubah-tugas.py.
+import paket from './ipa7-4.tugas.json';
+
+const bekal = [
+  {
+    perangkat: 'Anchor 4.1, 3 JP', video: 'Episode 1, Balapan ke Kantin', siapkan: 'Meteran, kapur atau lakban',
+    inti: 'Jarak menjumlahkan semua lintasan. Perpindahan hanya melihat titik awal dan titik akhir. Kelajuan rata-rata memakai waktu total, termasuk waktu berhenti.',
+    alur: [['Pemantik', '10 menit', 'Putar Episode 1 sampai Box menyebut 120 m. Tanya siapa yang lebih cepat, tulis suara terbanyak di papan.'], ['Ukur', '25 menit', 'Satu siswa berjalan 10 m lalu berbalik 4 m. Kelas mengukur jarak dan perpindahannya dengan meteran.'], ['Hitung', '65 menit', 'Anchor 4.1 bagian A dan B. Satu rumus tiap langkah, setiap angka disertai satuannya.'], ['Penutup', '20 menit', 'Cocokkan jawaban, lalu siswa menulis tebakan motor lawan citah.']],
+    miskonsepsi: [['Jarak dan perpindahan itu sama saja.', 'Minta siswa berjalan bolak-balik, lalu tanya: kakimu menempuh berapa, kamu pindah berapa?'], ['Kelajuan rata-rata adalah rata-rata dari kelajuannya.', 'Contoh: 40 km dalam 1 jam, lalu 40 km dalam 0,5 jam. Rata-rata angkanya 60 km/jam, padahal 80 km ÷ 1,5 jam = 53 km/jam.'], ['Waktu berhenti tidak dihitung.', 'Tanya jam berangkat dan jam tibanya. Selisihnya itulah waktu total.']],
+    tanya: [['Lari satu putaran, kelajuannya nol juga?', 'Tidak. Kelajuan memakai jarak, jadi tetap ada. Yang nol adalah kecepatan rata-ratanya, karena kecepatan memakai perpindahan.'], ['Apa bedanya kelajuan dan kecepatan?', 'Kelajuan hanya besarnya, dihitung dari jarak. Kecepatan punya arah, dihitung dari perpindahan. Untuk gerak lurus tanpa berbalik, besarnya sama.'], ['Speedometer menunjukkan kelajuan rata-rata?', 'Bukan. Speedometer menunjukkan kelajuan saat itu juga.']],
+    atas: 'Hitung kelajuan rata-rata perjalanan ke sekolah dari jarak di peta, jam berangkat, dan jam tiba. Bandingkan dua hari.', bawah: 'Pakai angka bulat dulu, misalnya 60 m dalam 20 s. Desimal menyusul sesudah polanya dapat.'
+  },
+  {
+    perangkat: 'LKPD 4.1, 2 JP', video: 'Episode 1, satu menit terakhir', siapkan: 'Tidak ada alat khusus',
+    inti: 'Dua kelajuan hanya boleh dibandingkan kalau satuannya sama. Angka 3,6 datang dari 3.600 s dibagi 1.000 m.',
+    alur: [['Pemantik', '8 menit', 'Putar lagi bagian motor lawan citah. Buka tebakan pertemuan lalu.'], ['Hitung', '35 menit', 'LKPD 4.1 bagian B dan C, enam benda diubah ke m/s.'], ['Bandingkan', '25 menit', 'Bagian D: urutkan, lalu hitung selisih dan berapa kalinya.'], ['Penutup', '12 menit', 'Terbitkan T1 dan kerjakan soal nomor 1 bersama.']],
+    miskonsepsi: [['Angka yang lebih besar pasti lebih cepat.', 'Bandingkan 63 cm dengan 19 m dulu, baru kembali ke kelajuan.'], ['Ke m/s dikali 3,6.', 'Ajarkan cara mengecek arah: untuk kelajuan yang sama, angka km/jam selalu lebih besar.'], ['1 jam = 60 sekon.', 'Tulis urutannya di papan: 1 jam = 60 menit = 3.600 s.']],
+    tanya: [['Kenapa fisika memakai m/s?', 'Meter dan sekon adalah satuan dasar. Rumus lain, misalnya F = m × a, baru cocok kalau memakai satuan dasar.'], ['Kenapa rambu jalan memakai km/jam?', 'Jarak perjalanan dihitung dalam km dan waktunya dalam jam, jadi lebih mudah dibayangkan.'], ['Berapa kecepatan bunyi?', 'Di udara sekitar 340 m/s, sama dengan 1.224 km/jam.']],
+    atas: 'Buat tabel konversi sendiri untuk 10, 20, sampai 100 km/jam, lalu cari pola kenaikannya.', bawah: 'Hafalkan satu patokan saja: 18 km/jam = 5 m/s. Yang lain dicari dari kelipatannya.'
+  },
+  {
+    perangkat: 'LKPD 4.2, 3 JP', video: 'Episode 2, Box Jalan Santai', siapkan: 'Meteran atau tali 10 m, lakban, 5 sampai 6 HP sebagai stopwatch',
+    inti: 'Grafik jarak terhadap waktu bercerita lewat kemiringannya. Mendatar berarti diam, miring lurus berarti kecepatan tetap, makin curam berarti makin cepat.',
+    alur: [['Pemantik', '10 menit', 'Episode 2, lalu dugaan bentuk grafik benda diam.'], ['Ukur', '35 menit', 'LKPD 4.2 bagian B di koridor, dua percobaan. Data cadangannya sudah ada di LKPD.'], ['Gambar', '35 menit', 'Kedua percobaan di satu kotak, warnanya berbeda.'], ['Hitung', '30 menit', 'Bagian D dan E: kecepatan tiap selang, lalu s = v × t.'], ['Penutup', '10 menit', 'Tebakan tentang garis yang melengkung.']],
+    miskonsepsi: [['Garis naik berarti jalannya menanjak.', 'Siswa tadi berjalan di lantai datar, grafiknya tetap naik. Sumbu tegaknya jarak, bukan ketinggian.'], ['Garis mendatar berarti bergerak tetap.', 'Tunjuk dua titik di garis itu dan tanya: jaraknya berubah tidak?'], ['Garis yang lebih panjang lebih cepat.', 'Bandingkan dua garis pada waktu yang sama. Yang dilihat kemiringannya.']],
+    tanya: [['Grafiknya bisa turun?', 'Bisa, kalau sumbu tegaknya posisi. Artinya bendanya kembali mendekati titik awal. Kalau sumbunya jarak tempuh, garisnya tidak pernah turun.'], ['Bisakah garisnya tegak lurus?', 'Tidak. Itu berarti berpindah tanpa perlu waktu.'], ['Titik kami tidak lurus, salah?', 'Tidak. Langkah manusia tidak persis tetap dan jempol di stopwatch sedikit terlambat. Tarik garis lurus yang paling dekat dengan titik-titiknya.']],
+    atas: 'Minta siswa membuat grafik cerita: berangkat, singgah di kantin, lalu kembali ke kelas. Temannya menebak ceritanya.', bawah: 'Mulai dari tabel dua baris dan pertanyaan yang sama terus: bertambah berapa?'
+  },
+  {
+    perangkat: 'LKPD 4.3 atau versi Lab, 2 JP', video: 'Episode 3, Speedometer Labi-labi', siapkan: 'Lab Labi-labi di komputer atau HP, satu berdua',
+    inti: 'Percepatan adalah perubahan kecepatan tiap sekon. Di grafik kecepatan, kemiringannya percepatan dan luas di bawahnya jarak.',
+    alur: [['Pemantik', '8 menit', 'Dua labi-labi sampai 10 m/s, satu dalam 5 s, satu dalam 10 s. Siapa yang lebih cepat bertambah cepat?'], ['Ukur dan gambar', '35 menit', 'Lab Labi-labi, atau tabel speedometer di LKPD bagian B.'], ['Hitung', '27 menit', 'Tiga bagian perjalanan: dipercepat, tetap, diperlambat.'], ['Penutup', '10 menit', 'Bandingkan garis mendatar di dua jenis grafik. Terbitkan T2.']],
+    miskonsepsi: [['Percepatan besar berarti kecepatannya besar.', 'Motor yang baru berangkat bisa punya percepatan besar padahal masih pelan. Motor yang melaju tetap 60 km/jam percepatannya nol.'], ['Tanda minus berarti mundur.', 'Tanya kecepatannya sesaat sesudah direm. Selama angkanya masih positif, bendanya masih maju.'], ['Mendatar di grafik kecepatan berarti diam.', 'Minta siswa membaca sumbu tegaknya keras-keras sebelum menjawab.']],
+    tanya: [['Kenapa sekonnya dikuadratkan?', 'm/s² dibaca m/s tiap s. Dibagi sekon dua kali: sekali untuk kecepatan, sekali untuk perubahannya.'], ['Belok dengan kelajuan tetap, ada percepatannya?', 'Ada, karena arahnya berubah. Di kelas VII kita batasi pada gerak lurus.'], ['Kalau percepatannya tetap, grafik jaraknya seperti apa?', 'Melengkung ke atas, karena tiap sekon jaraknya bertambah makin banyak.']],
+    atas: 'Cari jarak dari luas segitiga di bawah garis yang naik, lalu cocokkan dengan jarak di lab.', bawah: 'Pakai tabel tiap 1 s dan tanya terus: bertambah berapa tiap sekon? Rumusnya menyusul.'
+  },
+  {
+    perangkat: 'LKPD 4.4 atau versi Lab, 3 JP', video: 'Episode 4, Troli Kantin', siapkan: 'Timbangan, dua neraca pegas, empat benda: botol air, buku, tempat pensil, kotak bekal',
+    inti: 'Percepatan ditentukan gaya total dan massa. Massa tetap di mana pun, berat bergantung pada gravitasi. Aksi dan reaksi selalu pada dua benda.',
+    alur: [['Pemantik', '10 menit', 'Episode 4, lalu dugaan troli 2 kg dan 4 kg.'], ['Data dan grafik', '40 menit', 'Lab Troli, atau tabel percobaan di LKPD bagian B.'], ['Ukur', '30 menit', 'Massa di timbangan, berat di neraca pegas. Hitung w ÷ m keempat benda.'], ['Aksi dan reaksi', '15 menit', 'Dua neraca pegas dikaitkan dan ditarik berlawanan.'], ['Hitung', '25 menit', 'Latihan bagian F.']],
+    miskonsepsi: [['Berat dan massa sama, buktinya timbangan menulis kg.', 'Timbangan mengukur gaya tekan, lalu menampilkannya sebagai massa. Tunjukkan botol yang sama di timbangan (kg) dan di neraca pegas (N).'], ['Reaksi muncul sesudah aksi.', 'Tarik dua neraca yang dikaitkan. Kedua jarumnya naik bersamaan.'], ['Benda berat jatuh lebih cepat.', 'Tarikannya lebih besar, massanya juga lebih besar. w ÷ m tetap 10 N/kg. Jatuhkan buku dan kertas yang diremas bersamaan.']],
+    tanya: [['g itu 10 atau 9,8?', 'Nilai yang lebih teliti 9,8 N/kg. Dibulatkan 10 supaya hitungannya ringan. Nilai yang dipakai selalu ditulis di soal.'], ['Satuannya N/kg atau m/s²?', 'Dua-duanya benar dan angkanya sama. N/kg lebih mudah dipahami saat menghitung berat.'], ['Gayanya sama, kenapa yang kecil terdorong lebih jauh?', 'a = F ÷ m. Gayanya sama, massanya lebih kecil, jadi percepatannya lebih besar.']],
+    atas: 'Kotak misteri di Lab Troli: tentukan massanya hanya dari gaya dan percepatan.', bawah: 'Tutup dulu bentuk m = F ÷ a. Kuasai F = m × a dengan angka bulat, baru dibalik.'
+  },
+  {
+    perangkat: 'LKPD 4.5, 2 JP', video: 'Episode 5, Tarik Tambang dan Lemari Keras Kepala', siapkan: 'Neraca pegas, balok atau kotak pensil berisi, amplas atau kain, plastik licin',
+    inti: 'Yang mengubah gerak adalah resultan. Kalau resultannya nol, geraknya tidak berubah: tetap diam, atau tetap melaju lurus.',
+    alur: [['Pemantik', '8 menit', 'Episode 5. Lemari didorong 100 N tetapi diam, ke mana gayanya?'], ['Ukur', '27 menit', 'Bagian B: gaya saat balok mulai bergerak dan saat kecepatannya tetap, di tiga permukaan.'], ['Hitung', '35 menit', 'Bagian C dan F: resultan dulu, baru percepatan.'], ['Penutup', '10 menit', 'Hukum I Newton lewat cerita bus dan sabuk pengaman. Terbitkan T3, lalu T4 sebagai persiapan ulangan.']],
+    miskonsepsi: [['Benda yang bergerak pasti punya gaya total.', 'Kecepatan tetap berarti percepatannya nol, jadi resultannya nol. Dorongannya hanya mengimbangi gesekan.'], ['Gaya gesek selalu sama besar.', 'Selama diam, gesekannya menyesuaikan dorongan. Baca neraca saat ditarik makin kuat: angkanya naik, baloknya belum bergerak.'], ['Ada gaya yang mendorong penumpang ke depan saat bus direm.', 'Tanya siapa yang mendorong. Tidak ada. Badannya hanya mempertahankan gerak majunya.']],
+    tanya: [['Kenapa mulai menggeser lebih berat daripada menjaganya tetap bergerak?', 'Gesekan terbesar saat diam lebih besar daripada gesekan saat bergerak. Di alat lemari tadi, 120 N lawan 100 N.'], ['Gesekan bergantung pada luas permukaan?', 'Untuk benda padat sehari-hari hampir tidak. Yang menentukan kekasaran permukaan dan seberapa kuat keduanya saling menekan.'], ['Kalau tidak ada gesekan sama sekali?', 'Kita tidak bisa berjalan, motor tidak bisa mengerem, dan benda yang bergerak tidak berhenti sendiri.']],
+    atas: 'Rancang percobaan untuk menguji apakah gesekan bergantung pada luas permukaan, memakai balok yang sama dengan sisi berbeda.', bawah: 'Gambar dulu dua panahnya. Siswa boleh menghitung kalau arah kedua panah sudah benar.'
+  }
+];
+export default { id: 'ipa7-4', bekal, paket };

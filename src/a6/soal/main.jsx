@@ -127,11 +127,11 @@ function Grafik({ q, j, ubah }) {
 }
 
 // ─── Isi angka dengan satuannya ───
-function Angka({ q, j, ubah }) {
+function Angka({ q, j, ubah, sendiri }) {
   const a = j?.angka ?? '', s = j?.satuan ?? null, S = q.pilihanSatuan || [], dg = useRef(null), em = useRef(null), lay = useRef(null), minus = (bacaAngka(q.jawabanAngka) || 0) < 0 || q.bolehMinus;
   const kirim = (A, s_) => ubah(A || s_ ? { angka: A, satuan: s_ } : undefined);
   const tekan = n => { if (n === 'x') { if (!a) return; kirim(a.slice(0, -1), s); return; } if (a.replace(/[-,]/g, '').length > 6 || (n === ',' && a.includes(','))) { B(lay.current).set({ x: 9 }).ke({ x: 0 }, 'riang'); Bunyi.salah(); return; } kirim(a + (n === ',' && !a.replace('-', '') ? '0,' : n), s); requestAnimationFrame(() => { const t = dg.current?.lastElementChild; if (t) B(t).set({ y: 34, s: .5, o: 0 }).ke({ y: 0, s: 1, o: 1 }, 'lenting'); }); };
-  useEffect(() => { const f = e => { if (e.target.closest?.('input,textarea')) return; if (/^[0-9]$/.test(e.key)) tekan(e.key); else if (e.key === ',' || e.key === '.') tekan(','); else if (e.key === 'Backspace') tekan('x'); else if (e.key === '-' && minus) kirim(a.startsWith('-') ? a.slice(1) : '-' + a, s); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); });
+  useEffect(() => { const f = e => { if (e.target.closest?.('input,textarea') || (sendiri && !lay.current?.parentElement.contains(document.activeElement))) return; if (/^[0-9]$/.test(e.key)) tekan(e.key); else if (e.key === ',' || e.key === '.') tekan(','); else if (e.key === 'Backspace') tekan('x'); else if (e.key === '-' && minus) kirim(a.startsWith('-') ? a.slice(1) : '-' + a, s); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); });
   return <><div className={'a-layar-angka' + (a ? ' a-isi' : '')} aria-live="polite" ref={lay}><span className="a-dg" ref={dg}>{[...a].map((x, i) => <i key={i}>{x === '-' ? '−' : x}</i>)}</span><em ref={em}>{S.length ? s || '' : q.satuan || ''}</em></div>
     {(S.length > 0 || minus) && <div className="a-satuan">{minus && <button type="button" aria-pressed={a.startsWith('-')} onClick={() => kirim(a.startsWith('-') ? a.slice(1) : '-' + a, s)}>± minus</button>}{S.map(x => <button type="button" key={x} aria-pressed={s === x} onClick={() => { kirim(a, x); requestAnimationFrame(() => em.current && B(em.current).set({ x: -14, s: .6, o: 0 }).ke({ x: 0, s: 1, o: 1 }, 'lenting')); }}>{x}</button>)}</div>}
     <div className="a-papan">{[1, 2, 3, 4, 5, 6, 7, 8, 9, ',', 0, 'x'].map(x => <button type="button" key={x} aria-label={x === 'x' ? 'Hapus' : x === ',' ? 'Koma' : undefined} onClick={() => tekan(String(x))}>{x === 'x' ? <Ik n="hapus" u={27} /> : x}</button>)}</div></>;
@@ -178,6 +178,8 @@ const TabelLatihan = p => <KerjakanTabel {...p} Pilih={Pilih} />;
 
 const BENTUK = { pg: Pilih, tf: BenarSalah, komplex: Beberapa, pasang: Tali, urut: Urut, grafik: Grafik, angka: Angka, geser: Perkiraan, essay: Esai, refleksi: Refleksi, pseudocode: Algoritma, debug: CariSalah, excel: RumusTabel, sandbox: TabelLatihan };
 export const adaBentuk = t => !!BENTUK[t];
+// Tempat menjawabnya saja, tanpa pertanyaannya. Dipakai cek singkat di tengah materi. sendiri = papan ketik hanya dipakai kalau isiannya sedang disentuh
+export function TempatJawab({ q, ...p }) { const Isi = BENTUK[q.type]; return Isi ? <Isi q={q} {...p} /> : null; }
 // Satu soal lengkap: pertanyaan, tabel, gambar, lalu tempat menjawabnya
 const SENDIRI = ['pg', 'komplex', 'excel']; // bentuk yang menampilkan kuncinya di tempat
 export function Soal({ q, j, ubah, ke, poin, benih, kunci }) {

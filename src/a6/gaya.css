@@ -23,6 +23,7 @@ html.a6 #root{height:100%}
 .a-hp :where(button){background:none;border:0;padding:0;cursor:pointer}
 .a-hp :where(a){color:inherit}
 .a-hp [hidden]{display:none!important}
+.a-hp :where([tabindex]:focus){outline:none}
 .a-hp :where(:focus-visible){outline:3px solid var(--amber);outline-offset:3px}
 .a-ik{flex:none;display:block}
 
@@ -140,7 +141,8 @@ html.a6 #root{height:100%}
 .a-cap[data-w=karang]{background:var(--karang-l);color:var(--karang-t)}
 .a-cap[data-w=langit]{background:var(--langit-l);color:var(--langit-t)}
 .a-cincin{position:relative;display:inline-grid;place-items:center;width:var(--u);height:var(--u);flex:none}
-.a-cincin svg{position:absolute;inset:0}
+.a-cincin>svg{position:absolute;inset:0}
+.a-cincin span .a-ik{display:block}
 .a-cincin span{font:700 .8125rem/1.05 var(--judul);text-align:center}
 .a-kaki{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:14px var(--tepi) max(18px,calc(var(--aman-b) + 2px));background:linear-gradient(#0000,var(--latar) 26%);display:flex;gap:10px}
 .a-kaki .a-tmb{flex:1}

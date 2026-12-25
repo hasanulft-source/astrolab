@@ -16,7 +16,7 @@ export const tulisTgl = (d, { hari = false, tahun = false, pendek = false } = {}
 export const jamTulis = d => { const x = new Date(d); return `${String(x.getHours()).padStart(2, '0')}.${String(x.getMinutes()).padStart(2, '0')}`; };
 export const dekat = (d, kini = Date.now()) => { const n = bedaHari(d, kini); return n === 0 ? 'hari ini' : n === 1 ? 'besok' : n === -1 ? 'kemarin' : n > 1 && n < 7 ? HARI[new Date(d).getDay()] : n < 0 && n > -7 ? `${-n} hari lalu` : tulisTgl(d, { pendek: true }); };
 // Angka dan satuannya tetap satu baris (spasi yang tidak bisa dipatahkan)
-export const rapat = s => String(s ?? '').replace(/(\d) (?=(?:°[CFR]?|K|[kcmdµn]?m[²³]?|[kmµ]?g|[mkM]?[JNWVALs]|k?Hz|Pa|mol|cd|kal|km\/jam|m\/s²?|m\/menit|g\/cm³|kg\/m³|J\/\(kg|poin|menit|jam|detik|sekon|siswa|soal|kali|persen)(?![\p{L}]))/gu, '$1\u00a0');
+export const rapat = s => String(s ?? '').replace(/(\d) (?=(?:°[CFR]?|K|[kcmdµn]?m[²³]?|[kmµ]?g|[mkM]?[JNWVALs]|k?Hz|Pa|mol|cd|kal|km\/jam|m\/s²?|m\/menit|g\/cm³|kg\/m³|J\/\(kg|poin|menit|jam|detik|sekon|siswa|soal|kali|persen)(?![\p{L}]))/gu, '$1\u00a0').replace(/\(([\p{L}]) = (?=\d)/gu, '($1\u00a0=\u00a0');
 export const kapital = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
 export const salamJam = t => { const j = new Date(t).getHours(); return j < 11 ? 'Pagi' : j < 15 ? 'Siang' : j < 18 ? 'Sore' : 'Malam'; };
 export const kapanTenggat = t => (Number.isFinite(t) && t ? `${dekat(t)} ${jamTulis(t)}` : 'tanpa tenggat');
@@ -123,15 +123,23 @@ function pasangLirik() {
   if (lirik) return; lirik = true;
   document.addEventListener('pointerdown', e => { if (tenang()) return; document.querySelectorAll('.a-maskot').forEach(m => { const r = m.getBoundingClientRect(), l = m.querySelector('.a-lirik'); if (!l || !r.width || r.bottom < 0 || r.top > innerHeight) return; const dx = jepit((e.clientX - r.left - r.width / 2) / 220, -1, 1), dy = jepit((e.clientY - r.top - r.height / 2) / 260, -1, 1); l.style.transform = `translate(${(dx * .045).toFixed(3)}px,${(dy * .03).toFixed(3)}px)`; clearTimeout(m._t); m._t = setTimeout(() => { l.style.transform = ''; }, 900); }); }, true);
 }
-export function Maskot({ jenis = 'box_o', raut = 'biasa', l = 100, className = '' }) {
-  useEffect(pasangLirik, []);
+function Wajah({ jenis, raut, l }) {
   const d = useMemo(() => '-' + (hash(jenis + l) % 30) / 10 + 's', [jenis, l]);
   const [w, h, a, b, c] = MUKA[jenis], v = jenis === 'bot' ? 1 / .75 : 1, m = [(b[0] - a[0]) * w, (b[1] - a[1]) * h, (c[0] - a[0]) * w * v, (c[1] - a[1]) * h * v, a[0] * w, a[1] * h].map(x => x.toFixed(2)).join(' ');
-  return <span className={'a-maskot ' + className} style={{ '--l': l + 'px' }}><img src={aset(jenis)} alt="" draggable="false" width={w} height={h} /><svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><g transform={`matrix(${m})`}><g className="a-lirik">
+  return <g transform={`matrix(${m})`}><g className="a-lirik">
     {jenis === 'bot'
       ? <g fill="#7ff0e6" stroke="#7ff0e6" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 6px #7ff0e6aa)' }}>{raut === 'senang' ? <><path className="a-mata" d="M.25 .40q.07-.10 .14 0M.61 .40q.07-.10 .14 0" fill="none" strokeWidth=".036" /><path d="M.43 .53q.07 .07 .14 0" fill="none" strokeWidth=".026" /></> : <><g className="a-mata a-kedip" style={{ animationDelay: d }}><rect x=".27" y=".29" width=".095" height=".15" rx=".042" stroke="none" /><rect x=".635" y=".29" width=".095" height=".15" rx=".042" stroke="none" /></g><rect className="a-mulut" x=".44" y=".545" width=".12" height=".024" rx=".012" stroke="none" /></>}</g>
       : <><g fill="#1a0e05" stroke="#1a0e05" strokeLinecap="round">{raut === 'senang' ? <><path className="a-mata" d="M.12 .31q.08-.13 .16 0M.72 .31q.08-.13 .16 0" fill="none" strokeWidth=".052" /><path d="M.36 .50q.14 .17 .28 0" fill="none" strokeWidth=".05" /></> : raut === 'sedih' ? <><g className="a-mata a-kedip" style={{ animationDelay: d }}><rect x=".14" y=".17" width=".125" height=".215" rx=".045" stroke="none" /><rect x=".735" y=".17" width=".125" height=".215" rx=".045" stroke="none" /></g><path d="M.09 .085L.29 .03M.71 .03L.91 .085" strokeWidth=".046" /><path d="M.38 .60q.12-.07 .24 0" fill="none" strokeWidth=".05" /></> : <><g className="a-mata a-kedip" style={{ animationDelay: d }}><rect x=".14" y=".15" width=".125" height=".235" rx=".045" stroke="none" /><rect x=".735" y=".15" width=".125" height=".235" rx=".045" stroke="none" /></g><path d="M.09 .045h.22M.69 .045h.22" strokeWidth=".046" /><path d="M.37 .575q.13 .07 .26 0" fill="none" strokeWidth=".05" /></>}</g><g fill="#ff6b5a" opacity=".42"><circle cx=".045" cy=".52" r=".07" /><circle cx=".955" cy=".52" r=".07" /></g></>}
-  </g></g></svg></span>;
+  </g></g>;
+}
+export function Maskot({ jenis = 'box_o', raut = 'biasa', l = 100, className = '' }) {
+  useEffect(pasangLirik, []); const [w, h] = MUKA[jenis];
+  return <span className={'a-maskot ' + className} style={{ '--l': l + 'px' }}><img src={aset(jenis)} alt="" draggable="false" width={w} height={h} /><svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><Wajah jenis={jenis} raut={raut} l={l} /></svg></span>;
+}
+// Maskot di dalam gambar SVG, dipakai alat interaktif di materi. x dan y = sudut kiri atasnya, l = lebarnya.
+export function MaskotSvg({ jenis = 'box_o', raut = 'biasa', x = 0, y = 0, l = 60 }) {
+  const [w, h] = MUKA[jenis];
+  return <svg x={x} y={y} width={l} height={l * h / w} viewBox={`0 0 ${w} ${h}`} overflow="visible" aria-hidden="true"><image href={aset(jenis)} width={w} height={h} /><Wajah jenis={jenis} raut={raut} l={l} /></svg>;
 }
 
 // ─── Teks yang ditulis guru: baris baru dan tautan tetap jalan ───

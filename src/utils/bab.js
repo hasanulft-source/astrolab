@@ -2,6 +2,9 @@
 // materiLatihan.bab, tugas.materi, dan latihanSoal.bab. Daftar, urutan, saran, dan penggantian namanya
 // dikumpulkan di sini supaya ketiganya selalu ditulis sama.
 
+import { PAKET } from "../a6/isi/bab/katalog";
+import { tingkat } from "./kelas";
+
 const ROMAWI = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"];
 const AWALAN = /^\s*bab\s*(\d+|[ivx]+)\b[\s—–:.-]*/i;
 
@@ -14,12 +17,10 @@ const kata = b => judulBab(b).toLowerCase().match(/[a-z]{4,}/g) || [];
 // Bab yang sudah ada dipakai untuk lab kalau nomornya sama dan judulnya kosong ("BAB 06") atau memang serupa.
 export const babCocok = (b, l) => nomorBab(b) === l.nomorBab && (!kata(b).length || kata(b).some(k => kata(l.bab).includes(k)));
 
-const BAKU = {
-  "IPA|VII": ["Hakikat Ilmu Sains dan Metode Ilmiah", "Zat dan Perubahannya", "Suhu, Kalor, dan Pemuaian", "Gerak dan Gaya", "Klasifikasi Makhluk Hidup", "Ekologi dan Pelestarian Lingkungan", "Bumi dan Tata Surya"],
-};
+const BAKU = Object.fromEntries(Object.entries(PAKET).map(([k, L]) => [k, L.map(b => b.judul)]));
 // Saran nama lengkap untuk "BAB 03" atau "Suhu & Kalor". null kalau sudah pas atau tidak yakin.
 export function saranBab(nama, jenjang, mapel) {
-  const daftar = BAKU[`${mapel}|${jenjang}`];
+  const daftar = BAKU[`${mapel}|${tingkat(jenjang)}`];
   if (!daftar) return null;
   const k = kata(nama), n = nomorBab(nama);
   let pilih = 0, skor = 0;
@@ -29,7 +30,7 @@ export function saranBab(nama, jenjang, mapel) {
   const baru = `Bab ${pilih} — ${daftar[pilih - 1]}`;
   return baru === nama ? null : baru;
 }
-export const namaBaku = (jenjang, mapel) => (BAKU[`${mapel}|${jenjang}`] || []).map((j, i) => `Bab ${i + 1} — ${j}`);
+export const namaBaku = (jenjang, mapel) => (BAKU[`${mapel}|${tingkat(jenjang)}`] || []).map((j, i) => `Bab ${i + 1} — ${j}`);
 
 const rapikan = x => String(x || "").trim();
 // Semua nama bab yang dipakai satu kelas dan mapel, beserta isinya.

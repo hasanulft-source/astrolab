@@ -4,7 +4,7 @@ import { B, getar, muncul, tenang } from '../pegas';
 import { faseBulan, namaFase } from '../cincin';
 import { Langit, useSalam, useTarikSegar } from '../langit';
 import { Lembar, useLebar, useRangka } from '../rangka';
-import { aset, awalHari, Bagian, bedaHari, Cap, HR, jamTulis, kapital, Lajur, Maskot, salamJam, Tmb, tulisTgl, Ubin, useKini } from '../dasar';
+import { aset, awalHari, Bagian, bedaHari, Cap, CincinIsi, HR, jamTulis, kapital, Lajur, Maskot, salamJam, Tmb, tulisTgl, Ubin, useKini } from '../dasar';
 import { Ik, Logo } from '../ikon';
 import { BarisLewat, BarisNanti, BarisTugas, apiGambar, guruSaya, kapanTenggat, namaPendek, tingkat, useMintaAkses, useTerlihat } from './bersama';
 import { LembarKabar, susunKabar } from './kabar';
@@ -14,6 +14,7 @@ import { isLewat, kemajuanKelas, nSoal, pilahTugas, ts } from '../../utils/tugas
 import { cariLab, sesiTerbuka } from '../../utils/lab-store';
 import { ribu } from '../pegas';
 import { mapelJenjang } from '../../utils/kelas';
+import { babBerjalan } from '../bab/bahan';
 
 const DARI = -14, SAMPAI = 21, JAM = 3600000;
 const KATA = ['Tidak ada', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan'];
@@ -87,7 +88,7 @@ export function Beranda({ user, store, navigate }) {
   const kerja = hari === 0 ? P.kerjakan : H.kerja, fokus = kerja[0], lainnya = kerja.slice(1, hari === 0 ? 4 : 9), nHari = P.kerjakan.filter(d => Number.isFinite(d.batas) && bedaHari(d.batas, hari0) <= 0).length;
   const labs = store.getMateriList().filter(m => m.tipe === 'lab' && m.jenjang === user.jenjang && cariLab(m.labId)).sort((a, b) => (b.sesi || 0) - (a.sesi || 0) || (b.createdAt || 0) - (a.createdAt || 0)), lab = labBuka[0] || labs.find(m => !store.isMateriDone(m.id)) || labs[0];
   const K = susunKabar(store, user, kini), kabarIsi = K.filter(k => !(lihat.buang || []).includes(k.id)), adaBaru = kabarIsi.some(k => k.t > (lihat.t || 0));
-  const misi = store.isMissionActive(user.jenjang) ? store.getMission(user.jenjang) : null;
+  const misi = store.isMissionActive(user.jenjang) ? store.getMission(user.jenjang) : null, belajar = babBerjalan(store, user), langkah = belajar && (!belajar.m.mulai ? 'Mulai dari cek awal' : belajar.m.kini > belajar.m.n ? 'Tinggal cek akhir' : `Pertemuan ${belajar.m.kini}, ${belajar.b.p[belajar.m.kini - 1]}`);
   const kosong = !fokus && !H.selesai.length && !H.lewat.length && !H.nanti.length && !H.uji.length && !H.bulan.length;
   const judul = ujiJalan ? 'Ujian sedang berlangsung' : nHari ? `${kata(nHari)} tugas untuk hari ini` : P.kerjakan.length ? `${kata(P.kerjakan.length)} tugas menunggu` : 'Tugasmu beres semua';
   return (
@@ -112,6 +113,7 @@ export function Beranda({ user, store, navigate }) {
           {H.bulan.map(() => (kosong || (!fokus && !H.selesai.length && !H.uji.length) ? <button type="button" key="bl" className="a-fokus a-malam" data-tumbuh="" onClick={() => (adaLabBulan ? navigate('lab', { materiId: adaLabBulan.id }) : getar(6))}><span className="a-gbr a-bola"><img src={aset('bulan')} alt="" draggable="false" /></span><Cap w="gelap" i="jam">Sesudah Magrib</Cap><h3>Bulan purnama</h3><p>Lihat ke timur</p>{adaLabBulan && <span className="a-tmb a-utama a-kecil">Coba di Lab Bulan</span>}</button> : <div key="bl" className="a-baris" style={{ '--sela': '62px' }}><Ubin n="bulan" w="langit" u={48} /><span><b>Bulan purnama</b><small>Lihat ke timur sesudah Magrib</small></span><span /></div>))}
           {kosong && !(hari === 0 && ujiJalan) && <div className="a-kosong-hari"><Maskot jenis="box_o" raut="senang" l={104} /><div><h3>{hari === 0 ? 'Beres semua' : 'Kosong'}</h3><p>{hari === 0 ? 'Tidak ada tugas yang menunggu. Kalau mau, coba satu lab atau latihan.' : hari > 0 ? 'Belum ada tugas atau ujian di hari ini.' : 'Tidak ada tugas atau ujian di hari itu.'}</p></div></div>}
           {hari === 0 && misi && <button type="button" className="a-baris" data-tumbuh="" style={{ '--sela': '62px' }} onClick={() => navigate('mission')}><Ubin n="roket" w="langit" u={48} /><span><b>{misi.judul || 'Misi hari ini'}</b><small>{(misi.misi || []).filter(m => store.isMisiSelesai(m, user.id)).length} dari {(misi.misi || []).length} misi selesai</small></span><Ik n="kanan" u={20} /></button>}
+          {hari === 0 && belajar && <button type="button" className="a-baris" data-tumbuh="" style={{ '--sela': '62px' }} onClick={() => navigate('bab', { mapel: belajar.b.mapel, id: belajar.b.id })}><CincinIsi u={48} tebal={4} isi={belajar.m.maju} dalam={belajar.b.no} /><span><b>{belajar.b.judul}</b><small>{langkah}</small></span><Ik n="kanan" u={20} /></button>}
           {hari === 0 && P.lewat.length > 0 && <button type="button" className="a-baris" style={{ '--sela': '62px' }} onClick={() => navigate('tugas')}><Ubin n="jam" w="karang" u={48} /><span><b>{P.lewat.length} tugas lewat tenggat</b><small>Dihitung 0 sampai kamu minta susulan ke {guruSaya(store)}</small></span><Ik n="kanan" u={20} /></button>}
         </div>
         <KartuPasang />

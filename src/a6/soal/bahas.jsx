@@ -1,6 +1,7 @@
 // Menampilkan satu soal yang sudah dikerjakan: jawaban siswa, kunci, lalu uraiannya. Dipakai siswa dan guru.
 import { Ik } from '../ikon';
-import { Tulisan } from '../dasar';
+import { Fragment } from 'react';
+import { Tulisan, rapat } from '../dasar';
 import { Foto, Kode, Tabel, labelRefleksi } from './main';
 import { koma } from '../pegas';
 import { HURUF, bacaAngka } from '../../utils/kuis-nilai';
@@ -10,11 +11,13 @@ const angka = v => String(v ?? '').replace('.', ',');
 const Kosong = ({ children = 'Tidak dijawab' }) => <em className="a-kosong-jawab">{children}</em>;
 export const Jawab = ({ label = 'Jawabanmu', w, mono, children }) => <div className="a-jawab" data-w={w}><small>{label}</small><div className={mono ? 'a-mono' : ''}>{children}</div></div>;
 
-// Baris pendek yang berisi "=" adalah rumus atau hitungan: rumus pertama disorot, hitungannya di bawahnya
+// Hitungan yang tidak muat satu baris patah tepat sebelum tanda sama dengan
+export const Hitung = ({ children }) => String(children ?? '').split(' = ').map((x, i) => (i > 1 ? <Fragment key={i}>{' '}<span>= {rapat(x)}</span></Fragment> : i ? ` = ${rapat(x)}` : rapat(x)));
+// Baris pendek yang berisi "=" adalah rumus atau hitungan: rumusnya disorot (yang pertama kalau diawali besarannya, dan yang tanpa angka), hitungannya di bawahnya
 const BarisRumus = /^(?=.{3,70}$)(?!.*[.!?]\s+\p{L})[^=]{1,40}=[^=]{1,40}(=[^=]{1,30})?$/u;
 export function Uraian({ children }) {
   const L = String(children || '').split('\n').map(x => x.trim()).filter(Boolean); if (!L.length) return null; let rumus = false;
-  return <div className="a-uraian">{L.map((x, i) => { const r = BarisRumus.test(x) && x.split(/\s+/).length < 16, pertama = r && !rumus; if (r) rumus = true; return r ? <span key={i} className={pertama ? 'a-rumus' : 'a-hitungan'}>{x}</span> : <Tulisan key={i}>{x}</Tulisan>; })}</div>;
+  return <div className="a-uraian">{L.map((x, i) => { const r = BarisRumus.test(x) && x.split(/\s+/).length < 16, pertama = r && ((!rumus && /^\p{L}/u.test(x)) || !/\d/.test(x)); if (r) rumus = true; return r ? <span key={i} className={pertama ? 'a-rumus' : 'a-hitungan'}>{pertama ? rapat(x) : <Hitung>{x}</Hitung>}</span> : <Tulisan key={i}>{rapat(x)}</Tulisan>; })}</div>;
 }
 
 function Opsi({ opsi, kunci, pilih, milik }) {
