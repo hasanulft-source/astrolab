@@ -9,12 +9,13 @@ import { Pelengkap, Uraian } from '../soal/bahas';
 import { LembarRubrik, nilaiRubrik, rubrikSah } from './rubrik';
 import { daftarSoal, depan, lamaHari, perluDinilai, tKe } from './bersama';
 import { withTimeout } from '../../utils/helpers';
+import { disembunyikan } from '../../utils/kelas';
 
 const CEPAT = [0, 50, 70, 85, 100], norma = x => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 // Satu antrean = satu soal di satu tugas. Jawaban yang soalnya sudah dihapus tetap bisa dinilai.
 // Tugas di arsip ikut mengantre selama jawabannya belum dinilai; `tahan` menjaganya tetap terlihat sampai layar ini ditinggalkan.
 export function antreanEsai(store, tugasId, tahan) {
-  const subs = store.getSubs(), perlu = new Set(subs.filter(perluDinilai).map(s => s.tugasId)), T = store.getTugasSemua().filter(t => { if (tugasId) return t.id === tugasId; if (!t.arsip) return true; if (perlu.has(t.id)) tahan?.add(t.id); return perlu.has(t.id) || !!tahan?.has(t.id); }), akun = new Map(store.getAllSiswa().map(s => [s.id, s])), G = [];
+  const subs = store.getSubs(), perlu = new Set(subs.filter(perluDinilai).map(s => s.tugasId)), T = store.getTugasSemua().filter(t => !disembunyikan(t.jenjang, t.mapel)).filter(t => { if (tugasId) return t.id === tugasId; if (!t.arsip) return true; if (perlu.has(t.id)) tahan?.add(t.id); return perlu.has(t.id) || !!tahan?.has(t.id); }), akun = new Map(store.getAllSiswa().map(s => [s.id, s])), G = [];
   T.forEach(t => {
     const S = subs.filter(x => x.tugasId === t.id); if (!S.length) return; const kenal = new Set(), taruh = (id, q, i, js) => { const b = js.filter(j => j.belum); G.push({ id, t, q, i, js, belum: b.length, t0: Math.min(...(b.length ? b : js).map(j => tKe(j.sub.submittedAt))) }); };
     const buat = (sub, r, q, kunci) => ({ key: `${sub.id}|${kunci}`, sub, r, siswa: akun.get(sub.siswaId) || { id: sub.siswaId, nama: sub.siswaId }, belum: r.statusNilai === 'perlu_dinilai', teks: q.type === 'refleksi' ? ['k1', 'k2', 'k3', 'k4'].map(k => r.jawabanRefleksi?.[k] || '').join(' | ') : r.jawabanEssay || '' });
@@ -23,8 +24,8 @@ export function antreanEsai(store, tugasId, tahan) {
   });
   return G.sort((a, b) => (b.belum > 0) - (a.belum > 0) || a.t0 - b.t0);
 }
-// Harus sama dengan isi antrean: jawaban milik tugas yang sudah dihapus tidak dihitung, karena tidak ada lagi yang bisa dibuka
-export const jumlahKoreksi = store => { const ada = new Set(store.getTugasSemua().map(t => t.id)); return store.getSubs().reduce((n, s) => n + (ada.has(s.tugasId) ? perluDinilai(s) : 0), 0); };
+// Harus sama dengan isi antrean: jawaban milik tugas, kelas, atau mapel yang sudah dihapus tidak dihitung, karena tidak ada yang bisa dibuka
+export const jumlahKoreksi = store => { const ada = new Set(store.getTugasSemua().filter(t => !disembunyikan(t.jenjang, t.mapel)).map(t => t.id)); return store.getSubs().reduce((n, s) => n + (ada.has(s.tugasId) ? perluDinilai(s) : 0), 0); };
 
 // Kata kunci dari guru ditandai di jawaban siswa, supaya mata langsung ke sana
 function Sorot({ teks, kunci }) {

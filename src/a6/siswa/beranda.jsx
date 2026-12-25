@@ -13,6 +13,7 @@ import { KartuPasang } from './pasang';
 import { isLewat, kemajuanKelas, nSoal, pilahTugas, ts } from '../../utils/tugas';
 import { cariLab, sesiTerbuka } from '../../utils/lab-store';
 import { ribu } from '../pegas';
+import { mapelJenjang } from '../../utils/kelas';
 
 const DARI = -14, SAMPAI = 21, JAM = 3600000;
 const KATA = ['Tidak ada', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan'];
@@ -50,7 +51,7 @@ export function Beranda({ user, store, navigate }) {
   // Semua yang jatuh di tiap hari
   const uji = store.getUjianSaya?.(), jawabUji = store.getJawabanUjianSaya?.(), ujiJalan = uji && uji.status === 'aktif' && !jawabUji?.submittedAt && (uji.berakhirAt || 0) > (store.waktuServer?.() || kini);
   const labBuka = store.getMateriList().filter(m => m.tipe === 'lab' && m.jenjang === user.jenjang && cariLab(m.labId) && sesiTerbuka(m, store.waktuServer?.() || kini));
-  const siap = store.getPersiapan ? Object.entries(store.getPersiapan()).filter(([m, c]) => c?.tanggal && (user.jenjang === 'VII' || m === 'IPA')).map(([m, c]) => ({ mapel: m, hari: bedaHari(c.tanggal + 'T07:00', hari0), tgl: c.tanggal })) : [];
+  const siap = store.getPersiapan ? Object.entries(store.getPersiapan()).filter(([m, c]) => c?.tanggal && mapelJenjang(user.jenjang).includes(m)).map(([m, c]) => ({ mapel: m, hari: bedaHari(c.tanggal + 'T07:00', hari0), tgl: c.tanggal })) : [];
   const bulan = useMemo(() => hariBulan(hari0), [hari0]), adaLabBulan = store.getMateriList().find(m => m.tipe === 'lab' && m.labId === 'bulan' && m.jenjang === user.jenjang);
   const keHari = t => Math.max(DARI, bedaHari(t, hari0)), diHari = n => ({
     kerja: P.kerjakan.filter(d => Number.isFinite(d.batas) && bedaHari(d.batas, hari0) === n), selesai: P.selesai.filter(d => keHari(d.t.deadline ? ts(d.t.deadline) : ts(d.sub.submittedAt)) === n),

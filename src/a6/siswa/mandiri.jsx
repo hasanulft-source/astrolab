@@ -12,6 +12,7 @@ import { cariLab } from '../../utils/lab-store';
 import { judulBab, nomorBab, urutBab } from '../../utils/bab';
 import { collectLatihanPool, latihanSoalKey } from '../../utils/latihan';
 import { paketUntuk, progresPaket, usePaket } from '../../utils/persiapan';
+import { mapelJenjang } from '../../utils/kelas';
 
 export const JENIS = { pdf: ['buku', 'petrol', 'Bacaan'], youtube: ['tonton', 'karang', 'Video'], web: ['tautan', 'langit', 'Tautan web'], lab: ['lab', 'amber', 'Lab 3D'] };
 export const ketMateri = m => (m.tipe === 'youtube' ? 'Video' : m.tipe === 'web' ? 'Halaman interaktif' : m.tipe === 'lab' ? cariLab(m.labId)?.topik || 'Lab 3D' : m.pageCount ? `${m.pageCount} halaman` : 'Bacaan');
@@ -19,13 +20,13 @@ const ketLab = (store, m) => { const l = cariLab(m.labId), r = store.getLabSaya(
 
 export function Mandiri({ user, store, navigate }) {
   usePaket(store);
-  const mapels = user.jenjang === 'VII' ? ['IPA', 'Informatika'] : ['IPA'], [mi, setMi] = useState([0, 0]), mapel = mapels[mi[0]], [buka, setBuka] = useState(undefined), [lembar, setLembar] = useState(null), deret = useRef(null), daftar = useRef(null);
+  const mapels = mapelJenjang(user.jenjang), [mi, setMi] = useState([0, 0]), mapel = mapels[Math.min(mi[0], mapels.length - 1)], [buka, setBuka] = useState(undefined), [lembar, setLembar] = useState(null), deret = useRef(null), daftar = useRef(null);
   const materi = store.getMateriList().filter(m => m.jenjang === user.jenjang), labs = materi.filter(m => m.tipe === 'lab' && cariLab(m.labId)).sort((a, b) => (b.sesi || 0) - (a.sesi || 0) || nomorBab(a.bab) - nomorBab(b.bab)), kolam = collectLatihanPool(store, user.jenjang, true)[mapel] || {}, paket = paketUntuk(store, user.jenjang, mapel);
   const babs = [...new Set([...materi.filter(m => m.mapel === mapel).map(m => m.bab || 'Umum'), ...Object.keys(kolam)])].sort(urutBab).map(bab => {
     const isi = materi.filter(m => m.mapel === mapel && (m.bab || 'Umum') === bab).sort((a, b) => (a.urutan || 0) - (b.urutan || 0)), soal = kolam[bab] || [], sudah = store.getLatihanSeen(mapel, bab), dilatih = soal.filter(s => sudah.has(latihanSoalKey(s.pertanyaan))).length, nM = isi.filter(m => store.isMateriDone(m.id)).length, total = isi.length + soal.length;
     return { bab, isi: isi.filter(m => m.tipe !== 'lab'), labs: isi.filter(m => m.tipe === 'lab'), soal, dilatih, skor: store.getSkorLatihan?.(mapel, bab), maju: total ? (nM + dilatih) / total : 0, kartu: topikKartu(mapel, user.jenjang, bab), topik: cariTopik(mapel, user.jenjang, bab)?.[0] };
   });
-  const terbuka = buka === undefined ? babs[babs.length - 1]?.bab : buka, adaBot = useMemo(() => new Set(topikBot(user.jenjang, mapels).map(r => r.topik)), [user.jenjang]);
+  const terbuka = buka === undefined ? babs[babs.length - 1]?.bab : buka, adaBot = useMemo(() => new Set(topikBot(user.jenjang, mapels).map(r => r.topik)), [user.jenjang, mapels.join()]);
   useEffect(() => { const d = deret.current; if (!d) return; const geser = () => { if (tenang()) return; const w = d.clientWidth; d.querySelectorAll('.a-poster').forEach(p => { const x = (p.offsetLeft - d.scrollLeft + p.offsetWidth / 2 - w / 2) / w; p.querySelector('img').style.transform = `translate3d(${jepit(-x * 34, -30, 30).toFixed(1)}px,0,0)`; }); }; d.addEventListener('scroll', geser, { passive: true }); const id = requestAnimationFrame(geser); return () => { cancelAnimationFrame(id); d.removeEventListener('scroll', geser); }; }, [labs.length]);
   useEffect(() => { if (!mi[1]) return; muncul([...daftar.current.children].slice(0, 8), { dari: { x: mi[1] * 40, o: 0 } }); }, [mi]);
   const ketuk = b => { const x = terbuka === b.bab ? null : b.bab; setBuka(x); if (x) requestAnimationFrame(() => muncul([...daftar.current.querySelectorAll('.a-bab.a-buka .a-empat button')], { dari: { y: 26, s: .86, o: 0 }, pegas: 'lenting', selang: 42 })); };

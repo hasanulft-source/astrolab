@@ -2,11 +2,15 @@
 import { getSemesterAktif, getTahunAjaran } from "./helpers";
 import { dariIso } from "./jadwal";
 import { uraiKelas } from "./absensi-store";
+import { disembunyikan, kombo } from "./kelas";
 
-export const KELAS_BAWAAN = [{ key: "VII_IPA", jenjang: "VII", mapel: "IPA", rombel: "VII-3" }, { key: "VII_Informatika", jenjang: "VII", mapel: "Informatika", rombel: "VII-3" }, { key: "VIII_IPA", jenjang: "VIII", mapel: "IPA", rombel: "VIII-3" }];
+// Pasangan kelas dan mapel yang aktif, dengan nama rombelnya. Kelas "VII" dan "VIII" di sekolah ini adalah VII-3 dan VIII-3.
+const ROMBEL = { VII: "VII-3", VIII: "VIII-3" };
+export const rombelBawaan = j => ROMBEL[j] || j;
+export const kelasBawaan = () => kombo().map(k => ({ key: `${k.jenjang}_${k.mapel}`, jenjang: k.jenjang, mapel: k.mapel, rombel: rombelBawaan(k.jenjang) }));
 export function daftarKelas(store) {
-  const J = store.getKelasAjar(); if (J.length) return J;
-  return [...new Set([...store.getSemuaKelasAbsensi(), ...KELAS_BAWAAN.map(k => k.key)])].map(key => KELAS_BAWAAN.find(k => k.key === key) || { key, ...uraiKelas(key), rombel: uraiKelas(key).jenjang });
+  const J = store.getKelasAjar(); if (J.length) return J; const B = kelasBawaan();
+  return [...new Set([...store.getSemuaKelasAbsensi().filter(k => { const u = uraiKelas(k); return !disembunyikan(u.jenjang, u.mapel); }), ...B.map(k => k.key)])].map(key => B.find(k => k.key === key) || { key, ...uraiKelas(key), rombel: uraiKelas(key).jenjang });
 }
 export const periodeTgl = t => { const d = dariIso(t); return `Semester ${getSemesterAktif(d)} ${getTahunAjaran(d)}`; };
 export function daftarPeriode(store) {

@@ -11,7 +11,7 @@ import { rincianSoal } from '../../utils/guru-hitung';
 import { kurangSoal, rapikanSoal } from '../../utils/soal-sah';
 import { uid, withTimeout } from '../../utils/helpers';
 import { sisaTulis, useDetik } from '../siswa/ujian';
-import { depan, kata } from './bersama';
+import { JENJANG, depan, kata, mapelJenjang } from './bersama';
 import { KartuSoal, LembarKelas } from './buat';
 import { LembarSoal } from './editor';
 import { LembarArsip, LembarDraf, LembarTambah } from './sumber';
@@ -37,7 +37,7 @@ export function UjianGuru({ store, navigate }) {
 
 // ─── Menyusun ujian ───
 export function BuatUjian({ store, navigate, id, salin: dari }) {
-  const asal = id || dari, u = asal ? store.getUjian(asal) : null, R = useRangka(), [f, setF] = useState(() => ({ judul: u ? u.judul : '', jenjang: u?.jenjang || 'VII', mapel: u?.mapel || 'IPA', materi: '', durasi: Number(u?.durasi) || 60, acakSoal: u ? !!u.acakSoal : true, acakOpsi: u ? !!u.acakOpsi : true })), [soal, setSoal] = useState(() => (u ? gabungKunci(soalU(u), store.getKunciUjian(asal)).map(s => ({ ...s, id: s.id || uid(), poin: s.poin || 10 })) : [])), awal = useRef(soal);
+  const asal = id || dari, u = asal ? store.getUjian(asal) : null, R = useRangka(), [f, setF] = useState(() => ({ judul: u ? u.judul : '', jenjang: u?.jenjang || JENJANG[0], mapel: u?.mapel || mapelJenjang(u?.jenjang || JENJANG[0])[0], materi: '', durasi: Number(u?.durasi) || 60, acakSoal: u ? !!u.acakSoal : true, acakOpsi: u ? !!u.acakOpsi : true })), [soal, setSoal] = useState(() => (u ? gabungKunci(soalU(u), store.getKunciUjian(asal)).map(s => ({ ...s, id: s.id || uid(), poin: s.poin || 10 })) : [])), awal = useRef(soal);
   const [lembar, setLembar] = useState(null), [buka, setBuka] = useState(null), [sibuk, setSibuk] = useState(false), el = useRef(null), [ganda, setGanda] = useState(0), set = x => setF(o => ({ ...o, ...x })), pindah = (i, k) => setSoal(s => pindahkan(s, i, k)); useSusun(el, pindah); useFlip(el, ganda);
   const rusak = soal.filter(kurangSoal), berat = soal.reduce((a, s) => a + (s.gambar ? s.gambar.length * .75 : 0), 0) / 1048576, kurang = !f.judul.trim() ? 'Judulnya belum ditulis' : !soal.length ? 'Belum ada soal' : rusak.length ? `${rusak.length} soal belum lengkap` : null, q = buka && soal.find(x => x.id === buka), up = (k, x) => setSoal(s => s.map(y => (y.id === k ? { ...y, ...x } : y)));
   const masuk = S => { const { ok } = saringSoalUjian(S), kosong = S.length === 1 && TIPE_UJIAN.includes(S[0].type) && !ok.length, M = (kosong ? S : ok).map(s => ({ ...s, id: s.id || uid() })), lewat = S.length - M.length; if (!M.length) return R.kabari('Tidak ada yang bisa dipakai', { sub: 'Ujian hanya menerima pilihan ganda, benar salah, dan pilih beberapa', ikon: 'info', w: 'amber', lama: 6000 }); setSoal(s => [...s, ...M]); setGanda(g => g + 1); if (M.length === 1 && kurangSoal(M[0])) setBuka(M[0].id); else { Bunyi.letup(); R.kabari(`${M.length} soal ditambahkan`, { sub: lewat ? `${lewat} dilewati karena tidak bisa dinilai otomatis` : undefined, ikon: 'cek', w: 'hijau' }); } };

@@ -26,6 +26,7 @@ import { ArsipTugas } from './arsip';
 import { AkunSiswa } from './akun';
 import { OrangTua } from './ortu';
 import { BuatUjian, RuangUjian, UjianGuru } from './ujian';
+import { KelasMapel } from './kelas-mapel';
 import { MisiGuru } from './misi';
 import { PapanGuru } from './papan';
 import { ProfilGuru } from './profil';
@@ -65,7 +66,8 @@ function layar(r, p, u, { keluar, push }) {
     case 'badge-manager': return <LencanaGuru store={store} />;
     case 'nilai-esai': return <Koreksi {...u} tugasId={p.tugasId} />;
     case 'arsip-tugas': case 'bank-soal': return <ArsipTugas store={store} navigate={navigate} />;
-    case 'manajemen-siswa': return <AkunSiswa store={store} navigate={navigate} />;
+    case 'manajemen-siswa': return <AkunSiswa store={store} navigate={navigate} kelas={p.jenjang} />;
+    case 'kelas-mapel': return <KelasMapel store={store} navigate={navigate} />;
     case 'laporan-guru': return <LaporanGuru {...u} />;
     case 'orang-tua': return <OrangTua key={p.id || '-'} store={store} navigate={navigate} id={p.id} />;
     case 'nilai-akhir': return <NilaiAkhir key={JSON.stringify(p)} store={store} user={user} {...p} />;

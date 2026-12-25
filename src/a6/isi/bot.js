@@ -2,6 +2,7 @@
 // Tidak ada layanan luar: semua langkahnya disusun dari rumus.js, dan tidak ada yang dikirim ke mana pun.
 import { RUMUS, angka, bentuk, denganSatuan, hitung } from './rumus';
 import { cariTopik } from './topik';
+import { tingkat } from '../../utils/kelas';
 import { bacaAngka } from '../../utils/kuis-nilai';
 
 const kapital = s => s[0].toUpperCase() + s.slice(1);
@@ -13,10 +14,10 @@ const pilihan = (tanya, benar, salah, sebab, ya) => { const A = acak([...new Set
 // Soal yang bisa dituntun, disaring menurut kelas dan (kalau ada) bab yang sedang dibuka
 export function topikBot(jenjang, mapels, bab, mapel) {
   const T = new Set(); for (const m of mapels) for (const r of RUMUS) if (cariTopikJenjang(jenjang, m, r.topik)) T.add(r.id); const kini = bab ? cariTopik(mapel, jenjang, bab)?.[0] : null;
-  return RUMUS.filter(r => T.has(r.id)).sort((a, b) => (b.topik === kini) - (a.topik === kini)).concat(KHUSUS.filter(k => mapels.includes(k.mapel) && k.jenjang === jenjang));
+  return RUMUS.filter(r => T.has(r.id)).sort((a, b) => (b.topik === kini) - (a.topik === kini)).concat(KHUSUS.filter(k => mapels.includes(k.mapel) && k.jenjang === tingkat(jenjang)));
 }
 const PUNYA = { 'IPA|VII': ['zat', 'kalor', 'gerak'], 'IPA|VIII': ['sel', 'usaha', 'gelombang'], 'Informatika|VII': ['data', 'algoritma'] };
-const cariTopikJenjang = (j, m, t) => (PUNYA[`${m}|${j}`] || []).includes(t);
+const cariTopikJenjang = (j, m, t) => (PUNYA[`${m}|${tingkat(j)}`] || []).includes(t);
 
 // ─── Alur untuk soal rumus ───
 export const langkahTanya = r => ({ jenis: 'pilih', tanya: 'Baca lagi soalmu. Yang ditanyakan apa?', opsi: [r.hasil, ...r.faktor].map(f => kapital(r.q[f].nama)), kunci: [r.hasil, ...r.faktor], bebas: true });

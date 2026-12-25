@@ -10,7 +10,7 @@ import { daftarBab, namaBaku, urutBab } from '../../utils/bab';
 import { dariIso, isoTgl } from '../../utils/jadwal';
 import { uid } from '../../utils/helpers';
 import { kurangSoal, rapikanSoal } from '../../utils/soal-sah';
-import { JENJANG, daftarSoal, labelHari, mapelJenjang } from './bersama';
+import { JENJANG, PilihKelas, daftarSoal, labelHari, mapelJenjang } from './bersama';
 import { LembarSoal, ikonBentuk } from './editor';
 import { LembarArsip, LembarDraf, LembarTambah, kunciSingkat } from './sumber';
 import { LembarTanggal } from './tanggal';
@@ -21,7 +21,7 @@ const bacaDraf = () => { try { const d = JSON.parse(localStorage.getItem(KUNCI))
 const buangDraf = () => { try { localStorage.removeItem(KUNCI); } catch { /* abaikan */ } };
 const simpanDraf = (form, soal) => { const isi = s => JSON.stringify({ t: Date.now(), form, soal: s }); try { localStorage.setItem(KUNCI, isi(soal)); return true; } catch { try { localStorage.setItem(KUNCI, isi(soal.map(q => ({ ...q, gambar: undefined })))); return true; } catch { return false; } } }; // gambar bisa melebihi jatah penyimpanan peramban
 const formAwal = (t, p) => ({
-  judul: t?.judul || '', mapel: t?.mapel || p.mapel || 'IPA', jenjang: t?.jenjang || p.presetJenjang || p.jenjang || 'VII', deadline: t?.deadline ? String(t.deadline).slice(0, 10) : '', deskripsi: t?.deskripsi || '', materi: t?.materi || p.bab || '',
+  judul: t?.judul || '', mapel: t?.mapel || p.mapel || mapelJenjang(t?.jenjang || p.presetJenjang || p.jenjang || JENJANG[0])[0], jenjang: t?.jenjang || p.presetJenjang || p.jenjang || JENJANG[0], deadline: t?.deadline ? String(t.deadline).slice(0, 10) : '', deskripsi: t?.deskripsi || '', materi: t?.materi || p.bab || '',
   scheduledAt: t?.status === 'scheduled' ? t.scheduledAt || null : null, assignedTo: t?.assignedTo || (Array.isArray(p.presetAssignedTo) && p.presetAssignedTo.length ? p.presetAssignedTo : null), graded: t ? t.graded !== false : !p.presetAssignedTo
 });
 
@@ -31,8 +31,8 @@ export function LembarBab({ store, mapel, jenjang, nilai, kosong = 'Tanpa bab', 
   return <Lembar penuh judul="Bab" ket="Tugas dengan bab yang sama dihitung bersama di laporan, dan pilihan gandanya jadi latihan siswa sesudah tenggat." onTutup={onTutup}>{({ tutup }) => { const p = x => { getar(8); onPilih(x); tutup(); }; return <>{L.map(b => <Baris key={b} className="a-baris-centang" judul={b} kiri={<span />} sela={0} kanan={nilai === b ? <Ik n="cek" u={22} /> : null} aria-pressed={nilai === b} onClick={() => p(b)} />)}{kosong && <Baris className="a-baris-centang" judul={kosong} kiri={<span />} sela={0} kanan={!nilai ? <Ik n="cek" u={22} /> : null} aria-pressed={!nilai} onClick={() => p('')} />}<form className="a-isi-tambah a-dalam-baris" onSubmit={e => { e.preventDefault(); if (baru.trim()) p(baru.trim()); }}><input className="a-isian" value={baru} onChange={e => setBaru(e.target.value)} placeholder="Nama bab lain" aria-label="Nama bab lain" /><Tmb gaya="lembut" type="submit" disabled={!baru.trim()}>Pakai</Tmb></form></>; }}</Lembar>;
 }
 export function LembarKelas({ form, set, terkunci, onTutup }) {
-  const M = mapelJenjang(form.jenjang);
-  return <Lembar judul="Pelajaran dan kelas" onTutup={onTutup}>{({ tutup }) => <><div className="a-sunting"><div className="a-medan"><span>Kelas</span><Sekat nama="Kelas" isi={JENJANG.map(j => 'Kelas ' + j)} nilai={Math.max(0, JENJANG.indexOf(form.jenjang))} ubah={i => { const j = JENJANG[i]; if (j !== form.jenjang) set({ jenjang: j, mapel: mapelJenjang(j).includes(form.mapel) ? form.mapel : 'IPA', materi: '', assignedTo: form.assignedTo ? [] : null }); }} /></div>{M.length > 1 && <div className="a-medan"><span>Pelajaran</span><Sekat nama="Pelajaran" isi={M} nilai={Math.max(0, M.indexOf(form.mapel))} ubah={i => set({ mapel: M[i], materi: '' })} /></div>}{terkunci && <p className="a-kecil-abu">Sudah ada yang mengumpulkan. Memindahkan kelas membuat tugas ini hilang dari siswa yang lama.</p>}</div><div className="a-isi-kaki"><Tmb gaya="utama lebar" onClick={() => tutup()}>Selesai</Tmb></div></>}</Lembar>;
+  const M = [...new Set([...mapelJenjang(form.jenjang), form.mapel])];
+  return <Lembar judul="Pelajaran dan kelas" onTutup={onTutup}>{({ tutup }) => <><div className="a-sunting">{(JENJANG.length > 1 || !JENJANG.includes(form.jenjang)) && <div className="a-medan"><span>Kelas</span><PilihKelas nilai={form.jenjang} className="" ubah={j => set({ jenjang: j, mapel: mapelJenjang(j).includes(form.mapel) ? form.mapel : mapelJenjang(j)[0], materi: '', assignedTo: form.assignedTo ? [] : null })} /></div>}{M.length > 1 && <div className="a-medan"><span>Pelajaran</span>{M.length > 3 ? <div className="a-pilih-chip a-tanpa-tepi">{M.map(m => <button type="button" key={m} aria-pressed={m === form.mapel} onClick={() => { getar(6); if (m !== form.mapel) set({ mapel: m, materi: '' }); }}>{m}</button>)}</div> : <Sekat nama="Pelajaran" isi={M} nilai={Math.max(0, M.indexOf(form.mapel))} ubah={i => set({ mapel: M[i], materi: '' })} />}</div>}{terkunci && <p className="a-kecil-abu">Sudah ada yang mengumpulkan. Memindahkan kelas membuat tugas ini hilang dari siswa yang lama.</p>}</div><div className="a-isi-kaki"><Tmb gaya="utama lebar" onClick={() => tutup()}>Selesai</Tmb></div></>}</Lembar>;
 }
 function LembarPetunjuk({ nilai, onSimpan, onTutup }) {
   const [t, setT] = useState(nilai);

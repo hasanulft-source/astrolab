@@ -3,7 +3,7 @@
 // Berkas ini memegang data (useStore, Firebase Realtime Database + Authentication), notifikasi, dan pintu masuk.
 // Semua layarnya ada di src/a6, hitungan murninya di src/utils.
 
-import { useState, useEffect, useRef, useCallback, Component } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, Component } from "react";
 import { initializeApp } from "firebase/app";
 import { getDatabase, ref, set, get, push, onValue, remove, update, onDisconnect, serverTimestamp, query, orderByChild, equalTo } from "firebase/database";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "firebase/auth";
@@ -16,6 +16,7 @@ import { useLabStore } from './utils/lab-store';
 import { useOrtuGuru } from './utils/ortu-store';
 import { rataTugas, semesterTerbit, tugasSemester as saringSemester } from './utils/tugas';
 import { kunciLatihan, rencanaGantiBab } from './utils/bab';
+import { disembunyikan, mapelDihapus, mapelJenjang, pasangKelas } from './utils/kelas';
 import './a6/gaya.css';
 import './a6/isi.css';
 import { useJejak } from './a6/rangka';
@@ -138,7 +139,7 @@ function useStore() {
   const [sisaOrtu, setSisaOrtu] = useState({}); // akun orang tua yang pembuatannya terputus di tengah jalan
   // Layar pertama menunggu data pokok datang supaya tidak sempat menulis "tidak ada tugas" yang keliru
   const datang = useRef({}), [siap, setSiap] = useState(false), loading = !!masuk && !siap;
-  const tiba = k => { if (datang.current[k]) return; datang.current[k] = true; if (["tugas", "subs", "stats", "akun", "badges"].every(x => datang.current[x])) setSiap(true); };
+  const tiba = k => { if (datang.current[k]) return; datang.current[k] = true; if (["tugas", "subs", "stats", "akun", "badges", "semester"].every(x => datang.current[x])) setSiap(true); };
   useEffect(() => {
     datang.current = {}; setSiap(false); if (!masuk) return;
     const t = setTimeout(() => setSiap(true), 20000);
@@ -173,7 +174,9 @@ function useStore() {
   // TUGAS
   // Tugas yang diarsipkan (tugas tahun/semester lalu yang disimpan sebagai templat) disembunyikan dari
   // semua tampilan aktif: daftar siswa, nilai tugas Astrolab, streak, dashboard, laporan.
-  const getTugas = () => tugas.filter(t => !t.arsip);
+  // Tugas dan materi milik kelas atau mapel yang dihapus guru tidak ditampilkan, tapi tetap tersimpan (getTugasSemua, getMateriSemua)
+  const tampil = x => !(currentUser?.role === "guru" ? disembunyikan : mapelDihapus)(x.jenjang, x.mapel);
+  const getTugas = () => tugas.filter(t => !t.arsip && tampil(t));
   const getTugasArsip = () => tugas.filter(t => t.arsip);
   const getTugasSemua = () => tugas;
   // Arsipkan / kembalikan beberapa tugas sekaligus (atomik)
@@ -1393,11 +1396,10 @@ function useStore() {
   // FOTO PROFIL — simpan base64 terkompresi ke Firebase
   const getPhoto = (userId) => {
     if (!userId) return null;
-    // Coba langsung pakai userId sebagai key
     if (photos[userId]) return photos[userId];
-    // Cari uid dari fbAccounts atau fbGuru
-    const acc = fbAccounts.find(a => a.id === userId);
-    if (acc?.uid && photos[acc.uid]) return photos[acc.uid];
+    // Pemanggil boleh memakai id atau uid, dan foto lama bisa tersimpan dengan salah satunya
+    const acc = fbAccounts.find(a => a.id === userId || a.uid === userId), f = acc && (photos[acc.uid] || photos[acc.id]);
+    if (f) return f;
     if (fbGuru?.id === userId && photos[GURU_UID]) return photos[GURU_UID];
     return null;
   };
@@ -1527,6 +1529,14 @@ function useStore() {
     if (acc?.uid) await Promise.allSettled([remove(ref(db, `presence/${acc.uid}`)), remove(ref(db, `fcmTokens/${acc.uid}`))]); // baru boleh sesudah rules terbaru dipasang
     await deleteSiswa(id);
     return Object.keys(patch).length;
+  };
+
+  // Pindah kelas: hanya letaknya yang berubah. Jawaban, poin, dan nilai lamanya tersimpan menurut id dan kelas asalnya.
+  // Jadwal, absensi, dan nilai akhir yang pernah tercatat untuk satu kelas atau satu mapelnya
+  const jejakKelas = (jenjang, mapel) => absensiStore.jejakAbsensi(jenjang, mapel) + Object.values(nilaiAkhirData).filter(r => r?.jenjang === jenjang && (!mapel || r.mapel === mapel)).length;
+  const pindahKelas = async (ids, jenjang) => {
+    const patch = {}; ids.forEach(id => { const a = fbAccounts.find(x => x.id === id); if (!a) return; [`accounts/${id}`, a.uid && `users/${a.uid}`].filter(Boolean).forEach(k => { patch[`${k}/jenjang`] = jenjang; patch[`${k}/kelas`] = `Kelas ${jenjang}`; }); });
+    if (Object.keys(patch).length) await update(ref(db), patch);
   };
 
   const resetPassword = async (id, newPassword) => {
@@ -1665,10 +1675,12 @@ function useStore() {
     return n;
   };
   const [semesterSettings, setSemesterSettings] = useState({});
+  pasangKelas(semesterSettings.kelas); // daftar kelas dan mapel dipasang sebelum layar mana pun membacanya
+  const simpanKelas = async peta => { await update(ref(db, "settings/semester"), { kelas: peta }); };
   useEffect(() => {
     if (!masuk) return;
     const ssRef = ref(db, "settings/semester");
-    const u9 = onValue(ssRef, snap => { setSemesterSettings(snap.val() || {}); }, () => {});
+    const u9 = onValue(ssRef, snap => { setSemesterSettings(snap.val() || {}); tiba("semester"); }, () => tiba("semester")); // semester dan daftar kelas harus sudah benar sebelum layar pertama muncul
     return () => u9();
   }, [masuk]);
   // Return semester aktif: pakai override guru kalau ada, kalau gak auto-detect
@@ -1789,7 +1801,7 @@ function useStore() {
     }, () => setMateriList([]));
     return () => unsub();
   }, [masuk]);
-  const getMateriList = () => materiList;
+  const getMateriList = () => materiList.filter(tampil), getMateriSemua = () => materiList;
   const addMateri = async (meta, hdPages, loPages) => {
     const newRef = push(ref(db, "materiLatihan"));
     const id = newRef.key;
@@ -2024,7 +2036,6 @@ function useStore() {
     const lv = getLevel(poin || 0);
     return { nama: lv.tierName, sub: String(lv.name || "").split(" ").slice(1).join(" "), tier: Math.max(0, TIERS.findIndex(t => t.id === lv.tierId)) };
   };
-  const MAPEL_JENJANG = j => (j === "VII" ? ["IPA", "Informatika"] : ["IPA"]);
   const hitungRekap = (jenjang, periode = getActivePeriode()) => hitungRekapKelas({
     periode,
     siswa: getAllSiswa(jenjang).map(s => ({ id: s.id, nama: s.nama, jenjang: s.jenjang, kelas: s.kelas || "" })),
@@ -2033,16 +2044,16 @@ function useStore() {
     stats: { ...stats, ...statsLive.current },
     badges: badgesData,
     namaBadge: id => ALL_BADGES.find(b => b.id === id)?.name || null,
-    nilaiAkhir: sid => MAPEL_JENJANG(jenjang).map(m => { const r = getNilaiAkhirRecord(sid, m, jenjang, periode); return { mapel: m, sts: r.uts, sas: r.uas }; }),
+    nilaiAkhir: sid => mapelJenjang(jenjang).map(m => { const r = getNilaiAkhirRecord(sid, m, jenjang, periode); return { mapel: m, sts: r.uts, sas: r.uas }; }),
     materiSelesai: sid => Object.values(missionMateriDoneAll[sid] || {}).filter(Boolean).length,
     // Nilai rapor hanya ikut kalau nilai mapel itu sudah diterbitkan ke siswa (tombol Terbitkan di Nilai Akhir)
-    rapor: sid => MAPEL_JENJANG(jenjang).filter(m => isNilaiPublished(m, jenjang, periode)).map(m => ({ mapel: m, nilai: computeNilaiAkhir(sid, m, jenjang, periode).nilaiAkhir })),
+    rapor: sid => mapelJenjang(jenjang).filter(m => isNilaiPublished(m, jenjang, periode)).map(m => ({ mapel: m, nilai: computeNilaiAkhir(sid, m, jenjang, periode).nilaiAkhir })),
     level: levelRekap,
   });
   // Status per kelas untuk panel guru di Nilai Akhir
   const statusRekap = (jenjang) => {
     const periode = getActivePeriode(), pk = kunciSAS(periode), list = getAllSiswa(jenjang);
-    const mapel = MAPEL_JENJANG(jenjang);
+    const mapel = mapelJenjang(jenjang);
     const kurang = list.filter(s => mapel.some(m => typeof getNilaiAkhirRecord(s.id, m, jenjang, periode).uas !== "number"));
     const snap = list.map(s => rekapData[s.id]?.[pk]).filter(Boolean);
     return {
@@ -2106,10 +2117,12 @@ function useStore() {
   // ─── ORANG TUA (utils/ortu-store.js) ───
   const ortuStore = useOrtuGuru({ db, ref, onValue, update }, akun, {
     callServer, callPush, getAllSiswa, akunSisa: id => sisaOrtu[id],
-    bahan: { tugas, siswa: fbAccounts, absensi: absensiStore._absensi, jadwal: absensiStore.getJadwal(), bel: absensiStore.getBel(), guru: fbGuru, siap: siap && absensiStore.siapAbsensi },
+    bahan: { tugas, siswa: fbAccounts, absensi: absensiStore._absensi, jadwal: absensiStore.getJadwal(), bel: absensiStore.getBel(), guru: fbGuru, siap: siap && absensiStore.siapAbsensi, kelas: semesterSettings.kelas },
   });
 
-  return { hapusSemuaJawaban, ...ujianStore, ...absensiStore, ...labStore, ...ortuStore, addMateriLab, gantiNamaBab, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, simpanRubrik, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getCatatan, tambahCatatan, hapusCatatan, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPeriodeSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, simpanPrivasi, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, hapusDataSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, reaksiPesan, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, tugasSemester, getSemesterTerbit, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: tugas, _subs: subs, _messages: messages, _badgesData: badgesData };
+  // Penanda untuk useMemo di layar: berganti juga saat daftar kelas berubah, karena tugas yang tampil ikut berubah
+  const daftarTugas = useMemo(() => tugas.slice(), [tugas, semesterSettings.kelas]);
+  return { simpanKelas, pindahKelas, jejakKelas, getMateriSemua, hapusSemuaJawaban, ...ujianStore, ...absensiStore, ...labStore, ...ortuStore, addMateriLab, gantiNamaBab, getTugas, getTugasArsip, getTugasSemua, arsipkanTugas, terbitkanUlang, addTugas, deleteTugas, updateTugas, simpanRubrik, duplicateTugas, getTindakLanjut, setTindakLanjut, hapusTindakLanjut, getCatatan, tambahCatatan, hapusCatatan, getSubs, addSub, kumpulkanTugas, nilaiJawabanManual, auditPoinGanda, perbaikiPoinGanda, hitungUlangPoin, samakanPoin, getSeason, mulaiSeason, getPeriodeSeason, getPersiapan, setTanggalPersiapan, simpanSimulasi, hasSub, getSubBy, updateSubmissionNilai, getStats, simpanPrivasi, updateStats, recomputeNilaiStats, resetStreakIfMissed, getLeaderboard, getAllSiswa, addSiswa, deleteSiswa, hapusDataSiswa, resetPassword, isFbAccount, importSiswaBulk, genSiswaId: (n) => genSiswaId(n, new Set(fbAccounts.map(a => a.id))), genPassword, getThread, sendMessage, reaksiPesan, getUnreadCount, markRead, getContacts, getLastMsg, getBroadcasts, getAllBroadcasts, addBroadcast, editBroadcast, deleteBroadcast, addReport, updateReportStatus, deleteReport, getReports, getUnreadReportCount, getNilaiAkhirRecord, computeNilaiAkhir, updateNilaiKolom, updateNilaiManual, updateAsesmenLanjutan, addKolomDinamis, hapusKolomDinamis, getKolomDinamisList, bulkImportNilaiAkhir, getTugasAstrolabAvg, tugasSemester, getSemesterTerbit, getSusulan, isSusulanAktif, addSusulan, removeSusulan, resetSubmission, getAksesRequest, getAksesPending, requestAkses, approveAkses, rejectAkses, getBoosts, getBoostTotal, addBoost, updateBoost, removeBoost, getPhoto, savePhoto, getBadges, awardBadge, removeBadge, isNilaiPublished, publishNilai, unpublishNilai, isOnline, getLastSeen, getOnlineUsers, fbGuru, setCurrentUser, loading, getMateriList, addMateri, addMateriYoutube, addMateriWeb, deleteMateri, updateMateri, loadMateriPages, archiveOldMateri, getRankSnapshot, saveRankSnapshot, getRankMovement, getActivePeriode, setSemesterOverride, closeSemester, bukaSemester, getTanggalSAS, setTanggalSAS, isSemesterClosed, semesterSettings, getLatihanSoal, addLatihanSoal, addLatihanSoalBulk, deleteLatihanSoal, importLatihanFromExcel, getLatihanSeen, markLatihanSeen, resetLatihanProgress, getSkorLatihan, simpanSkorLatihan, getProgresLatihanSemua, getMission, isMissionActive, saveMissionConfig, isMateriDone, markMateriDone, isMateriDoneFor, getAttendance, getRiwayatMisi, getRekapSaya, getRekapSemua, tandaiRekapDilihat, hitungRekap, statusRekap, terbitkanRekap, tarikRekap, hasAttended, markAttendance, isMisiSelesai, _tugas: daftarTugas, _subs: subs, _messages: messages, _badgesData: badgesData };
 }
 
 // ─── LOGIN ─── (tampilannya di a6/masuk.jsx)

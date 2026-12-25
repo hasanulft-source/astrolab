@@ -4,9 +4,10 @@ import { Ik } from '../ikon';
 import { cariTopik } from './topik';
 
 export const LAB_GAMBAR = { troli: 'lab-troli', labi: 'lab-labi', rumput: 'lab-sawah', sawah: 'lab-sawah', sungai: 'lab-sungai', waktu: 'lab-bumi', musim: 'lab-bumi', bulan: 'lab-bulan' };
-export const wMapel = m => (m === 'Informatika' ? 'langit' : 'petrol');
+export const wMapel = m => (m === 'Informatika' ? 'langit' : m === 'IPA' || !m ? 'petrol' : 'amber');
+export const ikonMapel = m => ({ IPA: 'lab', Informatika: 'komputer', Fisika: 'kilat', Matematika: 'kisi', 'Koding dan KA': 'kode' }[m] || (m ? 'buku' : 'lab'));
 export const renderBab = (mapel, jenjang, bab) => { const r = cariTopik(mapel, jenjang, bab)?.[3]; return r ? aset(r) : null; };
-export const ikonBab = (mapel, jenjang, bab) => cariTopik(mapel, jenjang, bab)?.[2] || (mapel === 'Informatika' ? 'komputer' : 'lab');
+export const ikonBab = (mapel, jenjang, bab) => cariTopik(mapel, jenjang, bab)?.[2] || ikonMapel(mapel);
 
 export function GambarBab({ mapel, jenjang = 'VII', bab, u = 96 }) {
   const src = renderBab(mapel, jenjang, bab); if (src) return <img src={src} alt="" draggable="false" />;

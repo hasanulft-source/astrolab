@@ -7,6 +7,7 @@
 //                                   siswa yang tidak ada di `st` = hadir. kelasKey = "VII_IPA", "VII_Informatika", "VIII_IPA".
 import { useState, useEffect } from "react";
 import { kunciPeriode } from "./rekap-hitung";
+import { disembunyikan, urutKelas } from "./kelas";
 
 export const kunciKelas = (jenjang, mapel) => `${jenjang}_${mapel}`;
 export const uraiKelas = key => { const [jenjang, ...m] = String(key).split("_"); return { jenjang, mapel: m.join("_") }; };
@@ -27,22 +28,26 @@ export function useAbsensiStore(fb, currentUser, ext = {}) {
   }, [isGuru]);
 
   // ─── JADWAL ───
-  const urutSlot = (a, b) => a.hari - b.hari || a.mulai - b.mulai;
+  // Sesi untuk kelas atau mapel yang dihapus guru tidak ditampilkan, tapi tetap disimpan supaya kembali kalau kelasnya dikembalikan
+  const urutSlot = (a, b) => a.hari - b.hari || a.mulai - b.mulai, tutup = s => disembunyikan(s.jenjang, s.mapel);
   const getJadwal = (periode = periodeAktif()) => {
     const node = jadwalSemua[kunciPeriode(periode)];
-    return Object.entries(node?.slot || {}).map(([id, s]) => ({ ...s, id })).sort(urutSlot);
+    return Object.entries(node?.slot || {}).filter(([, s]) => !tutup(s)).map(([id, s]) => ({ ...s, id })).sort(urutSlot);
   };
   // Jadwal semester sebelumnya yang punya isi (untuk tombol "Salin dari semester lalu")
   const getJadwalTerakhirLain = () => {
     const pk = kunciPeriode(periodeAktif());
-    const lain = Object.entries(jadwalSemua).filter(([k, v]) => k !== pk && v?.slot && Object.keys(v.slot).length)
+    const lain = Object.entries(jadwalSemua).filter(([k, v]) => k !== pk && v?.slot && Object.values(v.slot).some(s => !tutup(s)))
       .sort((a, b) => (b[1].diubahAt || 0) - (a[1].diubahAt || 0));
     if (!lain.length) return null;
     const [k, v] = lain[0];
-    return { kunci: k, label: k.replace(/_/g, " ").replace(/(\d{4})-(\d{4})/, "$1/$2"), slot: Object.entries(v.slot).map(([id, s]) => ({ ...s, id })).sort(urutSlot) };
+    return { kunci: k, label: k.replace(/_/g, " ").replace(/(\d{4})-(\d{4})/, "$1/$2"), slot: Object.entries(v.slot).filter(([, s]) => !tutup(s)).map(([id, s]) => ({ ...s, id })).sort(urutSlot) };
   };
+  // Sesi jadwal (semua semester) dan tanggal absensi yang pernah ada, supaya kelas yang masih punya catatan tidak dianggap kosong
+  const jejakAbsensi = (jenjang, mapel) => Object.values(jadwalSemua).flatMap(n => Object.values(n?.slot || {})).filter(s => s.jenjang === jenjang && (!mapel || s.mapel === mapel)).length
+    + Object.entries(absensi).filter(([k]) => { const x = uraiKelas(k); return x.jenjang === jenjang && (!mapel || x.mapel === mapel); }).reduce((n, [, v]) => n + Object.keys(v || {}).length, 0);
   const simpanJadwal = async (slots, periode = periodeAktif()) => {
-    const slot = {};
+    const slot = Object.fromEntries(Object.entries(jadwalSemua[kunciPeriode(periode)]?.slot || {}).filter(([, s]) => tutup(s)));
     slots.forEach(s => {
       const id = s.id || Math.random().toString(36).slice(2, 10);
       slot[id] = { hari: Number(s.hari), mulai: Number(s.mulai), selesai: Number(s.selesai), jenjang: s.jenjang, rombel: String(s.rombel || "").trim(), mapel: s.mapel };
@@ -51,12 +56,12 @@ export function useAbsensiStore(fb, currentUser, ext = {}) {
   };
   // Jam bel sekolah, dipakai semua semester. Disimpan di jadwalMengajar/_bel supaya tidak ikut tertimpa saat jadwal disimpan.
   const getBel = () => { const b = jadwalSemua._bel; return b && Number(b.jp) >= 10 && Number(b.mulai) >= 0 ? b : null; };
-  const simpanBel = async bel => { await update(ref(db), { "jadwalMengajar/_bel": bel ? { mulai: Number(bel.mulai), jp: Number(bel.jp), jeda: bel.jeda || null } : null }); };
+  const simpanBel = async bel => { await update(ref(db), { "jadwalMengajar/_bel": bel ? { mulai: Number(bel.mulai), jp: Number(bel.jp), jeda: bel.jeda || null, hari: bel.hari || null } : null }); };
   // Kelas yang diajar semester ini (unik per jenjang+mapel), dengan label rombel dari jadwal
   const getKelasAjar = () => {
     const m = new Map();
     getJadwal().forEach(s => { const k = kunciKelas(s.jenjang, s.mapel); if (!m.has(k)) m.set(k, { key: k, jenjang: s.jenjang, mapel: s.mapel, rombel: s.rombel || s.jenjang }); });
-    return [...m.values()].sort((a, b) => a.jenjang.localeCompare(b.jenjang) || (a.mapel === "IPA" ? 0 : 1) - (b.mapel === "IPA" ? 0 : 1));
+    return [...m.values()].sort((a, b) => urutKelas(a.jenjang, b.jenjang) || (a.mapel === "IPA" ? 0 : 1) - (b.mapel === "IPA" ? 0 : 1) || a.mapel.localeCompare(b.mapel, "id"));
   };
 
   // ─── ABSENSI ───
@@ -80,5 +85,5 @@ export function useAbsensiStore(fb, currentUser, ext = {}) {
     return { ditulis: Object.keys(patch).length, dilewati };
   };
 
-  return { getBel, simpanBel, getJadwal, getJadwalTerakhirLain, simpanJadwal, getKelasAjar, getAbsensi, getAbsensiKelas, getSemuaKelasAbsensi, simpanAbsensi, hapusAbsensi, imporAbsensi, siapAbsensi, _absensi: absensi };
+  return { jejakAbsensi, getBel, simpanBel, getJadwal, getJadwalTerakhirLain, simpanJadwal, getKelasAjar, getAbsensi, getAbsensiKelas, getSemuaKelasAbsensi, simpanAbsensi, hapusAbsensi, imporAbsensi, siapAbsensi, _absensi: absensi };
 }

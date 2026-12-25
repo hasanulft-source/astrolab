@@ -98,7 +98,7 @@ export function Profil({ user, store, navigate, keluar, push }) {
     <Baris kiri={<Ubin n="grafik" />} judul="Rapor perkembangan" ket="Nilai semester dan perkembanganmu" tumbuh onClick={() => navigate('rapor')} />
     {rekap.map(r => <Baris key={r.kunci} kiri={<Ubin n="main" w="amber" />} judul={`Rekap ${r.periode}`} ket={r.gelar ? `Gelarmu ${r.gelar}` : 'Perjalananmu satu semester'} kanan={r.dilihatAt ? undefined : <Cap w="amber">Baru</Cap>} onClick={() => setPutar(r)} />)}
     <Baris kiri={<Ubin n="perisai" w="langit" />} judul="Siapa yang melihat apa" ket="Foto, lencana, posisi, dan terakhir aktif" onClick={() => setBuka('privasi')} />
-    {user.jenjang === 'VII' && <Baris kiri={<Ubin n="bendera" w="karang" />} judul="Lapor ke wali kelas" ket="Hanya wali kelas yang membacanya" onClick={() => setBuka('lapor')} />}
+    {['VII', 'VII-3'].includes(user.jenjang) && <Baris kiri={<Ubin n="bendera" w="karang" />} judul="Lapor ke wali kelas" ket="Hanya wali kelas yang membacanya" onClick={() => setBuka('lapor')} />}
     <Bagian judul={`Lencana, ${punya.length} dari ${ALL_BADGES.length}`} aksi={semua ? 'Ringkas' : 'Semua'} onAksi={() => setSemua(v => !v)} /><div ref={rak}><RakLencana punya={punya} batas={semua ? 99 : 8} onPilih={setLc} /></div>
     {(st.poinHistory || []).length > 1 && <><Bagian judul="Perjalanan poin" /><div className="a-teks-isi"><GarisPoin data={st.poinHistory} /></div></>}
     <Bagian judul="Yang sudah dikerjakan" aksi={subs.length > 5 ? 'Semua' : undefined} onAksi={() => navigate('tugas')} />

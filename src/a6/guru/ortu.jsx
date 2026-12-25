@@ -10,7 +10,7 @@ import { isoTgl } from '../../utils/jadwal';
 import { HUBUNGAN, JENIS_IZIN, cerminAnak, idOrtu, panggilanAnak, peranOrtu, sapaOrtu, tautWa, tulisRentang, waBaku, waTampil } from '../../utils/ortu-store';
 import { withTimeout } from '../../utils/helpers';
 import { pesanPekan, pekanIni, pilah } from '../ortu/hitung';
-import { JENJANG, depan, kata } from './bersama';
+import { JENJANG, PilihKelas, depan, kata, usePilihKelas } from './bersama';
 import { bukaKartu } from './kartu-masuk';
 import { Medan } from './editor';
 import { salin } from './akun';
@@ -43,15 +43,15 @@ const BarisSurat = ({ x, store, onClick }) => { const s = store.getAllSiswa().fi
 
 // ─── Halaman utama ───
 export function OrangTua({ store, navigate, id }) {
-  const { dorong } = useLayar(), kini = useKini(60000), awalSiswa = id && store.getAllSiswa().find(s => s.id === id), [i, setI] = useState(awalSiswa ? JENJANG.indexOf(awalSiswa.jenjang) : 0), j = JENJANG[i], [mode, setMode] = useState(null), [pilih, setPilih] = useState(id || null), [surat, setSurat] = useState(null), el = useRef(null);
+  const { dorong } = useLayar(), kini = useKini(60000), awalSiswa = id && store.getAllSiswa().find(s => s.id === id), [j, setJ] = usePilihKelas(awalSiswa?.jenjang), [mode, setMode] = useState(null), [pilih, setPilih] = useState(id || null), [surat, setSurat] = useState(null), el = useRef(null);
   const S = [...store.getAllSiswa(j)].sort((a, b) => a.nama.localeCompare(b.nama, 'id')), punya = S.filter(s => store.getOrtu(s.id)), L = store.suratOrtu(), baru = L.filter(x => !x.dibaca), tampil = [...baru, ...L.filter(x => x.dibaca && kini - x.t < 14 * 864e5)].slice(0, 8), minta = store.daftarOrtu().filter(o => o.minta?.hapus), s = pilih && store.getAllSiswa().find(x => x.id === pilih), siap = store.ortuSiap === true;
-  useEffect(() => { if (!tenang() && el.current) muncul([...el.current.children].slice(0, 12), { dari: { y: 16, o: 0 }, selang: 20 }); }, [i]);
+  useEffect(() => { if (!tenang() && el.current) muncul([...el.current.children].slice(0, 12), { dari: { y: 16, o: 0 }, selang: 20 }); }, [j]);
   return <><Gulir isi="a-luas" kaki={<><Tmb gaya="lembut" i="kartu" disabled={!siap || !S.length} onClick={() => setMode('kartu')}>Kartu masuk</Tmb><Tmb gaya="utama" i="wa" disabled={!siap} onClick={() => setMode('kabar')}>Kirim kabar</Tmb></>}>
     {dorong ? <KepalaPulang judul="Orang tua" /> : <header className="a-kepala"><div><h1>Orang tua</h1></div></header>}
     {store.ortuSiap === false && <div className="a-kotak-info" data-w="amber" style={{ margin: '4px 16px 12px' }}><Ik n="kunci" u={20} /><p><b>Rules Firebase yang baru belum dipasang.</b> Tempel dulu isi database.rules.json di Firebase Console, tab Rules, lalu Publish. Halaman ini aktif sendiri sesudahnya.</p></div>}
     {minta.length > 0 && <><Bagian judul="Perlu dijawab" />{minta.map(o => <Baris key={o.siswaId} sela={60} kiri={<Ubin n="sampah" w="karang" u={46} />} judul={`${sapaOrtu(o.diri, o.profil)} minta data ${panggilanAnak(o.profil)} dihapus`} ket={`${tulisTgl(o.minta.hapus.t)}${o.minta.hapus.ket ? `. ${o.minta.hapus.ket}` : ''}`} onClick={() => setMode({ minta: o })} />)}</>}
     {tampil.length > 0 && <><Bagian judul={baru.length ? `${kata(baru.length)} surat belum dibaca` : 'Surat izin'} />{tampil.map(x => <BarisSurat key={x.k} x={x} store={store} onClick={() => setSurat(x)} />)}</>}
-    <div className="a-dalam-sekat a-sekat-sempit" style={{ paddingTop: 12, paddingBottom: 12 }}><Sekat nama="Kelas" isi={JENJANG.map(x => `Kelas ${x}`)} nilai={i} ubah={setI} /></div>
+    <PilihKelas nilai={j} ubah={setJ} className="a-dalam-sekat a-sekat-sempit" style={{ paddingTop: 12, paddingBottom: 12 }} />
     <div className="a-judul-besar a-rapat"><h1>{punya.length ? `${punya.length} dari ${S.length} punya akses` : 'Belum ada yang punya akses'}</h1><p>Orang tua melihat kehadiran, tugas, dan nilai anaknya sendiri, mengirim surat izin, dan menulis pesan kepadamu.</p></div>
     <div ref={el} className="a-kisi-akun">{S.map(s => { const o = store.getOrtu(s.id); return <Baris key={s.id} sela={64} kiri={<Muka nama={s.nama} foto={store.getPhoto(s.uid || s.id)} u={46} hidup={!!o && store.isOnline(o.akun.uid)} />} judul={s.nama} ket={o ? `${o.diri?.nama ? `${sapaOrtu(o.diri, s)}. ` : ''}${lihatOrtu(store, o)}` : 'Belum punya akses'} onClick={() => setPilih(s.id)} />; })}</div>
     {!S.length && <Senyap judul={`Belum ada siswa kelas ${j}`} raut="biasa">Tambah siswanya dulu dari Akun siswa.</Senyap>}

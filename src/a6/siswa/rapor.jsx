@@ -7,6 +7,7 @@ import { Lembar } from '../rangka';
 import { Ik } from '../ikon';
 import { buildRapor } from '../../utils/rapor-hitung';
 import { KKTP } from '../../utils/tugas';
+import { mapelJenjang, mapelSemua } from '../../utils/kelas';
 
 const kunci = s => s.replace(/[.#$/[\]]/g, '-'), angka = v => koma(v, 1).replace(/,0$/, ''), BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -42,7 +43,7 @@ function Kartu({ r, buka, setBuka, terbit, jejak, guru, navigate, anak, lalu }) 
 export function Rapor({ user, store, navigate, anak }) {
   // Semester yang nilainya pernah terbit tetap bisa dibuka. Selama semester berjalan belum punya nilai, yang tampil semester terakhir yang sudah terbit.
   const kini = { periode: store.getActivePeriode(), jenjang: user.jenjang }, sama = (a, b) => a.periode === b.periode && a.jenjang === b.jenjang, terbitan = store.getSemesterTerbit?.() || [], S = [kini, ...terbitan.filter(x => !sama(x, kini))], [pilih, setPilih] = useState(null), [ganti, setGanti] = useState(false);
-  const aktif = pilih || (terbitan.length && !terbitan.some(x => sama(x, kini)) ? S[1] : kini), { periode, jenjang } = aktif, mapels = jenjang === 'VII' ? ['IPA', 'Informatika'] : ['IPA'], [simpanan, setData] = useState(null), [buka, setBuka] = useState({ IPA: true }), guru = guruSaya(store), kode = periode + jenjang, data = simpanan?.kode === kode ? simpanan.H : null;
+  const aktif = pilih || (terbitan.length && !terbitan.some(x => sama(x, kini)) ? S[1] : kini), { periode, jenjang } = aktif, mapels = mapelSemua(jenjang).filter(m => mapelJenjang(jenjang).includes(m) || store.isNilaiPublished(m, jenjang, periode)), [simpanan, setData] = useState(null), [buka, setBuka] = useState(() => ({ [mapels[0]]: true })), guru = guruSaya(store), kode = periode + jenjang + mapels.join(), data = simpanan?.kode === kode ? simpanan.H : null;
   useEffect(() => {
     let hidup = true; (async () => { const db = getDatabase(), H = {}; for (const m of mapels) { const k = kunci(`${user.id}_${m}_${jenjang}_${periode}`); let rec = {}, boosts = {}; try { rec = (await get(ref(db, `nilaiAkhir/${k}`))).val() || {}; } catch { /* belum ada nilai: rules menolak bacaan kunci kosong */ } try { boosts = (await get(ref(db, `nilaiBoost/${k}`))).val() || {}; } catch { /* tidak ada bonus */ } H[m] = { rec, boosts }; } if (hidup) setData({ kode, H }); })();
     return () => { hidup = false; };

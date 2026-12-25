@@ -8,15 +8,16 @@ import { BarisLewat, BarisNanti, BarisTugas, guruSaya, kapanTenggat, useMintaAks
 import { GambarBab } from '../isi/gambar';
 import { jumlahSimpan } from './kuis';
 import { bisaKerja, isLewat, kemajuanKelas, nSoal, pilahTugas, poinTugas, sisaWaktu, statusAkses, ts, deadlineEnd } from '../../utils/tugas';
+import { mapelJenjang } from '../../utils/kelas';
 
 export function DaftarTugas({ user, store, navigate }) {
-  const kini = useKini(30000), R = useRangka(), akses = useMintaAkses(store, user, R.kabari), dua = user.jenjang === 'VII';
+  const kini = useKini(30000), R = useRangka(), akses = useMintaAkses(store, user, R.kabari), mapels = mapelJenjang(user.jenjang);
   const [m, setM] = useState('semua'), [tab, setTab] = useState([0, 1]), [semua, setSemua] = useState(false), P = pilahTugas(store, user, m), buka = t => navigate('tugas-detail', { tugasId: t.id });
   const daftar = useMuncul(tab[0] + m, { dari: () => ({ x: tab[1] * 40, o: 0 }), selang: 26, pertama: false }), i = tab[0], kerja = P.kerjakan.length + P.nanti.length;
   const nilai = P.selesai.filter(d => !d.khusus && typeof d.sub.nilai === 'number').map(d => d.sub.nilai), rata = nilai.length ? Math.round(nilai.reduce((a, b) => a + b, 0) / nilai.length) : null;
   return <Gulir>
     <Kepala judul="Tugas" sub={P.selesai.length ? `${P.selesai.length} selesai${rata !== null ? `, rata-rata ${rata}` : ''}` : undefined} />
-    {dua && <div className="a-saring" role="group" aria-label="Saring mata pelajaran">{['semua', 'IPA', 'Informatika'].map(x => <button type="button" key={x} aria-pressed={m === x} onClick={() => setM(x)}>{x === 'semua' ? 'Semua' : x}</button>)}</div>}
+    {mapels.length > 1 && <div className="a-saring" role="group" aria-label="Saring mata pelajaran">{['semua', ...mapels].map(x => <button type="button" key={x} aria-pressed={m === x} onClick={() => setM(x)}>{x === 'semua' ? 'Semua' : x}</button>)}</div>}
     <div className="a-dalam-sekat"><Sekat nama="Saring tugas" isi={['Dikerjakan', 'Selesai', P.lewat.length ? `Lewat ${P.lewat.length}` : 'Lewat']} nilai={i} ubah={(x, a) => { setTab([x, a]); setSemua(false); }} /></div>
     <div className="a-daftar" style={{ position: 'relative' }} ref={daftar}>
       {i === 0 && <>{P.kerjakan.map(d => <BarisTugas key={d.t.id} d={d} kini={kini} onClick={() => buka(d.t)} />)}{P.nanti.map(t => <BarisNanti key={t.id} t={t} />)}{!kerja && <Senyap judul="Beres semua">Tidak ada yang menunggu. Tugas baru akan muncul di sini.</Senyap>}</>}

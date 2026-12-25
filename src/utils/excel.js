@@ -2,6 +2,7 @@
 // Extracted from App.jsx (Wave 3)
 
 import { uid, getTahunAjaran } from './helpers.js';
+import { mapelJenjang } from './kelas.js';
 import { hitungSemua, addr as alamatSel, colIdx, colName } from './rumus.js';
 
 // Tabel yang ditulis di satu sel berkas soal: baris dipisah "|" atau baris baru, kolom dipisah ";"
@@ -350,12 +351,12 @@ export async function exportNilai(store, jenjang, mapelSaja = null) {
   const siswaList = store.getAllSiswa(jenjang);
   const tugasList = store.getTugas().filter(t => t.jenjang === jenjang);
   const subs = store.getSubs();
-  const mapelGroups = mapelSaja ? [mapelSaja] : jenjang === "VII" ? ["IPA", "Informatika"] : [null];
+  const M = mapelJenjang(jenjang), mapelGroups = mapelSaja ? [mapelSaja] : M.length > 1 ? M : [null];
 
   for (const mapel of mapelGroups) {
     const tugasMapel = mapel ? tugasList.filter(t => t.mapel === mapel) : tugasList;
     if (tugasMapel.length === 0) continue;
-    const mapelLabel = mapel || "IPA";
+    const mapelLabel = mapel || M[0];
     const nTugas = tugasMapel.length;
 
     const siswaData = siswaList.map(s => {

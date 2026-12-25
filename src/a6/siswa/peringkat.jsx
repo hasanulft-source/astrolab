@@ -1,28 +1,33 @@
 // Peringkat siswa: podium tiga Box, lalu tangga orang-orang di sekitarnya. Kenaikan sejak terakhir dibuka diputar sebagai perjalanan.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { B, Bunyi, getar, guling, jeda, kotakDi, muncul, ribu, tenang } from '../pegas';
+import { B, Bunyi, Detak, getar, guling, kotakDi, ribu, tenang } from '../pegas';
 import { Lembar, useLayar, useRangka } from '../rangka';
-import { Bagian, Gulir, Kepala, Maskot, Muka, Senyap, Ubin, aset, tulisTgl } from '../dasar';
+import { Bagian, Gulir, Kepala, Muka, Senyap, Ubin, aset, inisial, tulisTgl, warnaMuka } from '../dasar';
+import { Panggung, TINGGI, siapkanGambar } from './panggung';
 import { Ik } from '../ikon';
 import { hitungSorotan } from '../../utils/peringkat';
 import { LembarTeman, terbuka } from './profil';
 
 const depan = n => String(n || '').trim().split(/\s+/)[0] || '?';
 const nama = s => s.namaDisplay || depan(s.nama);
-// Letak tumpuan tiga balok pada gambar podium (bagian dari lebar dan tinggi gambar)
-const ATAS = [[.5, .30994], [.1916, .45144], [.8084, .53852]], BOX = ['box_o', 'box_t', 'box_m'];
-
-export function Podium({ tiga, aku, onOrang }) {
-  const P = useRef(null), R = useRangka(), sibuk = useRef({}), urut = [tiga[1], tiga[0], tiga[2]].filter(Boolean);
-  useLayoutEffect(() => {
-    const p = P.current, pos = () => { const w = p.clientWidth, h = p.clientHeight, H = 378 * 820 / 1500; ATAS.forEach(([u, v], i) => { const b = p.querySelector(`[data-k="${i}"]`), s = p.querySelectorAll('.a-bay')[i], l = i ? 98 : 112, x = w / 2 - 189 + u * 378, y = h - H + v * H + 26; if (b) { b.style.left = x - l / 2 + 'px'; b.style.top = y - l * 640 / 560 * .925 + 'px'; } if (s) s.style.cssText = `left:${x - 34}px;top:${y - 6}px;width:68px`; }); };
-    pos(); const ro = new ResizeObserver(pos); ro.observe(p); muncul([...p.querySelectorAll('.a-tokoh .a-maskot')], { dari: { y: -170, o: 0 }, pegas: 'lenting', selang: 120, tunda: 80 }); return () => ro.disconnect();
-  }, []);
-  const loncat = async (i, b) => {
-    if (sibuk.current[i]) return; sibuk.current[i] = true; const o = B(b.querySelector('.a-maskot')), by = B(P.current.querySelectorAll('.a-bay')[i]); getar(8); Bunyi.letup(); o.ke({ sx: 1.16, sy: .8, y: 8 }, 'sentuh'); await jeda(90); o.ke({ sx: .92, sy: 1.1 }, 'cepat'); o.ke({ y: -78, r: i === 1 ? -9 : 9 }, 'cepat'); by.ke({ s: .5, o: .1 }, 'cepat'); await jeda(240); o.ke({ y: 0, r: 0 }, 'lembut'); by.ke({ s: 1, o: .22 }, 'lembut'); await jeda(280); o.set({ sx: 1.2, sy: .78 }).ke({ sx: 1, sy: 1 }, 'riang'); if (b.isConnected) { const r = kotakDi(b, R.akar.current); R.serpih(r.x + r.w / 2, r.y + r.h * .85, 14, .6); getar(14); Bunyi.ketuk(); } sibuk.current[i] = false;
-  };
-  return <><div className="a-podium" ref={P}><div className="a-lantai" /><img className="a-balok" src={aset('podium')} alt="" draggable="false" /><i className="a-bay" /><i className="a-bay" /><i className="a-bay" />{[1, 2, 0].map(i => tiga[i] && <button type="button" key={i} className="a-tokoh" data-k={i} aria-label={`Peringkat ${i + 1}, ${tiga[i].nama}, ${ribu(tiga[i].poin || 0)} poin`} onClick={e => loncat(i, e.currentTarget)}><Maskot jenis={BOX[i]} raut={i ? 'biasa' : 'senang'} l={i ? 98 : 112} /></button>)}</div>
-    <div className="a-kaki-podium">{urut.map(s => <button type="button" key={s.id} disabled={!onOrang || s.id === aku} onClick={() => onOrang(s)}><b>{nama(s)}{s.id === aku ? ' (kamu)' : ''}</b><span>{ribu(s.poin || 0)} poin</span></button>)}</div></>;
+// Panggungnya satu kanvas. Pembuka panjang (datang satu per satu) hanya kalau tiga besarnya berganti atau harinya baru, selain itu cukup bersorak.
+const INGAT = 'a6.podium', baruDatang = kunci => { const k = `${new Date().toDateString()}|${kunci}`; try { const d = JSON.parse(localStorage.getItem(INGAT) || '[]'); if (d.includes(k)) return false; localStorage.setItem(INGAT, JSON.stringify([k, ...d].slice(0, 6))); } catch { /* penyimpanan ditutup: putar yang panjang saja */ } return true; };
+export function Podium({ tiga, aku, foto, onOrang }) {
+  const P = useRef(null), K = useRef(null), M = useRef(null), lihat = useRef(true), suara = useRef(false), { aktif } = useLayar(), [siap, setSiap] = useState(false), [gagal, setGagal] = useState(false), urut = [tiga[1], tiga[0], tiga[2]], iAku = tiga.findIndex(s => s.id === aku), kunci = tiga.map(s => s.id).join('|'), F = tiga.map(s => foto?.(s) || null);
+  useEffect(() => { let mati = false; Promise.all([siapkanGambar(aset), document.fonts?.load?.('700 40px Gabarito').catch(() => 0)]).then(([g]) => { if (mati || !K.current) return; const s = f => (...x) => { if (suara.current) f(...x); }; K.current.__p = M.current = new Panggung(K.current, g, { aku: iAku, bunyi: { ketuk: s(() => Bunyi.ketuk()), letup: s(() => Bunyi.letup()), naik: s(() => Bunyi.naik()), getar: s(getar) } }); setSiap(true); }).catch(e => { console.warn('[Peringkat]', e); if (!mati) setGagal(true); }); return () => { mati = true; M.current = null; }; }, []);
+  useLayoutEffect(() => { // ukuran kanvas mengikuti lebar kolomnya
+    const p = P.current; if (!p) return; const pas = () => { const w = p.clientWidth, h = p.clientHeight; if (!w || !h) return; p.style.setProperty('--k', h / TINGGI); const m = M.current; if (m) { m.ukur(w, h, Math.min(window.devicePixelRatio || 1, 2.5)); m.gambar(); } }; pas(); const ro = new ResizeObserver(pas); ro.observe(p); return () => ro.disconnect();
+  }, [siap, gagal]);
+  useEffect(() => { const m = M.current; if (!siap || !m) return; m.aku = iAku; let hidup = true; Promise.all(tiga.map((s, i) => m.setFoto(i, F[i], inisial(s.nama), warnaMuka(s.nama)))).then(() => { if (hidup && M.current === m) m.gambar(); }); return () => { hidup = false; }; }, [siap, kunci, F.map(f => (f ? f.length : 0)).join()]);
+  useEffect(() => { // bergerak hanya selama layarnya benar-benar dilihat
+    const m = M.current; if (!siap || !m || !aktif) return; if (tenang()) { m.diamkan(); return; }
+    suara.current = baruDatang(kunci); if (suara.current) m.datang(); else m.sapa();
+    let nyala = true, sisa = 0; const io = new IntersectionObserver(([e]) => { lihat.current = e.isIntersecting; }); io.observe(P.current);
+    Detak.tambah(dt => { if (!nyala) return false; if (!lihat.current) return; sisa += dt; if (sisa < (m.ramai || m.konfeti.length ? .012 : .03)) return; m.maju(Math.min(sisa, .12)); sisa = 0; m.gambar(); }); return () => { nyala = false; io.disconnect(); lihat.current = true; };
+  }, [siap, aktif, kunci]);
+  const kaki = <div className="a-kaki-podium">{urut.map(s => <button type="button" key={s.id} disabled={!onOrang || s.id === aku} onClick={() => onOrang(s)}><b>{nama(s)}{s.id === aku ? ' (kamu)' : ''}</b><span>{ribu(s.poin || 0)} poin</span></button>)}</div>;
+  if (gagal) return <><div className="a-podium a-polos" ref={P}><div className="a-lantai"><i /></div>{urut.map((s, i) => <span key={s.id} data-k={[1, 0, 2][i]}><Muka nama={s.nama} foto={F[[1, 0, 2][i]]} u={i === 1 ? 104 : 84} /><b>{[2, 1, 3][i]}</b></span>)}</div>{kaki}</>;
+  return <><div className="a-podium" ref={P}><div className="a-lantai"><i /></div><canvas ref={K} aria-hidden="true" />{[1, 2, 0].map(i => <button type="button" key={i} className="a-tokoh" data-k={i} aria-label={`Peringkat ${i + 1}, ${tiga[i].nama}, ${ribu(tiga[i].poin || 0)} poin. Ketuk untuk merayakan`} onClick={() => { suara.current = true; M.current?.ketuk(i); }} />)}</div>{kaki}</>;
 }
 
 export const Geser = ({ n }) => (n === null || n === undefined ? null : n === 0 ? null : <span className={'a-geseran ' + (n > 0 ? 'a-naik-dia' : 'a-turun-dia')} aria-label={`${n > 0 ? 'naik' : 'turun'} ${Math.abs(n)}`}><Ik n={n > 0 ? 'naik' : 'turun'} u={14} />{Math.abs(n)}</span>);
@@ -55,7 +60,7 @@ export function Peringkat({ user, store }) {
   return <Gulir>
     <Kepala judul="Peringkat" sub={`Kelas ${user.jenjang}, ${S?.nomor > 1 ? `Season ${S.nomor}` : 'semester ini'}`} />
     {!lb.length ? <Senyap judul="Papan ini masih kosong" raut="biasa">Peringkat muncul sesudah ada tugas yang dikumpulkan.</Senyap> : <>
-      {lb.length >= 3 && <Podium tiga={lb.slice(0, 3)} aku={user.id} onOrang={setTeman} />}
+      {lb.length >= 3 && <Podium tiga={lb.slice(0, 3)} aku={user.id} foto={s => (s.samar ? null : store.getPhoto(s.uid || s.id))} onOrang={setTeman} />}
       {aku && <><Bagian judul="Sekitarmu" aksi={lb.length > 6 ? 'Sepuluh besar' : undefined} onAksi={() => setSemua(true)} /><Tangga lb={lb} aku={user.id} store={store} geser={geser} onOrang={setTeman} />
         <p className="a-jarak">{atas ? `Kurang ${ribu(Math.max(1, (atas.poin || 0) - (aku.poin || 0) + 1))} poin untuk menyalip ${nama(atas)}.` : 'Kamu di posisi teratas. Pertahankan.'}{ada && snap._savedAt ? ` Panah dihitung sejak ${tulisTgl(snap._savedAt)}.` : ''}</p></>}
       <Sorotan lb={lb} subs={store.getSubs()} aku={user.id} />

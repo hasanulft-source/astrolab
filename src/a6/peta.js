@@ -7,7 +7,7 @@ export const MENU_GURU = [
   { isi: [{ id: 'home-guru', l: 'Hari ini', i: 'beranda' }, { id: 'nilai-esai', l: 'Koreksi', i: 'tugas' }, { id: 'kelas', l: 'Siswa', i: 'orang' }, { id: 'chat', l: 'Pesan', i: 'pesan' }] },
   { judul: 'Mengajar', isi: [{ id: 'absensi-guru', l: 'Absensi dan jadwal', i: 'kalender' }, { id: 'tugas-guru', l: 'Tugas', i: 'pena' }, { id: 'materi-manager', l: 'Materi', i: 'buku' }, { id: 'pantau', l: 'Pantau lab', i: 'lab' }, { id: 'mission-guru', l: 'Misi', i: 'bendera' }, { id: 'ujian-guru', l: 'Mode ujian', i: 'sidik' }] },
   { judul: 'Nilai', isi: [{ id: 'nilai-akhir', l: 'Nilai akhir', i: 'grafik' }, { id: 'leaderboard', l: 'Peringkat', i: 'ranking' }, { id: 'arsip-tugas', l: 'Arsip tugas', i: 'arsip' }] },
-  { judul: 'Kelas', isi: [{ id: 'orang-tua', l: 'Orang tua', i: 'keluarga' }, { id: 'manajemen-siswa', l: 'Akun siswa', i: 'tambahorang' }, { id: 'badge-manager', l: 'Lencana', i: 'medali' }, { id: 'laporan-guru', l: 'Laporan siswa', i: 'bendera' }] }
+  { judul: 'Kelas', isi: [{ id: 'kelas-mapel', l: 'Kelas dan mapel', i: 'sekolah' }, { id: 'manajemen-siswa', l: 'Akun siswa', i: 'tambahorang' }, { id: 'orang-tua', l: 'Orang tua', i: 'keluarga' }, { id: 'badge-manager', l: 'Lencana', i: 'medali' }, { id: 'laporan-guru', l: 'Laporan siswa', i: 'bendera' }] }
 ];
 export const SET = { ortu: new Set(['pekan', 'surat', 'chat', 'data-anak']), siswa: new Set(TAB_SISWA.map(t => t.id)), guru: new Set(TAB_GURU.map(t => t.id)), meja: new Set(MENU_GURU.flatMap(g => g.isi.map(x => x.id))) };
 // Rute tab = lapisan dasar. Dengan parameter (mis. koreksi satu tugas) ia dibuka sebagai layar di atasnya.

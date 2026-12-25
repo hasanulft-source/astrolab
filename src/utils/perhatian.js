@@ -6,6 +6,7 @@
 //   absen_berturut  2+ tugas terakhir tidak dikumpulkan (tanpa susulan aktif)
 //   login_lama      tidak login > 7 hari PADAHAL ada tugas berjalan, terbit ≥ 3 hari, yang belum dikumpulkan.
 //                   Libur (tidak ada tugas) dan minggu pertama setelah libur tidak membuat satu kelas ditandai.
+import { mapelJenjang } from "./kelas";
 import { fmtDl } from "./helpers";
 
 const KKTP = 70, BATAS_KUMPUL = 70, BATAS_LOGIN = 7, JEDA_TERBIT = 3, HARI = 864e5;
@@ -15,7 +16,7 @@ export function hitungPerhatian(store, jenjang, now = Date.now()) {
   const subs = store.getSubs();
   const tugas = store.getTugas().filter(t => t.jenjang === jenjang && t.status !== "scheduled");
   const lewat = t => fmtDl(t.deadline).tone === "bad";
-  const mapels = jenjang === "VII" ? ["IPA", "Informatika"] : ["IPA"];
+  const mapels = mapelJenjang(jenjang);
   const hasil = [];
   store.getAllSiswa(jenjang).forEach(s => {
     const triggers = [];

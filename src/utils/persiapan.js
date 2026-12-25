@@ -1,6 +1,7 @@
 // Persiapan SAS: paket soal kembaran per submateri dan kemajuan siswa. Isinya di src/data/persiapan-sas.js, gambarnya di public/persiapan.
 // Kemajuan dan skor tersimpan di latihanProgress/{siswaId}/{paketId||subId}, memakai fungsi latihan yang sudah ada.
 import { latihanSoalKey as kunciSoal } from "./latihan";
+import { JENJANG, daftarMapel, mapelJenjang, tingkat } from "./kelas";
 import { useEffect, useSyncExternalStore } from "react";
 
 // Bank soalnya besar, jadi baru diunduh kalau guru sudah mengisi tanggal SAS. Layar yang memakainya memanggil usePaket supaya
@@ -18,15 +19,14 @@ const akhirHari = tgl => new Date(`${tgl}T23:59:59+07:00`).getTime();
 // Paket dibentuk dari pengaturan guru (Profil guru → Persiapan SAS): tanggal per mapel + soal simulasi per kelas.
 // Kisi-kisi/sub-materi statis (data/persiapan-sas.js) dipakai kalau tanggalnya dekat (±30 hari) dengan paket statis.
 // Kartu tampil sejak tanggal diisi sampai sehari setelah ujian.
-const MAPEL_J = j => (j === "VII" ? ["IPA", "Informatika"] : ["IPA"]);
 const fmtTgl = t => new Date(`${t}T00:00:00+07:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 export function paketUntuk(store, jenjang, mapel = null) {
   if (!PAKET) return [];
   const cfg = store?.getPersiapan ? store.getPersiapan() : {};
-  return MAPEL_J(jenjang).filter(m => !mapel || m === mapel).map(m => {
+  return mapelJenjang(jenjang).filter(m => !mapel || m === mapel).map(m => {
     const c = cfg[m] || {};
     if (!c.tanggal || Date.now() > akhirHari(c.tanggal) + HARI) return null;
-    const st = PAKET.find(x => x.mapel === m && x.jenjang === jenjang && Math.abs(Date.parse(x.tgl) - Date.parse(c.tanggal)) <= 30 * HARI);
+    const st = PAKET.find(x => x.mapel === m && x.jenjang === tingkat(jenjang) && Math.abs(Date.parse(x.tgl) - Date.parse(c.tanggal)) <= 30 * HARI);
     const sim = c.simulasi && c.simulasi[jenjang] ? Object.values(c.simulasi[jenjang]).filter(q => q && q.pertanyaan) : [];
     return {
       id: st ? st.id : `sas-${c.tanggal}-${m}-${jenjang}`.toLowerCase(), mapel: m, jenjang, tgl: c.tanggal, tanggal: fmtTgl(c.tanggal),
@@ -40,11 +40,11 @@ export function paketSemua(store) {
   if (!PAKET) return [];
   const cfg = store?.getPersiapan ? store.getPersiapan() : {};
   const hasil = [];
-  for (const [m, js] of [["IPA", ["VII", "VIII"]], ["Informatika", ["VII"]]]) {
+  for (const [m, js] of daftarMapel().map(m => [m, JENJANG.filter(j => mapelJenjang(j).includes(m))])) {
     const c = cfg[m] || {};
     if (!c.tanggal) continue;
     for (const j of js) {
-      const st = PAKET.find(x => x.mapel === m && x.jenjang === j && Math.abs(Date.parse(x.tgl) - Date.parse(c.tanggal)) <= 30 * HARI);
+      const st = PAKET.find(x => x.mapel === m && x.jenjang === tingkat(j) && Math.abs(Date.parse(x.tgl) - Date.parse(c.tanggal)) <= 30 * HARI);
       const sim = c.simulasi && c.simulasi[j] ? Object.values(c.simulasi[j]).filter(q => q && q.pertanyaan) : [];
       if (!st && !sim.length) continue;
       hasil.push({ id: st ? st.id : `sas-${c.tanggal}-${m}-${j}`.toLowerCase(), mapel: m, jenjang: j, tgl: c.tanggal, tanggal: fmtTgl(c.tanggal), sub: st ? st.sub : [], simulasi: sim });

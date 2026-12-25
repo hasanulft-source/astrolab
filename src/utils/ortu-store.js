@@ -17,6 +17,7 @@
 //
 // "Cermin" = salinan ringkas dari data yang hanya boleh dibaca guru (absensi, jadwal) atau terlalu besar untuk HP orang tua
 // (tugas beserta soal dan kuncinya). Aplikasi guru menyamakannya sendiri setiap datanya berubah.
+import { mapelDihapus, pasangKelas } from "./kelas";
 import { useEffect, useRef, useState } from "react";
 import { getFirstName } from "./helpers";
 import { dariIso, isoTgl } from "./jadwal";
@@ -71,9 +72,9 @@ const layak = (t, kini) => t.status !== "scheduled" && kini - waktu(t.createdAt)
 export function cerminKelas(jenjang, { tugas, jadwal, bel, guru, wali, rombel, kini = Date.now() }) {
   return bersih({
     rombel, wali: wali === jenjang ? true : undefined, guru: guru && { id: guru.id, nama: guru.nama, panggilan: guru.namaDisplay, mapel: guru.mapel },
-    tugas: Object.fromEntries(tugas.filter(t => t.jenjang === jenjang && !Array.isArray(t.assignedTo) && layak(t, kini)).map(t => [t.id, ringkas(t)])),
+    tugas: Object.fromEntries(tugas.filter(t => t.jenjang === jenjang && !Array.isArray(t.assignedTo) && layak(t, kini) && !mapelDihapus(jenjang, t.mapel)).map(t => [t.id, ringkas(t)])),
     jadwal: Object.fromEntries(jadwal.filter(s => s.jenjang === jenjang).map(s => [s.id, { hari: s.hari, mulai: s.mulai, selesai: s.selesai, mapel: s.mapel }])),
-    bel: bel && { mulai: bel.mulai, jp: bel.jp, jeda: bel.jeda },
+    bel: bel && { mulai: bel.mulai, jp: bel.jp, jeda: bel.jeda, hari: bel.hari },
   });
 }
 export function cerminAnak(s, { tugas, absensi, rombel, kini = Date.now() }) {
@@ -141,7 +142,7 @@ export function useOrtuGuru(fb, currentUser, ext) {
   };
 
   // ─── Menyamakan cermin ───
-  const { tugas, siswa, absensi, jadwal, bel, guru, siap } = ext.bahan;
+  const { tugas, siswa, absensi, jadwal, bel, guru, siap, kelas } = ext.bahan;
   useEffect(() => {
     if (!isGuru || !ortuSiap || !siap || !siswa.length || nTulis.current > 80) return;
     const t = setTimeout(() => {
@@ -153,7 +154,7 @@ export function useOrtuGuru(fb, currentUser, ext) {
       if (Object.keys(patch).length) { nTulis.current++; update(ref(db), patch).catch(() => {}); }
     }, 700);
     return () => clearTimeout(t);
-  }, [isGuru, ortuSiap, siap, ortu, tugas, siswa, absensi, JSON.stringify(jadwal), JSON.stringify(bel || 0), guru?.namaDisplay]);
+  }, [isGuru, ortuSiap, siap, ortu, tugas, siswa, absensi, JSON.stringify(jadwal), JSON.stringify(bel || 0), JSON.stringify(kelas || 0), guru?.namaDisplay]);
 
   return { ortuSiap, getOrtu, daftarOrtu, kontakOrtu, waliKelas, setWaliKelas, buatOrtu, simpanDiriOrtu, sandiOrtu, hapusOrtu, pesanRumah, tandaiKabarWa, tolakMinta, suratOrtu, getIzin, bacaSurat, privasiOrtu: privasi };
 }
@@ -162,7 +163,7 @@ export function useOrtuGuru(fb, currentUser, ext) {
 // Mengembalikan data dan juga fungsi dengan nama yang sama seperti useStore, supaya layar Rapor dan Obrolan bisa dipakai ulang.
 export function useOrtu(fb, user, ext) {
   const { db, ref, get, set, update, push, remove, onValue, query, orderByChild, equalTo, GURU_UID } = fb, anak = user.anak;
-  const [D, setD] = useState({}), [foto, setFoto] = useState({}), jenjang = D.milik?.profil?.jenjang, [lama, setLama] = useState(false);
+  const [D, setD] = useState({}), [foto, setFoto] = useState({}), jenjang = D.milik?.profil?.jenjang, [lama, setLama] = useState(false); pasangKelas(D.semester?.kelas);
   useEffect(() => {
     if (!anak) return; const taruh = k => v => setD(d => ({ ...d, [k]: v || {} })), milikAnak = p => query(ref(db, p), orderByChild("siswaId"), equalTo(anak));
     const L = [["milik", ref(db, `ortu/${anak}`)], ["stats", ref(db, `stats/${anak}`)], ["subs", milikAnak("submissions")], ["susulan", milikAnak("susulan")], ["umum", ref(db, "broadcasts")], ["terbit", ref(db, "nilaiPublish")], ["semester", ref(db, "settings/semester")], ["guru", ref(db, `users/${GURU_UID}`)], ["hadirGuru", ref(db, `presence/${GURU_UID}`)], ["privasi", ref(db, `privasiOrtu/${anak}`)]].map(([k, r]) => dengar(onValue, r, taruh(k), () => setD(d => (k in d ? d : { ...d, [k]: {} })), k === "milik" ? 8000 : 30000));

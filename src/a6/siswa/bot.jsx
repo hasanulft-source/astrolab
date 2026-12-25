@@ -7,6 +7,7 @@ import { Ik } from '../ikon';
 import { namaPendek } from './bersama';
 import { alurRumus, bacaAngka, dekat, isianDiketahui, langkahTanya, topikBot } from '../isi/bot';
 import { denganSatuan } from '../isi/rumus';
+import { mapelJenjang } from '../../utils/kelas';
 
 const Gel = ({ aku, children }) => { const el = useRef(null); useEffect(() => { B(el.current).set({ s: .6, o: 0, y: 14 }).ke({ s: 1, o: 1, y: 0 }, 'lenting'); Bunyi.ketuk(); }, []); return <div ref={el} className={'a-gel' + (aku ? ' a-aku' : '')} style={{ transformOrigin: aku ? '100% 100%' : '0 100%' }}>{children}</div>; };
 const Mengetik = () => { const el = useRef(null); useEffect(() => { B(el.current).set({ s: .5, o: 0 }).ke({ s: 1, o: 1 }, 'lenting'); }, []); return <div className="a-gel a-ketik" ref={el} aria-label="Bot sedang mengetik"><i /><i /><i /></div>; };
@@ -26,7 +27,7 @@ function IsianAngka({ satuan, minus, onKirim, sibuk }) {
 }
 
 export function TanyaBot({ user, bab, mapel }) {
-  const R = useRangka(), g = useRef(null), [pesan, setPesan] = useState([]), [ketik, setKetik] = useState(false), [bilah, setBilah] = useState(null), no = useRef(0), hidup = useRef(true), daftar = topikBot(user.jenjang, user.jenjang === 'VII' ? ['IPA', 'Informatika'] : ['IPA'], bab, mapel);
+  const R = useRangka(), g = useRef(null), [pesan, setPesan] = useState([]), [ketik, setKetik] = useState(false), [bilah, setBilah] = useState(null), no = useRef(0), hidup = useRef(true), daftar = topikBot(user.jenjang, mapelJenjang(user.jenjang), bab, mapel);
   useEffect(() => { hidup.current = true; mulai(true); return () => { hidup.current = false; }; }, []);
   useEffect(() => { const e = g.current; e?.scrollTo({ top: e.scrollHeight, behavior: tenang() ? 'auto' : 'smooth' }); }, [pesan, ketik, bilah]);
   const tulis = (t, aku) => setPesan(p => [...p, { id: ++no.current, t, aku }]);

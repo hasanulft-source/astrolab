@@ -27,9 +27,10 @@ const W_MUKA = ['#0f7c8b', '#2f7fc1', '#b86a00', '#7a5bb8', '#c04a32', '#2f7d5b'
 const hash = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const tanpaGelar = n => String(n || '').split(',')[0]; // "M. Hasanul Fatta, S.Pd." tetap MF, warnanya juga tetap
 export const inisial = n => { const p = (tanpaGelar(n) || '?').trim().split(/\s+/).filter(Boolean); return !p.length ? '?' : p.length === 1 ? p[0].slice(0, 2).toUpperCase() : (p[0][0] + p[p.length - 1][0]).toUpperCase(); };
+export const warnaMuka = n => W_MUKA[hash(tanpaGelar(n)) % W_MUKA.length];
 export function Muka({ nama, u = 44, foto, className = '', style, hidup }) {
   const [rusak, setRusak] = useState(false);
-  return <span className={'a-muka ' + className} style={{ '--u': u + 'px', background: W_MUKA[hash(tanpaGelar(nama)) % W_MUKA.length], ...style }} aria-hidden="true">{foto && !rusak ? <img src={foto} alt="" draggable="false" onError={() => setRusak(true)} /> : inisial(nama)}{hidup && <i className="a-hadir" />}</span>;
+  return <span className={'a-muka ' + className} style={{ '--u': u + 'px', background: warnaMuka(nama), ...style }} aria-hidden="true">{foto && !rusak ? <img src={foto} alt="" draggable="false" onError={() => setRusak(true)} /> : inisial(nama)}{hidup && <i className="a-hadir" />}</span>;
 }
 
 // ─── Potongan kecil ───

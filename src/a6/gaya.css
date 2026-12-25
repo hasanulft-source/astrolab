@@ -386,12 +386,17 @@ html.a6 #root{height:100%}
 .a-reaksi-bilah button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--petrol-t)}
 
 /* ---------- peringkat ---------- */
-.a-podium{position:relative;height:320px;margin:0 0 4px;overflow:hidden}
-.a-podium .a-lantai{position:absolute;left:-20%;right:-20%;bottom:-150px;height:300px;border-radius:50%;background:var(--dasar)}
-.a-podium .a-balok{position:absolute;left:50%;bottom:-26px;width:378px;max-width:none;translate:-50% 0}
-.a-podium .a-tokoh{position:absolute;padding:0;--kempis:1;transform-origin:50% 94%}
-.a-podium .a-bay{position:absolute;height:9px;border-radius:50%;background:#04171c;opacity:.22;filter:blur(3px)}
-.a-kaki-podium{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:2px 14px 12px;background:var(--dasar);margin-top:-4px}
+.a-podium{position:relative;width:100%;aspect-ratio:390/330;max-height:430px;margin:0;--k:1}
+.a-podium .a-lantai{position:absolute;inset:0;overflow:hidden}
+.a-podium .a-lantai i{position:absolute;left:-20%;right:-20%;bottom:-150px;height:300px;border-radius:50%;background:var(--dasar)}
+.a-podium canvas{position:absolute;left:0;bottom:0;width:100%;height:calc(100% + 84px*var(--k));pointer-events:none}
+/* Tombol tembus pandang tepat di atas tiap tokoh: letaknya memakai ukuran rancangan yang sama dengan kanvasnya */
+.a-podium .a-tokoh{position:absolute;left:calc(50% + (var(--x) - 50px)*var(--k));top:calc((var(--y) - 128px)*var(--k));width:calc(100px*var(--k));height:calc(130px*var(--k));padding:0;border-radius:28px;--kempis:1}
+.a-podium .a-tokoh[data-k="0"]{--x:0px;--y:213px}.a-podium .a-tokoh[data-k="1"]{--x:-117px;--y:243px}.a-podium .a-tokoh[data-k="2"]{--x:117px;--y:261px}
+.a-podium.a-polos{display:flex;justify-content:center;align-items:flex-end;gap:14px;padding-bottom:30px}
+.a-podium.a-polos>span{position:relative;display:grid;justify-items:center}.a-podium.a-polos>span[data-k="0"]{margin-bottom:46px}
+.a-podium.a-polos>span b{position:relative;margin-top:-16px;min-width:34px;height:34px;border-radius:17px;display:grid;place-items:center;background:var(--amber);color:#2c1a00;font:700 1.0625rem/1 var(--judul)}
+.a-kaki-podium{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:2px max(5.1%,calc(50% - 228px)) 12px;background:var(--dasar)}
 .a-kaki-podium b{display:block;font-weight:700;font-size:.9375rem;line-height:1.3}
 .a-kaki-podium span{font-size:.875rem;color:var(--tinta-2)}
 .a-tangga{position:relative;margin:8px 12px 0}

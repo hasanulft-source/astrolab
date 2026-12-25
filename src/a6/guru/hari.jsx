@@ -9,10 +9,11 @@ import { LembarSetelan } from '../setelan-lembar';
 import { LembarSusulanMasuk } from '../bersama/pesan';
 import { belSah, hariMengajar, isoTgl, tulisMenit, tulisSlot, waktuSlot } from '../../utils/jadwal';
 import { deadlineEnd } from '../../utils/tugas';
-import { JENJANG, KKTP, LembarSapa, alasan, babKini, depan, kata, kataKecil, mapelJenjang, penerima, perluDinilai, tKe, usePerhatian } from './bersama';
+import { disembunyikan } from '../../utils/kelas';
+import { JENJANG, KKTP, LembarSapa, alasan, babKini, depan, kata, kataKecil, mapelJenjang, nomorKombo, penerima, perluDinilai, tKe, usePerhatian } from './bersama';
 
 import { panggilanAnak, tulisRentang } from '../../utils/ortu-store';
-const W = { IPA: ['amber', '#f5a524'], Informatika: ['langit', '#a9d3ff'], lain: ['petrol', '#8fdbe0'] }, warna = s => (s.jenjang === 'VIII' ? W.lain : W[s.mapel] || W.lain);
+const W = [['amber', '#f5a524'], ['langit', '#a9d3ff'], ['petrol', '#8fdbe0'], ['karang', '#ffb7a4']], warna = s => W[nomorKombo(s) % W.length];
 
 // ─── Cincin jam mengajar ───
 function CincinJam({ H, bel, kini, pilih, ganti, langit, isi, lebar, children }) {
@@ -36,7 +37,7 @@ function KartuSesi({ s, H, bel, kini, store, navigate }) {
 
 // Yang menunggu keputusan guru, dari semua jenjang
 export function hitungMenunggu(store, kini) {
-  const L = [], semua = store.getSubs(), tugas = store.getTugasSemua();
+  const L = [], semua = store.getSubs(), tugas = store.getTugasSemua().filter(t => !disembunyikan(t.jenjang, t.mapel));
   (store.getUjianList?.() || []).filter(u => u.status === 'aktif').forEach(u => L.push({ k: 'uj' + u.id, i: 'sidik', w: 'karang', j: `${u.judul} sedang berlangsung`, s: `${u.mapel} kelas ${u.jenjang}${u.berakhirAt ? `, sampai ${jamTulis(u.berakhirAt)}` : ''}`, ke: ['ujian-guru', { id: u.id }] }));
   tugas.map(t => { const S = semua.filter(x => x.tugasId === t.id && perluDinilai(x)); return { t, n: S.length, t0: Math.min(...S.map(x => tKe(x.submittedAt))) }; }).filter(x => x.n).sort((a, b) => a.t0 - b.t0).slice(0, 4).forEach(({ t, n, t0 }) => { const h = -bedaHari(t0, kini); L.push({ k: 'es' + t.id, n, w: 'amber', j: `Esai ${t.judul}`, s: h > 0 ? `Paling lama menunggu ${h === 1 ? 'sejak kemarin' : `${kataKecil(h)} hari`}` : 'Masuk hari ini', ke: ['nilai-esai', { tugasId: t.id }] }); });
   const akses = store.getAksesPending?.() || []; if (akses.length) L.push({ k: 'akses', n: akses.length, w: 'langit', j: 'Minta susulan', s: `${akses.slice(0, 2).map(r => String(r.siswaName).split(' ')[0]).join(' dan ')}${akses.length > 2 ? ` dan ${akses.length - 2} lainnya` : ''}`, akses: true });

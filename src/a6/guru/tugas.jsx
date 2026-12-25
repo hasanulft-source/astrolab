@@ -9,7 +9,7 @@ import { deadlineEnd } from '../../utils/tugas';
 import { NAMA_TIPE } from '../../utils/kuis-nilai';
 import { withTimeout } from '../../utils/helpers';
 import { Tabel } from '../soal/main';
-import { JENJANG, KKTP, daftarSoal, depan, sapaanGuru } from './bersama';
+import { KKTP, PilihKelas, daftarSoal, depan, sapaanGuru, usePilihKelas } from './bersama';
 import { LembarTugasSiswa } from './siswa';
 
 const TAB = [['berjalan', 'Berjalan'], ['terjadwal', 'Terjadwal'], ['selesai', 'Selesai'], ['semua', 'Semua']];
@@ -31,14 +31,14 @@ function LembarPilihan({ x, store, navigate, onKabar, onTutup }) {
 }
 
 export function TugasGuru({ user, store, navigate }) {
-  const lebar = useLebar(), { dorong } = useLayar(), kini = useKini(60000), [ji, setJi] = useState(0), jenjang = JENJANG[ji], [tab, setTab] = useState('berjalan'), [cari, setCari] = useState(''), [menu, setMenu] = useState(null), [pilih, setPilih] = useState(null), el = useRef(null), panel = useRef(null);
+  const lebar = useLebar(), { dorong } = useLayar(), kini = useKini(60000), [jenjang, setKls] = usePilihKelas(), [tab, setTab] = useState('berjalan'), [cari, setCari] = useState(''), [menu, setMenu] = useState(null), [pilih, setPilih] = useState(null), el = useRef(null), panel = useRef(null);
   const d = useMemo(() => hitungDaftarTugas(store, jenjang, { tab, cari }), [store._tugas, store._subs, jenjang, tab, cari, Math.floor(kini / 60000)]); useFlip(el, `${jenjang}|${tab}|${cari}|${d.tampil.length}`);
   const L = d.tampil, terpilih = lebar ? L.find(x => x.t.id === pilih) || L.find(x => x.grup !== 'terjadwal') || null : null;
   useEffect(() => { if (lebar && pilih && panel.current && !tenang()) B(panel.current).set({ x: 26, o: 0 }).ke({ x: 0, o: 1 }, 'lembut'); }, [pilih]);
   const buka = x => { if (x.grup === 'terjadwal') navigate('edit-tugas', { tugasId: x.t.id }); else if (lebar) setPilih(x.t.id); else navigate('analisis-tugas', { tugasId: x.t.id }); };
   const kosong = cari ? `Tidak ada tugas bernama "${cari.trim()}"` : { berjalan: 'Tidak ada tugas yang sedang berjalan', terjadwal: 'Tidak ada tugas terjadwal', selesai: 'Belum ada tugas yang ditutup', semua: `Belum ada tugas kelas ${jenjang}` }[tab];
   const isi = <>{dorong ? <KepalaPulang judul="Tugas" kanan={<Bulat n="plus" label="Buat tugas" onClick={() => navigate('buat-tugas', { jenjang })} />} /> : <header className="a-kepala"><div><h1>Tugas</h1></div><Tmb gaya="utama kecil" i="plus" onClick={() => navigate('buat-tugas', { jenjang })}>Buat tugas</Tmb></header>}
-    <div className="a-dalam-sekat" style={{ paddingTop: 4, paddingBottom: 10 }}><Sekat nama="Kelas" isi={JENJANG.map(j => 'Kelas ' + j)} nilai={ji} ubah={i => { setJi(i); setPilih(null); }} /></div>
+    <PilihKelas nilai={jenjang} ubah={j => { setKls(j); setPilih(null); }} style={{ paddingTop: 4, paddingBottom: 10 }} />
     <label className="a-cari"><Ik n="cari" u={20} /><input className="a-isian" type="search" value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari judul atau bab" aria-label="Cari tugas" /></label>
     <div className="a-saring" role="group" aria-label="Kelompok tugas">{TAB.map(([k, l]) => <button type="button" key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}{d.hitung[k] ? ` ${d.hitung[k]}` : ''}</button>)}</div>
     <div className="a-daftar-tugas-guru" ref={el}>{L.map(x => <div key={x.t.id} data-k={x.t.id} className={'a-tugas-guru' + (terpilih?.t.id === x.t.id ? ' a-terpilih' : '')}><button type="button" className="a-tugas-guru-isi" data-tumbuh={lebar ? undefined : ''} onClick={() => buka(x)}>

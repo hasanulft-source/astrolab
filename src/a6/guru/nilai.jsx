@@ -9,10 +9,9 @@ import { getPeriodeOptions, withTimeout } from '../../utils/helpers';
 import { cocokkanTempel, parseTempelNilai } from '../../utils/guru-hitung';
 import { downloadTemplateNilaiAkhir, exportNilai, exportRekapNilaiAkhir, parseNilaiAkhirExcel } from '../../utils/excel';
 import { RekapCerita } from '../bersama/rekap';
-import { JENJANG, KKTP, depan, mapelJenjang } from './bersama';
+import { JENJANG, KKTP, PilihKombo, depan, usePilihKombo } from './bersama';
 import { LembarLaporan } from './lembar-laporan';
 
-const KOMBO = JENJANG.flatMap(j => mapelJenjang(j).map(m => ({ jenjang: j, mapel: m, l: `${j} ${m}` })));
 const tulis = v => (typeof v === 'number' ? String(Math.round(v * 100) / 100).replace('.', ',') : ''), pendekPeriode = p => String(p).replace('Semester ', '');
 const NAMA = { sumatif: 'Sumatif', tugasAstrolab: 'Tugas', uts: 'STS', uas: 'SAS', kuis: 'Kuis', portofolio: 'Portofolio' };
 const golong = r => (r.nilaiAkhir === null ? 'kosong' : r.nilaiAkhir < KKTP ? 'bawah' : 'atas');
@@ -37,7 +36,7 @@ function Sel({ nilai, kolom, label, simpan }) {
 }
 
 export function NilaiAkhir({ store, user, jenjang: j0, mapel: m0, tempel }) {
-  const lebar = useLebar(), { dorong } = useLayar(), R = useRangka(), [ki, setKi] = useState(() => Math.max(0, KOMBO.findIndex(k => k.jenjang === j0 && (!m0 || k.mapel === m0)))), { jenjang, mapel } = KOMBO[ki], [periode, setPeriode] = useState(() => store.getActivePeriode()), [saring, setSaring] = useState('semua'), [urut, setUrut] = useState({ k: 'nama', turun: false }), [lembar, setLembar] = useState(() => (tempel ? { j: 'tempel', isi: tempel } : null)), [pilih, setPilih] = useState(null), [segar, setSegar] = useState(0), berkas = useRef(null), badan = useRef(null);
+  const lebar = useLebar(), { dorong } = useLayar(), R = useRangka(), [kini, setKombo, KOMBO] = usePilihKombo(j0, m0), { jenjang, mapel } = kini, [periode, setPeriode] = useState(() => store.getActivePeriode()), [saring, setSaring] = useState('semua'), [urut, setUrut] = useState({ k: 'nama', turun: false }), [lembar, setLembar] = useState(() => (tempel ? { j: 'tempel', isi: tempel } : null)), [pilih, setPilih] = useState(null), [segar, setSegar] = useState(0), berkas = useRef(null), badan = useRef(null);
   const S = [...store.getAllSiswa(jenjang)].sort((a, b) => a.nama.localeCompare(b.nama, 'id')), ids = S.map(s => s.id), data = S.map(s => ({ s, r: store.computeNilaiAkhir(s.id, mapel, jenjang, periode) })), peta = new Map(data.map(d => [d.s.id, d]));
   const bab = store.getKolomDinamisList(ids, mapel, jenjang, periode, 'sumatif'), kuis = store.getKolomDinamisList(ids, mapel, jenjang, periode, 'kuis'), kolom = buatKolom(bab, kuis), terbit = store.isNilaiPublished(mapel, jenjang, periode);
   const n = { semua: data.length, bawah: 0, atas: 0, kosong: 0 }; data.forEach(d => n[golong(d.r)]++); const kurang = data.filter(d => !d.r.lengkap).length;
@@ -49,9 +48,9 @@ export function NilaiAkhir({ store, user, jenjang: j0, mapel: m0, tempel }) {
   const impor = async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { const B_ = await parseNilaiAkhirExcel(f), ok = B_.filter(r => ids.includes(r.siswaId)); if (!ok.length) throw new Error(`Tidak ada baris yang cocok dengan siswa kelas ${jenjang}. Pakai berkas dari "Unduh berkas isian".`); setLembar({ j: 'impor', rows: ok, lewat: B_.length - ok.length }); } catch (x) { R.kabari('Berkasnya belum terbaca', { sub: x?.message, ikon: 'seru', w: 'karang', lama: 6500 }); } };
   const unduh = async (f, l) => { R.kabari('Menyiapkan berkas', { ikon: 'excel' }); try { await f(store, mapel, jenjang, periode, S, bab, kuis); } catch (x) { R.kabari(l + ' gagal dibuat', { sub: x?.message, ikon: 'seru', w: 'karang' }); } };
   const judul = n.semua ? `${n.atas} dari ${n.semua} tuntas` : 'Nilai akhir', sub = `${mapel} kelas ${jenjang}, ${periode}. Batas tuntas ${KKTP}.`;
-  const chipKombo = <div className="a-saring" role="group" aria-label="Kelas dan pelajaran">{KOMBO.map((k, i) => <button type="button" key={k.l} aria-pressed={i === ki} onClick={() => { setKi(i); setSaring('semua'); setUrut({ k: 'nama', turun: false }); }}>{k.l}</button>)}</div>;
+  const chipKombo = <PilihKombo K={KOMBO} nilai={kini} ubah={k => { setKombo(k); setSaring('semua'); setUrut({ k: 'nama', turun: false }); }} />;
   const chipSaring = <div className="a-pilih-chip a-chip-kecil" role="group" aria-label="Saring siswa">{[['semua', 'Semua', n.semua], ['bawah', `Di bawah ${KKTP}`, n.bawah], ['atas', `${KKTP} ke atas`, n.atas], ['kurang', 'Belum lengkap', kurang]].filter(x => x[0] === 'semua' || x[2]).map(([k, l, x]) => <button type="button" key={k} aria-pressed={saring === k} onClick={() => { setSaring(k); setSegar(segar + 1); getar(6); }}>{l} <em>{x}</em></button>)}</div>;
-  const tombolTerbit = terbit ? <Tmb gaya="lembut" i="cek" onClick={() => setLembar({ j: 'tarik' })}>Sudah terbit</Tmb> : <TombolTahan key={ki + periode} className="a-utama" disabled={!n.semua || n.kosong === n.semua} onTahan={() => (kurang ? setLembar({ j: 'terbit' }) : terbitkan())}>Tahan untuk menerbitkan</TombolTahan>;
+  const tombolTerbit = terbit ? <Tmb gaya="lembut" i="cek" onClick={() => setLembar({ j: 'tarik' })}>Sudah terbit</Tmb> : <TombolTahan key={kini.l + periode} className="a-utama" disabled={!n.semua || n.kosong === n.semua} onTahan={() => (kurang ? setLembar({ j: 'terbit' }) : terbitkan())}>Tahan untuk menerbitkan</TombolTahan>;
   const info = <>{basi && <p className="a-info-tahan">Daftarnya ditahan selama kamu mengisi. <button type="button" className="a-tautan" onClick={() => setSegar(segar + 1)}>Perbarui</button></p>}</>;
   const lembarL = <>
     {lembar?.j === 'menu' && <Lembar judul="Nilai akhir" ket={`${mapel} kelas ${jenjang}, ${periode}`} onTutup={() => setLembar(l => (l?.j === 'menu' ? null : l))}>{({ tutup }) => { const ke = j => () => tutup().then(() => setLembar({ j })); return <>

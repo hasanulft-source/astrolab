@@ -2,13 +2,27 @@
 import { useMemo, useRef, useState } from 'react';
 import { B, Bunyi, getar, tenang } from '../pegas';
 import { Lembar, useRangka } from '../rangka';
-import { Muka, Tmb, awalHari, bedaHari } from '../dasar';
+import { Muka, Sekat, Tmb, awalHari, bedaHari } from '../dasar';
 import { judulBab, nomorBab } from '../../utils/bab';
 import { pisahPerhatian } from '../../utils/perhatian';
 import { withTimeout } from '../../utils/helpers';
+import { JENJANG, daftarMapel, kombo, mapelJenjang } from '../../utils/kelas';
 
-export const KKTP = 70, JENJANG = ['VII', 'VIII'];
-export const mapelJenjang = j => (j === 'VII' ? ['IPA', 'Informatika'] : ['IPA']);
+export { JENJANG, daftarMapel, kombo, mapelJenjang };
+export const KKTP = 70;
+// Kelas yang dipilih di satu layar, dipegang namanya, bukan nomor urutnya. Kalau kelas itu dihapus selagi layarnya terbuka, pilihannya pindah ke yang pertama.
+export function usePilihKelas(mula) { const [x, setX] = useState(() => (JENJANG.includes(mula) ? mula : JENJANG[0])), i = Math.max(0, JENJANG.indexOf(x)); return [JENJANG[i], j => setX(j), i]; }
+// Sama untuk pasangan kelas dan mapel: "VII IPA", "VII Informatika", "VIII IPA"
+export function usePilihKombo(j, m) { const K = kombo(), [x, setX] = useState(() => (K.find(k => k.jenjang === j && (!m || k.mapel === m)) || K[0]).l); return [K.find(k => k.l === x) || K[0], k => setX(k.l), K]; }
+export const PilihKombo = ({ K, nilai, ubah }) => <div className="a-saring" role="group" aria-label="Kelas dan pelajaran">{K.map(k => <button type="button" key={k.l} aria-pressed={k.l === nilai.l} onClick={() => ubah(k)}>{k.l}</button>)}</div>;
+// Warna tetap untuk tiap pasangan, diambil menurut urutannya di daftar kelas
+export const nomorKombo = s => Math.max(0, kombo().findIndex(k => k.jenjang === s.jenjang && k.mapel === s.mapel));
+// Sampai empat kelas muat di satu baris geser, lebih dari itu jadi deretan yang bisa digulir. Satu kelas saja tidak perlu dipilih.
+export function PilihKelas({ nilai, ubah, tulis = j => `Kelas ${j}`, className = 'a-dalam-sekat', style }) {
+  const L = !nilai || JENJANG.includes(nilai) ? JENJANG : [...JENJANG, nilai], n = L.length, k = L.indexOf(nilai); if (n < 2) return null; // tugas lama bisa milik kelas yang sudah dihapus
+  if (n > 4 || (n === 4 && L.some(j => j.length > 5))) return <div className="a-saring a-saring-kelas" role="group" aria-label="Kelas" style={style}>{L.map((j, i) => <button type="button" key={j} aria-pressed={j === nilai} onClick={() => { if (j !== nilai) { getar(6); ubah(j, Math.sign(i - k)); } }}>{tulis(j)}</button>)}</div>;
+  return <div className={className} style={style}><Sekat nama="Kelas" isi={L.map(j => (n > 2 ? tulis(j).replace(/^Kelas /, '') : tulis(j)))} nilai={Math.max(0, k)} ubah={(i, a) => ubah(L[i], a)} /></div>;
+}
 // Contoh berkas dibuat dengan pustaka Excel dari internet, jadi bisa gagal saat sambungannya putus
 export const ambilContoh = (R, f) => f().catch(() => R.kabari('Contohnya belum terunduh', { sub: 'Cek internetmu, lalu coba lagi', ikon: 'seru', w: 'karang' }));
 const KATA = ['Tidak ada', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan'];
@@ -31,7 +45,7 @@ export function babKini(store, jenjang, mapel) {
 // Siswa yang perlu dilihat dari semua jenjang, yang paling banyak tandanya di atas
 export function usePerhatian(store) {
   const menit = Math.floor(Date.now() / 60000), tl = store.getTindakLanjut?.();
-  return useMemo(() => { const P = JENJANG.map(j => { const r = pisahPerhatian(store, j); return { perlu: r.perlu.map(p => ({ ...p, jenjang: j })), selesai: r.selesai.map(p => ({ ...p, jenjang: j })) }; }); return { perlu: P.flatMap(p => p.perlu).sort((a, b) => b.severity - a.severity || a.siswa.nama.localeCompare(b.siswa.nama)), selesai: P.flatMap(p => p.selesai) }; }, [store._tugas, store._subs, tl, menit]);
+  return useMemo(() => { const P = JENJANG.map(j => { const r = pisahPerhatian(store, j); return { perlu: r.perlu.map(p => ({ ...p, jenjang: j })), selesai: r.selesai.map(p => ({ ...p, jenjang: j })) }; }); return { perlu: P.flatMap(p => p.perlu).sort((a, b) => b.severity - a.severity || a.siswa.nama.localeCompare(b.siswa.nama)), selesai: P.flatMap(p => p.selesai) }; }, [store._tugas, store._subs, tl, menit, JENJANG.join()]);
 }
 const rapikan = label => { const m = String(label).match(/^(.*?)\s*\((.+)\)$/); return m ? `${m[1]}, ${m[2].replace(/\s*→\s*/g, ' lalu ')}` : label; };
 export const alasan = p => p.triggers.map((t, i) => { const s = rapikan(t.label); return i ? s[0].toLowerCase() + s.slice(1) : s; }).join('. ').replace(/\.\s([a-z])/g, (_, c) => '. ' + c.toUpperCase());
