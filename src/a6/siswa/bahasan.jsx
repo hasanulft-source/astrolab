@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { tenang } from '../pegas';
 import { useRangka } from '../rangka';
-import { CincinIsi, Gulir, KepalaPulang, Sekat, Senyap, Tmb, tulisTgl, useMuncul } from '../dasar';
+import { CincinIsi, Gulir, KepalaPulang, Sekat, Senyap, Tmb, rapat, tulisTgl, useMuncul } from '../dasar';
 import { Ik } from '../ikon';
 import { guruSaya } from './bersama';
 import { IsiBahas, Pelengkap, Uraian } from '../soal/bahas';
@@ -27,7 +27,7 @@ export function Bahasan({ user, store, tugasId, siswaId, navigate }) {
     {salah.length > 0 && <div className="a-dalam-sekat"><Sekat nama="Saring pembahasan" isi={['Semua', `Yang belum betul, ${salah.length}`]} nilai={saring} ubah={setSaring} /></div>}
     <div ref={isi}>{tampil.map(({ soal: q, idx, r, lanjut, status }) => { const [ik, k, nama] = TANDA[status]; return <article className="a-bahas" key={idx} data-soal={idx}>
       <span className={'a-tanda' + k} aria-label={nama}><Ik n={ik} u={18} /></span>
-      <div><small className="a-ke">Soal {idx + 1}{isManual(q) ? `, ${NAMA_TIPE[q.type].toLowerCase()}${r?.statusNilai === 'dinilai' ? ` ${r.nilaiEssay} dari 100` : ''}` : ''}</small><h3>{q.pertanyaan || q.soal}</h3><Pelengkap q={q} /><IsiBahas soal={q} r={r} lanjut={lanjut} milik={guru ? 'Jawabannya' : undefined} /><Uraian>{q.pembahasan}</Uraian></div>
+      <div><small className="a-ke">Soal {idx + 1}{isManual(q) ? `, ${NAMA_TIPE[q.type].toLowerCase()}${r?.statusNilai === 'dinilai' ? ` ${r.nilaiEssay} dari 100` : ''}` : ''}</small><h3>{rapat(q.pertanyaan || q.soal)}</h3><Pelengkap q={q} /><IsiBahas soal={q} r={r} lanjut={lanjut} milik={guru ? 'Jawabannya' : undefined} /><Uraian>{q.pembahasan}</Uraian></div>
     </article>; })}</div>
     {guru ? tunggu > 0 && <div className="a-isi-kaki"><Tmb gaya="utama lebar" onClick={() => navigate('nilai-esai', { tugasId: t.id }, { dari: null })}>Nilai esainya</Tmb></div> : <div className="a-isi-kaki"><Tmb gaya="lembut lebar" i="mandiri" onClick={() => navigate('latihan-mandiri', {}, { dari: null })}>Latihan soal yang mirip</Tmb></div>}
   </Gulir>;

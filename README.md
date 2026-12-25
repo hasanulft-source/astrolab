@@ -46,11 +46,20 @@ Materi, latihan, kartu ingat, Tanya Bot, cek awal, dan cek akhir tiap BAB ada di
 | `src/a6/isi/bab/katalog.js` | Enam paket (IPA dan Informatika, kelas VII sampai IX): judul BAB, semester, nama pertemuan, dan lab. BAB tanpa `p` belum ditulis isinya, jadi siswa belum melihatnya. |
 | `src/a6/isi/bab/ipa7-4.js` | Isi untuk siswa. Ditulis dengan pembantu di `susun.js`. Pada `pg` dan `cek`, pilihan pertama selalu yang benar, urutannya diacak sendiri. |
 | `src/a6/isi/bab/ipa7-4.guru.js` | Bekal mengajar dan paket T1 sampai T4. Tidak diunduh aplikasi siswa. |
-| `src/utils/isi-bab.js` | Aturan tampilnya: terbit, semester, bab semester lalu, dan kemajuan siswa. |
+| `src/utils/isi-bab.js` | Aturan tampilnya: terbit, jadwal tiap pertemuan, semester, bab semester lalu, dan kemajuan siswa. |
+| `src/a6/guru/jadwal-isi.jsx` | Guru mengatur kapan BAB dan tiap pertemuan muncul: sekaligus, bertahap, atau dibuka sendiri. |
+| `src/a6/guru/pantau-isi.jsx` | Pantauan satu kelas dan satu siswa: pertemuan tuntas, soal yang masih salah, cek awal dan akhir. |
 
-Yang disimpan di database hanya status terbit (`settings/semester/isi/{id}`) dan kemajuan siswa (`latihanProgress/{siswa}/isi||{id}…`). Rules yang sekarang sudah mengizinkannya.
+Yang disimpan di database hanya jadwal terbit dan kemajuan siswa. Rules yang sekarang sudah mengizinkannya.
+
+- `settings/semester/isi/{id}` = `{ terbit, sem, p, k }`. `terbit` boleh tanggal yang belum tiba. `p` berisi waktu buka tiap pertemuan (`p3: 0` berarti ditahan). `k` berisi jadwal khusus satu kelas.
+- `latihanProgress/{siswa}/isi||{id}…` = soal yang sudah dicoba (1 betul, 2 salah), skor latihan, waktu materi dibaca, serta hasil cek awal dan akhir.
 
 Menambah BAB baru: tulis dua berkas seperti `ipa7-4`, lalu isi `p`, `muat`, dan `guru` di katalog. BAB baru selalu mulai sebagai draf sampai guru menerbitkannya di Materi, Isi bab.
+
+## Menulis hitungan
+
+Pembagian selalu tampil sebagai pecahan bergaris. Di berkas isi, tugas, dan pembahasan cukup ditulis `v = s / t` dengan spasi; `src/utils/pecahan.js` yang mencari pembilang dan penyebutnya. Satuan ditulis rapat (`m/s`), titik dua hanya untuk perbandingan (`3 : 4`). Tulisan yang memuat hitungan harus lewat `rapat` atau `Tulisan` dari `src/a6/dasar.jsx`.
 
 ## Rules Firebase
 

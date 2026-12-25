@@ -51,11 +51,11 @@ function Adegan({ q, pilih }) {
 // kunci = sudah diperiksa (latihan): pilihan yang benar ditandai dan tidak bisa diubah lagi
 const tanda = (kunci, benar, pilih) => (!kunci ? (pilih ? ' a-pilih' : '') : benar ? ' a-betul' : pilih ? ' a-luput' : ' a-redup');
 function Pilih({ q, j, ubah, kunci }) {
-  return <>{q.adegan?.jenis === 'troli' && <Adegan q={q} pilih={j} />}{(q.opsi || []).map((o, i) => <button type="button" key={i} className={'a-opsi' + tanda(kunci, i === q.jawaban, j === i)} aria-pressed={j === i} disabled={kunci} onClick={() => ubah(i)}><span className="a-huruf">{kunci && i === q.jawaban ? <Ik n="cek" u={20} /> : kunci && j === i ? <Ik n="tutup" u={20} /> : HURUF[i]}</span><span>{o}</span></button>)}</>;
+  return <>{q.adegan?.jenis === 'troli' && <Adegan q={q} pilih={j} />}{(q.opsi || []).map((o, i) => <button type="button" key={i} className={'a-opsi' + tanda(kunci, i === q.jawaban, j === i)} aria-pressed={j === i} disabled={kunci} onClick={() => ubah(i)}><span className="a-huruf">{kunci && i === q.jawaban ? <Ik n="cek" u={20} /> : kunci && j === i ? <Ik n="tutup" u={20} /> : HURUF[i]}</span><span>{rapat(o)}</span></button>)}</>;
 }
 function Beberapa({ q, j, ubah, kunci }) {
   const J = j || [];
-  return <><p className="a-petunjuk-soal">Pilih semua yang benar.</p>{(q.opsi || []).map((o, i) => { const y = J.includes(i); return <button type="button" key={i} role="checkbox" aria-checked={y} className={'a-opsi a-banyak' + tanda(kunci, (q.jawaban || []).includes(i), y)} disabled={kunci} onClick={() => { const n = y ? J.filter(x => x !== i) : [...J, i]; ubah(n.length ? n : undefined); }}><span className="a-huruf">{y ? <Ik n="cek" u={20} /> : null}</span><span>{o}</span></button>; })}</>;
+  return <><p className="a-petunjuk-soal">Pilih semua yang benar.</p>{(q.opsi || []).map((o, i) => { const y = J.includes(i); return <button type="button" key={i} role="checkbox" aria-checked={y} className={'a-opsi a-banyak' + tanda(kunci, (q.jawaban || []).includes(i), y)} disabled={kunci} onClick={() => { const n = y ? J.filter(x => x !== i) : [...J, i]; ubah(n.length ? n : undefined); }}><span className="a-huruf">{y ? <Ik n="cek" u={20} /> : null}</span><span>{rapat(o)}</span></button>; })}</>;
 }
 
 // ─── Benar atau salah: kartunya dilempar ke kanan atau ke kiri ───
@@ -63,7 +63,7 @@ function BenarSalah({ q, j, ubah }) {
   const k = useRef(null), J = useRef(j), putusR = useRef(null); J.current = j; const cap = x => { const e = k.current; if (!e) return; e.querySelector('.a-cap-ya').style.opacity = jepit(x / 90, 0, 1); e.querySelector('.a-cap-tidak').style.opacity = jepit(-x / 90, 0, 1); }, dasar = () => (J.current === undefined || J.current === null ? 0 : J.current === 0 ? 99 : -99);
   putusR.current = (benar, vx = 0) => { const b = B(k.current); getar(12); Bunyi.letup(); cap(benar ? 99 : -99); b.ke({ x: (benar ? 1 : -1) * 460, r: (benar ? 1 : -1) * 22 }, 'lembut', { x: vx }); jeda(tenang() ? 0 : 230).then(() => { if (k.current) b.set({ x: 0, r: 0, y: 30, s: .9, o: 0 }).ke({ y: 0, s: 1, o: 1 }, 'lenting'); }); ubah(benar ? 0 : 1); };
   useEffect(() => { cap(dasar()); return seret(k.current, { sumbu: 'x', akar: k.current.parentElement, gerak: g => { B(k.current).set({ x: g.dx, r: g.dx * .055, y: Math.abs(g.dx) * .04 }); cap(g.dx); }, lepas: g => { const x = g.dx + lempar(g.vx) * .7; if (Math.abs(x) > 130) putusR.current(x > 0, g.vx); else { B(k.current).ke({ x: 0, r: 0, y: 0 }, 'lenting', { x: g.vx }); cap(dasar()); } } }); }, []);
-  return <><div className="a-geser-area" data-tahan=""><div className="a-kartu-geser a-alas" /><div className="a-kartu-geser" ref={k} tabIndex={0} aria-label={`${q.pertanyaan} Geser kanan untuk benar, kiri untuk salah`} onKeyDown={e => { if (e.key === 'ArrowRight') putusR.current(true); if (e.key === 'ArrowLeft') putusR.current(false); }}><span className="a-cap-geser a-cap-ya">Benar</span><span className="a-cap-geser a-cap-tidak">Salah</span><i /><p className={q.pertanyaan.length > 130 ? 'a-kecil' : ''}>{q.pertanyaan}</p><small>Geser kanan kalau benar, kiri kalau salah</small></div></div>
+  return <><div className="a-geser-area" data-tahan=""><div className="a-kartu-geser a-alas" /><div className="a-kartu-geser" ref={k} tabIndex={0} aria-label={`${q.pertanyaan} Geser kanan untuk benar, kiri untuk salah`} onKeyDown={e => { if (e.key === 'ArrowRight') putusR.current(true); if (e.key === 'ArrowLeft') putusR.current(false); }}><span className="a-cap-geser a-cap-ya">Benar</span><span className="a-cap-geser a-cap-tidak">Salah</span><i /><p className={q.pertanyaan.length > 130 ? 'a-kecil' : ''}>{rapat(q.pertanyaan)}</p><small>Geser kanan kalau benar, kiri kalau salah</small></div></div>
     <div className="a-dua-tombol"><button type="button" className="a-tmb a-lembut" aria-pressed={j === 1} onClick={() => putusR.current(false)}>Salah</button><button type="button" className="a-tmb a-lembut" aria-pressed={j === 0} onClick={() => putusR.current(true)}>Benar</button></div></>;
 }
 
@@ -89,7 +89,7 @@ function Tali({ q, j, ubah }) {
     const ketuk = e => { const b = e.target.closest('button'); if (!b || !el.contains(b)) return; const p = s.pilih; if (p && p !== b && (p.dataset.k === undefined) !== (b.dataset.k === undefined)) { const k = p.dataset.k !== undefined ? p : b, a = k === p ? b : p; p.classList.remove('a-incar'); s.pilih = null; hubung(+k.dataset.k, +a.dataset.a); } else { p?.classList.remove('a-incar'); s.pilih = p === b ? null : b; s.pilih?.classList.add('a-incar'); } };
     el.addEventListener('click', ketuk); return () => { cancelAnimationFrame(awal); ro.disconnect(); batal(); el.removeEventListener('click', ketuk); };
   }, []);
-  return <><p className="a-petunjuk-soal">Tarik tali dari kiri ke pasangannya.</p><div className="a-tali" ref={T} data-tahan=""><svg aria-hidden="true" ref={svg} /><div>{kiri.map((k, i) => <button type="button" key={i} className="a-ki" data-k={i}>{k}</button>)}</div><div>{kanan.map((k, i) => <button type="button" key={i} className="a-ka" data-a={i}>{k}</button>)}</div></div></>;
+  return <><p className="a-petunjuk-soal">Tarik tali dari kiri ke pasangannya.</p><div className="a-tali" ref={T} data-tahan=""><svg aria-hidden="true" ref={svg} /><div>{kiri.map((k, i) => <button type="button" key={i} className="a-ki" data-k={i}>{rapat(k)}</button>)}</div><div>{kanan.map((k, i) => <button type="button" key={i} className="a-ka" data-a={i}>{rapat(k)}</button>)}</div></div></>;
 }
 
 // ─── Mengurutkan ───
@@ -102,7 +102,7 @@ function Urut({ q, j, ubah, benih = '' }) {
       lepas: g => { const { li, L, i, ke, h } = a, sisa = B(li).p.y - (ke - i) * h; L.forEach(l => { if (l !== li) { B(l).lupa(); l.style.transform = ''; } }); const N = L.filter(l => l !== li); N.splice(ke, 0, li); B(li).set({ y: sisa, s: 1.035, r: -1.2 }); requestAnimationFrame(() => B(li).ke({ y: 0, x: 0, s: 1, r: 0 }, 'lenting', { y: g.vy }).then(() => li.classList.remove('a-angkat'))); simpan(N); a = null; } });
   }, []);
   const pindah = (i, d) => { const n = i + d; if (n < 0 || n >= susun.length) return; const s = [...susun];[s[i], s[n]] = [s[n], s[i]]; setSusun(s); ubah(s); requestAnimationFrame(() => U.current?.children[n]?.focus()); };
-  return <><p className="a-petunjuk-soal">Tahan lalu geser untuk mengurutkan.</p><ol className="a-urut" ref={U} data-tahan="">{susun.map((x, i) => <li key={x} data-x={x} tabIndex={0} aria-label={`${q.urutan[x]}, urutan ${i + 1}. Tekan panah untuk memindah`} onKeyDown={e => { if (e.key === 'ArrowUp') { e.preventDefault(); pindah(i, -1); } if (e.key === 'ArrowDown') { e.preventDefault(); pindah(i, 1); } }}><span className="a-no">{i + 1}</span><span>{q.urutan[x]}</span><Ik n="pegang" u={22} /></li>)}</ol></>;
+  return <><p className="a-petunjuk-soal">Tahan lalu geser untuk mengurutkan.</p><ol className="a-urut" ref={U} data-tahan="">{susun.map((x, i) => <li key={x} data-x={x} tabIndex={0} aria-label={`${q.urutan[x]}, urutan ${i + 1}. Tekan panah untuk memindah`} onKeyDown={e => { if (e.key === 'ArrowUp') { e.preventDefault(); pindah(i, -1); } if (e.key === 'ArrowDown') { e.preventDefault(); pindah(i, 1); } }}><span className="a-no">{i + 1}</span><span>{rapat(q.urutan[x])}</span><Ik n="pegang" u={22} /></li>)}</ol></>;
 }
 
 // ─── Menggambar grafik: tiap titik ditarik ke nilainya ───
@@ -151,7 +151,7 @@ export function Tumbuh({ nilai, ubah, baris = 5, tempel = true, className = '', 
 }
 function Esai({ q, j, ubah }) {
   const t = j || '', kata = t.trim().split(/\s+/).filter(Boolean).length;
-  return <><Tumbuh nilai={t} ubah={v => ubah(v || undefined)} baris={6} tempel={false} placeholder="Tulis dengan kalimatmu sendiri" aria-label="Jawaban" /><p className="a-petunjuk-soal a-sebar"><span>{kata} kata</span><span>Dinilai guru</span></p>{(q.rubrik || []).length > 0 && <div className="a-rubrik-siswa"><b>Yang dinilai</b><ul>{q.rubrik.map((r, i) => <li key={i}><Ik n="cek" u={16} />{r.teks}<em>{r.poin}</em></li>)}</ul></div>}</>;
+  return <><Tumbuh nilai={t} ubah={v => ubah(v || undefined)} baris={6} tempel={false} placeholder="Tulis dengan kalimatmu sendiri" aria-label="Jawaban" /><p className="a-petunjuk-soal a-sebar"><span>{kata} kata</span><span>Dinilai guru</span></p>{(q.rubrik || []).length > 0 && <div className="a-rubrik-siswa"><b>Yang dinilai</b><ul>{q.rubrik.map((r, i) => <li key={i}><Ik n="cek" u={16} />{rapat(r.teks)}<em>{r.poin}</em></li>)}</ul></div>}</>;
 }
 const LABEL_REFLEKSI = ['Prediksi saya', 'Yang saya observasi', 'Yang salah/bug', 'Pelajaran yang saya ambil'];
 export const labelRefleksi = (q, i) => q[`labelKolom${i + 1}`] || LABEL_REFLEKSI[i];
@@ -183,6 +183,6 @@ export function TempatJawab({ q, ...p }) { const Isi = BENTUK[q.type]; return Is
 // Satu soal lengkap: pertanyaan, tabel, gambar, lalu tempat menjawabnya
 const SENDIRI = ['pg', 'komplex', 'excel']; // bentuk yang menampilkan kuncinya di tempat
 export function Soal({ q, j, ubah, ke, poin, benih, kunci }) {
-  const Isi = BENTUK[q.type], tanya = rapat(q.pertanyaan || q.soal || '');
-  return <>{ke && <span className="a-ke">{ke}{poin ? <Cap w="amber">{poin} poin</Cap> : null}</span>}{(q.type !== 'tf' || q.tabel || q.gambar) && <h2 className={tanya.length > 160 ? 'a-panjang' : ''}>{tanya}</h2>}{q.tabel && q.type !== 'sandbox' && <Tabel isi={q.tabel} huruf={!q.tabelPolos} />}{q.gambar && <Foto src={q.gambar} />}{Isi ? kunci && !SENDIRI.includes(q.type) ? <div className="a-terkunci" inert><Isi q={q} j={j} ubah={ubah} benih={benih} /></div> : <Isi q={q} j={j} ubah={ubah} benih={benih} kunci={kunci} /> : <p className="a-petunjuk-soal">Bentuk soal ini butuh versi Astrolab yang lebih baru. Tutup lalu buka lagi aplikasinya.</p>}</>;
+  const Isi = BENTUK[q.type], tanya = String(q.pertanyaan || q.soal || '');
+  return <>{ke && <span className="a-ke">{ke}{poin ? <Cap w="amber">{poin} poin</Cap> : null}</span>}{(q.type !== 'tf' || q.tabel || q.gambar) && <h2 className={tanya.length > 160 ? 'a-panjang' : ''}>{rapat(tanya)}</h2>}{q.tabel && q.type !== 'sandbox' && <Tabel isi={q.tabel} huruf={!q.tabelPolos} />}{q.gambar && <Foto src={q.gambar} />}{Isi ? kunci && !SENDIRI.includes(q.type) ? <div className="a-terkunci" inert><Isi q={q} j={j} ubah={ubah} benih={benih} /></div> : <Isi q={q} j={j} ubah={ubah} benih={benih} kunci={kunci} /> : <p className="a-petunjuk-soal">Bentuk soal ini butuh versi Astrolab yang lebih baru. Tutup lalu buka lagi aplikasinya.</p>}</>;
 }

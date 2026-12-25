@@ -4,7 +4,7 @@ import { B, getar, muncul, tenang } from '../pegas';
 import { faseBulan } from '../cincin';
 import { Langit, useSalam, useTarikSegar } from '../langit';
 import { Lembar, useLebar, useRangka } from '../rangka';
-import { Bagian, Baris, CincinIsi, Cap, Gulir, HARI, HR, KepalaPulang, Lipat, Senyap, Tmb, Ubin, awalHari, bedaHari, dekat, guruSaya, kapanTenggat, salamJam, tulisTgl, useKini } from '../dasar';
+import { Bagian, Baris, CincinIsi, Cap, Gulir, HARI, HR, KepalaPulang, Lipat, Senyap, Tmb, Ubin, awalHari, bedaHari, dekat, guruSaya, kapanTenggat, rapat, salamJam, tulisTgl, useKini } from '../dasar';
 import { Ik, Logo } from '../ikon';
 import { LembarSetelan } from '../setelan-lembar';
 import { KKTP } from '../../utils/tugas';
@@ -51,7 +51,7 @@ export function Pekan({ O, navigate, keluar, push }) {
     {!G.length && !kerja && !beresAkhir && <p className="a-catatan-daftar" style={{ paddingTop: 0 }}>Belum ada tugas semester ini.</p>}</>;
   const kanan = <><Bagian judul="Bisa dibantu di rumah" />
     {titip && <div className="a-titipan"><p>{titip.teks}</p><small>{guru}, {dekat(titip.t, kini)}</small></div>}
-    <div className="a-saran"><p>{saran.tanya}</p><Lipat buka={jawab}><p className="a-jawab-saran"><b>Jawabannya.</b> {saran.jawab}</p></Lipat><Tmb gaya="lembut kecil" aria-expanded={jawab} onClick={() => setJawab(!jawab)}>{jawab ? 'Tutup jawabannya' : 'Lihat jawabannya'}</Tmb></div>
+    <div className="a-saran"><p>{rapat(saran.tanya)}</p><Lipat buka={jawab}><p className="a-jawab-saran"><b>Jawabannya.</b> {rapat(saran.jawab)}</p></Lipat><Tmb gaya="lembut kecil" aria-expanded={jawab} onClick={() => setJawab(!jawab)}>{jawab ? 'Tutup jawabannya' : 'Lihat jawabannya'}</Tmb></div>
     <div className="a-dalam-baris"><Tmb gaya="lembut lebar" i="pesan" onClick={() => navigate('obrolan', { id: O.fbGuru.id })}>Tulis pesan ke {guru}</Tmb></div></>;
   return <div className="a-gulir" ref={gulir}>
     <Langit ref={langit} atur={atur} label="Cincin hari. Geser untuk melihat hari lain.">

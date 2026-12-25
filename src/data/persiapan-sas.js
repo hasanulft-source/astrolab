@@ -296,11 +296,11 @@ export const PAKET_PERSIAPAN = [
      "poin": [
       "Tangga: km – hm – dam – m – dm – cm – mm",
       "m → cm: × 100",
-      "cm → m: ÷ 100",
+      "cm → m: dibagi 100",
       "cm → mm: × 10",
-      "mm → cm: ÷ 10"
+      "mm → cm: dibagi 10"
      ],
-     "trik": "Turun 1 anak tangga × 10, naik 1 anak tangga ÷ 10.",
+     "trik": "Turun 1 anak tangga dikali 10, naik 1 anak tangga dibagi 10.",
      "pola": "Hitungan 1 langkah."
     },
     "soal": [
@@ -326,7 +326,7 @@ export const PAKET_PERSIAPAN = [
        "180 m"
       ],
       "jawaban": 2,
-      "pembahasan": "cm → m dibagi 100: 1.800 ÷ 100 = 18 m."
+      "pembahasan": "cm → m dibagi 100: 1.800 / 100 = 18 m."
      },
      {
       "id": "satuan-panjang-3",
@@ -338,7 +338,7 @@ export const PAKET_PERSIAPAN = [
        "250 cm"
       ],
       "jawaban": 1,
-      "pembahasan": "mm → cm dibagi 10: 25 ÷ 10 = 2,5 cm."
+      "pembahasan": "mm → cm dibagi 10: 25 / 10 = 2,5 cm."
      },
      {
       "id": "satuan-panjang-4",
@@ -374,7 +374,7 @@ export const PAKET_PERSIAPAN = [
        "3 cm = 3 mm"
       ],
       "jawaban": 2,
-      "pembahasan": "80 mm ÷ 10 = 8 cm (benar). 5 m = 500 cm, 3 cm = 30 mm, 2 m = 200 cm."
+      "pembahasan": "80 mm / 10 = 8 cm (benar). 5 m = 500 cm, 3 cm = 30 mm, 2 m = 200 cm."
      }
     ]
    },
@@ -487,7 +487,7 @@ export const PAKET_PERSIAPAN = [
        "0,01 mm"
       ],
       "jawaban": 1,
-      "pembahasan": "Ketelitian = 1 mm ÷ jumlah skala nonius = 1 ÷ 20 = 0,05 mm."
+      "pembahasan": "Ketelitian = 1 mm / jumlah skala nonius = 1 / 20 = 0,05 mm."
      },
      {
       "id": "jangka-sorong-8",
@@ -671,9 +671,9 @@ export const PAKET_PERSIAPAN = [
     "jumlahSAS": 7,
     "ringkasan": {
      "rumus": [
-      "ρ = m ÷ V (g/cm³)",
+      "ρ = m / V (g/cm³)",
       "m = ρ × V (g)",
-      "V = m ÷ ρ (cm³)",
+      "V = m / ρ (cm³)",
       "Volume kubus = s × s × s (cm³)"
      ],
      "poin": [
@@ -696,16 +696,16 @@ export const PAKET_PERSIAPAN = [
        "cm³"
       ],
       "jawaban": 1,
-      "pembahasan": "Massa jenis = massa ÷ volume, jadi satuannya gram per sentimeter kubik (g/cm³)."
+      "pembahasan": "Massa jenis = massa / volume, jadi satuannya gram per sentimeter kubik (g/cm³)."
      },
      {
       "id": "massa-jenis-2",
       "pertanyaan": "Rumus massa jenis yang benar adalah …",
       "opsi": [
-       "ρ = V ÷ m",
+       "ρ = V / m",
        "ρ = m + V",
        "ρ = m × V",
-       "ρ = m ÷ V"
+       "ρ = m / V"
       ],
       "jawaban": 3,
       "pembahasan": "Massa jenis = massa dibagi volume."
@@ -720,7 +720,7 @@ export const PAKET_PERSIAPAN = [
        "1,67 g/cm³"
       ],
       "jawaban": 1,
-      "pembahasan": "ρ = m ÷ V = 120 ÷ 200 = 0,6 g/cm³. (1,67 muncul kalau terbalik V ÷ m.)"
+      "pembahasan": "ρ = m / V = 120 / 200 = 0,6 g/cm³. (1,67 muncul kalau terbalik V / m.)"
      },
      {
       "id": "massa-jenis-4",
@@ -732,7 +732,7 @@ export const PAKET_PERSIAPAN = [
        "0,13 g/cm³"
       ],
       "jawaban": 0,
-      "pembahasan": "ρ = 395 ÷ 50 = 7,9 g/cm³."
+      "pembahasan": "ρ = 395 / 50 = 7,9 g/cm³."
      },
      {
       "id": "massa-jenis-5",
@@ -768,7 +768,7 @@ export const PAKET_PERSIAPAN = [
        "20 cm³"
       ],
       "jawaban": 1,
-      "pembahasan": "V = m ÷ ρ = 180 ÷ 0,9 = 200 cm³."
+      "pembahasan": "V = m / ρ = 180 / 0,9 = 200 cm³."
      },
      {
       "id": "massa-jenis-8",
@@ -780,7 +780,7 @@ export const PAKET_PERSIAPAN = [
        "31,5 cm³"
       ],
       "jawaban": 2,
-      "pembahasan": "V = m ÷ ρ = 21 ÷ 10,5 = 2 cm³."
+      "pembahasan": "V = m / ρ = 21 / 10,5 = 2 cm³."
      },
      {
       "id": "massa-jenis-9",
@@ -792,7 +792,7 @@ export const PAKET_PERSIAPAN = [
        "0,6 g/cm³"
       ],
       "jawaban": 3,
-      "pembahasan": "Volume dulu: V = 5 × 5 × 5 = 125 cm³. ρ = 75 ÷ 125 = 0,6 g/cm³. Jebakan: 75 ÷ 5 = 15 (membagi dengan sisi)."
+      "pembahasan": "Volume dulu: V = 5 × 5 × 5 = 125 cm³. ρ = 75 / 125 = 0,6 g/cm³. Jebakan: 75 / 5 = 15 (membagi dengan sisi)."
      },
      {
       "id": "massa-jenis-10",
@@ -804,7 +804,7 @@ export const PAKET_PERSIAPAN = [
        "0,11 g/cm³"
       ],
       "jawaban": 0,
-      "pembahasan": "V = 3 × 3 × 3 = 27 cm³. ρ = 243 ÷ 27 = 9 g/cm³. Jebakan: 243 ÷ 3 = 81."
+      "pembahasan": "V = 3 × 3 × 3 = 27 cm³. ρ = 243 / 27 = 9 g/cm³. Jebakan: 243 / 3 = 81."
      },
      {
       "id": "massa-jenis-11",
@@ -816,7 +816,7 @@ export const PAKET_PERSIAPAN = [
        "massa jenis paku kecil lebih besar"
       ],
       "jawaban": 0,
-      "pembahasan": "Paku kecil: 8 ÷ 1 = 8. Paku besar: 24 ÷ 3 = 8. Benda sejenis selalu bermassa jenis sama."
+      "pembahasan": "Paku kecil: 8 / 1 = 8. Paku besar: 24 / 3 = 8. Benda sejenis selalu bermassa jenis sama."
      },
      {
       "id": "massa-jenis-12",
@@ -828,7 +828,7 @@ export const PAKET_PERSIAPAN = [
        "massa jenis X lebih kecil daripada Y"
       ],
       "jawaban": 1,
-      "pembahasan": "X: 60 ÷ 20 = 3 g/cm³. Y: 90 ÷ 45 = 2 g/cm³. Jadi X lebih besar. Massa besar belum tentu massa jenis besar."
+      "pembahasan": "X: 60 / 20 = 3 g/cm³. Y: 90 / 45 = 2 g/cm³. Jadi X lebih besar. Massa besar belum tentu massa jenis besar."
      },
      {
       "id": "massa-jenis-13",
@@ -1019,7 +1019,7 @@ export const PAKET_PERSIAPAN = [
       "Sembelit: kurang serat dan kurang minum"
      ],
      "rumus": [
-      "%AKG = energi dimakan ÷ AKG × 100%",
+      "%AKG = energi dimakan / AKG × 100%",
       "Energi dimakan = energi per sajian × jumlah sajian"
      ],
      "jebakan": "Kemasan berisi beberapa sajian: kalikan dulu, baru hitung persen.",
@@ -1144,7 +1144,7 @@ export const PAKET_PERSIAPAN = [
        "50%"
       ],
       "jawaban": 1,
-      "pembahasan": "%AKG = 125 ÷ 2.500 × 100% = 5%."
+      "pembahasan": "%AKG = 125 / 2.500 × 100% = 5%."
      },
      {
       "id": "pencernaan-11",
@@ -1156,7 +1156,7 @@ export const PAKET_PERSIAPAN = [
        "25%"
       ],
       "jawaban": 0,
-      "pembahasan": "%AKG = 375 ÷ 2.500 × 100% = 15%."
+      "pembahasan": "%AKG = 375 / 2.500 × 100% = 15%."
      },
      {
       "id": "pencernaan-12",
@@ -1168,7 +1168,7 @@ export const PAKET_PERSIAPAN = [
        "42%"
       ],
       "jawaban": 2,
-      "pembahasan": "Energi dimakan = 140 × 3 = 420 kkal. %AKG = 420 ÷ 2.000 × 100% = 21%. Jebakan: 7% kalau lupa dikali 3."
+      "pembahasan": "Energi dimakan = 140 × 3 = 420 kkal. %AKG = 420 / 2.000 × 100% = 21%. Jebakan: 7% kalau lupa dikali 3."
      },
      {
       "id": "pencernaan-13",
@@ -1180,7 +1180,7 @@ export const PAKET_PERSIAPAN = [
        "20%"
       ],
       "jawaban": 3,
-      "pembahasan": "Energi = 100 × 5 = 500 kkal. %AKG = 500 ÷ 2.500 × 100% = 20%. (4% kalau lupa dikali 5.)"
+      "pembahasan": "Energi = 100 × 5 = 500 kkal. %AKG = 500 / 2.500 × 100% = 20%. (4% kalau lupa dikali 5.)"
      },
      {
       "id": "pencernaan-14",
@@ -1375,7 +1375,7 @@ export const PAKET_PERSIAPAN = [
      ],
      "rumus": [
       "VPM = f × VT",
-      "f = VPM ÷ VT",
+      "f = VPM / VT",
       "KI = VT + VCI",
       "KV = VT + VCI + VCE",
       "KTP = KV + VR",
@@ -1480,7 +1480,7 @@ export const PAKET_PERSIAPAN = [
        "7 kali/menit"
       ],
       "jawaban": 1,
-      "pembahasan": "f = VPM ÷ VT = 7.500 ÷ 500 = 15 kali/menit."
+      "pembahasan": "f = VPM / VT = 7.500 / 500 = 15 kali/menit."
      },
      {
       "id": "pernapasan-9",
@@ -1492,7 +1492,7 @@ export const PAKET_PERSIAPAN = [
        "200 kali/menit"
       ],
       "jawaban": 0,
-      "pembahasan": "f = 8.400 ÷ 420 = 20 kali/menit."
+      "pembahasan": "f = 8.400 / 420 = 20 kali/menit."
      },
      {
       "id": "pernapasan-10",
@@ -1703,8 +1703,8 @@ export const PAKET_PERSIAPAN = [
     "ringkasan": {
      "rumus": [
       "W = F × s (joule)",
-      "F = W ÷ s (newton)",
-      "s = W ÷ F (meter)",
+      "F = W / s (newton)",
+      "s = W / F (meter)",
       "Ep = m × g × h",
       "Ek = ½ × m × v²",
       "Em = Ep + Ek",
@@ -1732,7 +1732,7 @@ export const PAKET_PERSIAPAN = [
       "pertanyaan": "Rumus usaha yang benar adalah …",
       "opsi": [
        "W = F × s",
-       "W = F ÷ s",
+       "W = F / s",
        "W = m × v",
        "W = F + s"
       ],
@@ -1785,7 +1785,7 @@ export const PAKET_PERSIAPAN = [
        "366 N"
       ],
       "jawaban": 1,
-      "pembahasan": "F = W ÷ s = 360 ÷ 6 = 60 N."
+      "pembahasan": "F = W / s = 360 / 6 = 60 N."
      },
      {
       "id": "usaha-energi-7",
@@ -1797,7 +1797,7 @@ export const PAKET_PERSIAPAN = [
        "12.500 m"
       ],
       "jawaban": 0,
-      "pembahasan": "s = W ÷ F = 250 ÷ 50 = 5 m."
+      "pembahasan": "s = W / F = 250 / 50 = 5 m."
      },
      {
       "id": "usaha-energi-8",

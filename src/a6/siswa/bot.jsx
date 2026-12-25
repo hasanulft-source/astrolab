@@ -67,5 +67,5 @@ function Obrol({ user, bab, mapel, konsep }) {
 }
 function Pilihan({ opsi, benar, onPilih, onSalah }) {
   const el = useRef(null), [mati, setMati] = useState({}); useEffect(() => { [...el.current.children].forEach((b, i) => { B(b).set({ y: 16, s: .8, o: 0 }); setTimeout(() => b.isConnected && B(b).ke({ y: 0, s: 1, o: 1 }, 'lenting'), 60 + i * 45); }); }, []);
-  return <div className="a-pilihan-obrol" ref={el}>{opsi.map((o, i) => <button type="button" key={i} disabled={mati[i]} onClick={e => { if (benar === undefined || i === benar) { getar(8); if (benar !== undefined) Bunyi.benar(); onPilih(i, o); } else { B(e.currentTarget).set({ x: 11 }).ke({ x: 0 }, 'riang'); getar(24); Bunyi.salah(); setMati(m => ({ ...m, [i]: true })); onSalah?.(i); } }}>{o}</button>)}</div>;
+  return <div className="a-pilihan-obrol" ref={el}>{opsi.map((o, i) => <button type="button" key={i} disabled={mati[i]} onClick={e => { if (benar === undefined || i === benar) { getar(8); if (benar !== undefined) Bunyi.benar(); onPilih(i, o); } else { B(e.currentTarget).set({ x: 11 }).ke({ x: 0 }, 'riang'); getar(24); Bunyi.salah(); setMati(m => ({ ...m, [i]: true })); onSalah?.(i); } }}>{rapat(o)}</button>)}</div>;
 }

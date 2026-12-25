@@ -3,6 +3,7 @@
 // dan kemajuan tiap siswa (latihanProgress), lihat utils/isi-bab.js.
 // p    = nama tiap pertemuan. BAB tanpa p belum ditulis isinya: gurunya melihat namanya, siswa tidak.
 // lab  = { nomor pertemuan: id lab } dari DAFTAR_LAB
+// promes = tanggal tiap pertemuan menurut Program Semester sekolah, dipakai guru sebagai isian awal jadwal terbuka
 // muat = isi untuk siswa, guru = bekal mengajar dan paket tugas (tidak pernah diunduh aplikasi siswa)
 const G = 'Ganjil', N = 'Genap';
 const bab = (awal, L) => L.map(([no, judul, sem, isi]) => ({ id: `${awal}-${no}`, no, judul, sem, ...isi }));
@@ -10,7 +11,7 @@ const bab = (awal, L) => L.map(([no, judul, sem, isi]) => ({ id: `${awal}-${no}`
 export const PAKET = {
   'IPA|VII': bab('ipa7', [
     [1, 'Hakikat Ilmu Sains dan Metode Ilmiah', G], [2, 'Zat dan Perubahannya', G], [3, 'Suhu, Kalor, dan Pemuaian', G],
-    [4, 'Gerak dan Gaya', N, { p: ['Jarak dan kelajuan', 'Mengubah satuan kelajuan', 'Grafik jarak dan waktu', 'Percepatan', 'Gaya, massa, dan berat', 'Resultan dan gaya gesek'], lab: { 4: 'labi', 5: 'troli' }, muat: () => import('./ipa7-4'), guru: () => import('./ipa7-4.guru') }],
+    [4, 'Gerak dan Gaya', N, { p: ['Jarak dan kelajuan', 'Mengubah satuan kelajuan', 'Grafik jarak dan waktu', 'Percepatan', 'Gaya, massa, dan berat', 'Resultan dan gaya gesek'], lab: { 4: 'labi', 5: 'troli' }, promes: { '2026/2027': ['2027-01-07', '2027-01-11', '2027-01-14', '2027-01-18', '2027-01-21', '2027-01-25'] }, muat: () => import('./ipa7-4'), guru: () => import('./ipa7-4.guru') }],
     [5, 'Karakteristik dan Klasifikasi Makhluk Hidup', N], [6, 'Ekologi dan Pelestarian Lingkungan', N], [7, 'Bumi dan Tata Surya', N]
   ]),
   'IPA|VIII': bab('ipa8', [

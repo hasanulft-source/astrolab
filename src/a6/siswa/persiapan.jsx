@@ -1,7 +1,7 @@
 // Persiapan SAS: bagian kisi-kisi, ringkasannya, latihan kembar, dan simulasi.
 import { useState } from 'react';
 import { Lembar } from '../rangka';
-import { Bagian, Baris, Cap, CincinIsi, Gulir, KepalaPulang, Senyap, Tmb, Ubin, bedaHari, tulisTgl } from '../dasar';
+import { Bagian, Baris, Cap, CincinIsi, Gulir, KepalaPulang, Senyap, Tmb, Ubin, bedaHari, rapat, tulisTgl } from '../dasar';
 import { Ik } from '../ikon';
 import { paketUntuk, progresPaket, progresSub, usePaket } from '../../utils/persiapan';
 
@@ -24,8 +24,8 @@ export function Persiapan({ user, store, navigate, paketId, mapel }) {
 function LembarSub({ p, s, store, navigate, onTutup }) {
   const r = s.ringkasan || {}, g = progresSub(store, p, s), k = [['wajib', 'Wajib ingat', 'bintang', 'petrol'], ['jebakan', 'Hati-hati', 'seru', 'karang'], ['trik', 'Cara cepat', 'lampu', 'amber']];
   return <Lembar penuh judul={s.nama} ket={r.pola || `${s.jumlahSAS} soal di SAS`} onTutup={onTutup}>{({ tutup }) => <>
-    <div className="a-ringkasan">{(r.rumus || []).map(x => <span key={x} className="a-rumus">{x}</span>)}{r.langkah && <ol>{r.langkah.map((x, i) => <li key={x}><i>{i + 1}</i><span>{x}</span></li>)}</ol>}{r.poin && <ul>{r.poin.map(x => <li key={x}><Ik n="cek" u={17} /><span>{x}</span></li>)}</ul>}</div>
-    {k.map(([a, j, i, w]) => r[a] && <div key={a} className="a-kotak-info" data-w={w}><Ik n={i} u={20} /><p><b>{j}.</b> {r[a]}</p></div>)}
+    <div className="a-ringkasan">{(r.rumus || []).map(x => <span key={x} className="a-rumus">{rapat(x)}</span>)}{r.langkah && <ol>{r.langkah.map((x, i) => <li key={x}><i>{i + 1}</i><span>{rapat(x)}</span></li>)}</ol>}{r.poin && <ul>{r.poin.map(x => <li key={x}><Ik n="cek" u={17} /><span>{rapat(x)}</span></li>)}</ul>}</div>
+    {k.map(([a, j, i, w]) => r[a] && <div key={a} className="a-kotak-info" data-w={w}><Ik n={i} u={20} /><p><b>{j}.</b> {rapat(r[a])}</p></div>)}
     <div className="a-isi-kaki">{g.skor && <Cap w={persen(g.skor) < 70 ? 'amber' : undefined}>Terakhir {g.skor.benar} dari {g.skor.total}, terbaik {g.skor.terbaik}</Cap>}<Tmb gaya="utama lebar" onClick={() => { tutup(); navigate('latihan', { paketId: p.id, subId: s.id }, { dari: null }); }}>{g.dilatih ? 'Lanjut latihan' : `Latihan ${Math.min(10, g.total)} soal`}</Tmb>{g.dilatih > 0 && <Tmb gaya="polos lebar" onClick={() => store.resetLatihanProgress(p.id, s.id)}>Ulang dari awal, {g.dilatih} dari {g.total} sudah dicoba</Tmb>}</div>
   </>}</Lembar>;
 }

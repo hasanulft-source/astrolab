@@ -21,7 +21,7 @@ export const RUMAH = {
   gerak: [
     ['Minta {n} menjelaskan kenapa badan terdorong ke depan saat motor atau mobil direm.', 'Badan cenderung tetap bergerak. Namanya kelembaman, Hukum I Newton.'],
     ['Tanyakan beda jarak dan perpindahan kalau pergi dari rumah ke pasar, lalu pulang lagi.', 'Jaraknya dua kali rumah ke pasar. Perpindahannya nol, karena kembali ke titik awal.'],
-    ['Dorong kursi kosong dan kursi yang diduduki dengan tenaga yang sama. Tanyakan mana yang lebih cepat bergerak, dan kenapa.', 'Kursi yang kosong. Gayanya sama tapi massanya lebih kecil, jadi percepatannya lebih besar (a = F ÷ m).']
+    ['Dorong kursi kosong dan kursi yang diduduki dengan tenaga yang sama. Tanyakan mana yang lebih cepat bergerak, dan kenapa.', 'Kursi yang kosong. Gayanya sama tapi massanya lebih kecil, jadi percepatannya lebih besar (a = F / m).']
   ],
   klasifikasi: [
     ['Di dapur, minta {n} memilah bahan: mana tumbuhan monokotil, mana dikotil.', 'Jagung dan padi monokotil. Kacang hijau, mangga, dan cabai dikotil.'],

@@ -1,6 +1,6 @@
 // Aplikasi siswa: rute ke layar, menu, dan yang muncul sendiri (kabar, ajakan notifikasi, rekap semester).
 import { Rangka } from '../rangka';
-import { Gulir, KepalaPulang, Muka, Penjaga, Senyap } from '../dasar';
+import { Gulir, KepalaPulang, Muka, Penjaga, Senyap, tulisBuka } from '../dasar';
 import { INDUK, SET, TAB_SISWA } from '../peta';
 import { AjakNotifikasi, useAjak } from '../bersama/ajak';
 import { ButirKabar } from '../bersama/butir';
@@ -28,7 +28,7 @@ import { HalamanBab } from '../bab/halaman';
 import { Cek } from '../bab/cek';
 import { Nanti, muatPelajaran } from '../bab/muat';
 import { cariBab } from '../isi/bab/katalog';
-import { bolehDibuka } from '../../utils/isi-bab';
+import { bolehDibuka, bukaIsi } from '../../utils/isi-bab';
 
 export default function AplikasiSiswa({ user, store, jejak, navigate, kembali, onLogout, notifs, dismissNotif, push }) {
   const atas = jejak[jejak.length - 1], [ajak, nanti, menunggu] = useAjak(push), foto = store.getPhoto(user.uid || user.id), nPesan = store.getUnreadCount(user.id);
@@ -52,7 +52,10 @@ const BUTUH_ISI = ['pelajaran', 'cek', 'latihan'];
 function layar(r, p, u, { keluar, push }) {
   const { user, store } = u, b = p.isi ? cariBab(p.isi) : null;
   // Isi BAB yang belum diterbitkan (atau baru ditarik gurunya) tidak bisa dibuka, dari mana pun datangnya
-  if (b && !bolehDibuka(store, user.jenjang, b)) { if (BUTUH_ISI.includes(r)) return <Gulir><KepalaPulang judul="Bab" /><Senyap judul="Bab ini belum dibuka gurumu" raut="biasa">Lihat bab lainnya di Mandiri.</Senyap></Gulir>; p = { ...p, isi: undefined }; }
+  const J = b ? bukaIsi(store, b, user.jenjang) : null, terbuka = b && bolehDibuka(store, user.jenjang, b), bagian = r === 'cek' && p.jenis === 'akhir' ? J?.akhir : p.p ? J?.P[p.p - 1] : null;
+  // Pertemuan yang belum waktunya, dan cek akhir sebelum semua pertemuan terbuka
+  if (terbuka && BUTUH_ISI.includes(r) && bagian && !bagian.boleh) return <Gulir><KepalaPulang judul={`Bab ${b.no}`} /><Senyap judul={`${r === 'cek' ? 'Cek akhir' : `Pertemuan ${p.p}`} ${tulisBuka(bagian.kapan)}`} raut="biasa">{r === 'cek' ? 'Cek akhir terbuka sesudah semua pertemuan terbuka.' : 'Sambil menunggu, ulangi pertemuan yang sudah terbuka.'}</Senyap></Gulir>;
+  if (b && !terbuka) { if (BUTUH_ISI.includes(r)) return <Gulir><KepalaPulang judul="Bab" /><Senyap judul={J.nanti ? `Bab ini ${tulisBuka(J.nanti)}` : 'Bab ini belum dibuka gurumu'} raut="biasa">Lihat bab lainnya di Mandiri.</Senyap></Gulir>; p = { ...p, isi: undefined }; }
   switch (r) {
     case 'leaderboard': return <Peringkat {...u} />;
     case 'tugas': return <DaftarTugas {...u} />;

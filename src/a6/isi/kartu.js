@@ -12,7 +12,7 @@ export const KARTU = {
     ['Kesimpulan', 'Jawaban atas dugaanmu yang berasal dari data, bukan dari pendapat.']
   ],
   zat: [
-    ['Massa jenis', 'ρ = m ÷ V. Contoh: 54 g ÷ 20 cm³ = 2,7 g/cm³, itu aluminium.'],
+    ['Massa jenis', 'ρ = m / V. Contoh: 54 g / 20 cm³ = 2,7 g/cm³, itu aluminium.'],
     ['Terapung', 'Massa jenis benda lebih kecil dari cairannya. Es 0,92 g/cm³ terapung di air 1 g/cm³.'],
     ['Partikel zat padat', 'Rapat dan teratur, hanya bergetar di tempat. Bentuk dan volumenya tetap.'],
     ['Partikel zat cair', 'Berdekatan tapi bisa bergeser. Volumenya tetap, bentuknya ikut wadah.'],
@@ -38,11 +38,11 @@ export const KARTU = {
   gerak: [
     ['Jarak', 'Panjang seluruh lintasan. 3 m ke timur lalu 4 m ke utara: jaraknya 7 m.'],
     ['Perpindahan', 'Garis lurus dari awal ke akhir beserta arahnya. 3 m ke timur lalu 4 m ke utara: 5 m.'],
-    ['Kelajuan', 'v = s ÷ t. Contoh: 100 m ÷ 20 s = 5 m/s.'],
+    ['Kelajuan', 'v = s / t. Contoh: 100 m / 20 s = 5 m/s.'],
     ['km/jam ke m/s', 'Bagi 3,6. Contoh: 72 km/jam = 20 m/s.'],
-    ['Percepatan', 'a = Δv ÷ t. Dari 0 ke 10 m/s dalam 5 s: 2 m/s².'],
+    ['Percepatan', 'a = Δv / t. Dari 0 ke 10 m/s dalam 5 s: 2 m/s².'],
     ['Hukum I Newton', 'Resultan gaya nol: yang diam tetap diam, yang bergerak tetap lurus dengan kecepatan tetap.'],
-    ['Hukum II Newton', 'a = F ÷ m. Contoh: 20 N ÷ 2 kg = 10 m/s².'],
+    ['Hukum II Newton', 'a = F / m. Contoh: 20 N / 2 kg = 10 m/s².'],
     ['Hukum III Newton', 'Aksi dan reaksi sama besar, berlawanan arah, dan bekerja pada dua benda yang berbeda.'],
     ['Resultan gaya', 'Searah dijumlahkan, berlawanan dikurangkan. 8 N ke kanan dan 3 N ke kiri: 5 N ke kanan.'],
     ['Berat', 'w = m × g. Massa 5 kg di Bumi: 5 × 10 = 50 N.']
@@ -73,7 +73,7 @@ export const KARTU = {
   ],
   bumi: [
     ['Rotasi Bumi', 'Berputar pada porosnya, sekali tiap 24 jam. Akibatnya siang dan malam.'],
-    ['15° tiap jam', '360° ÷ 24 jam = 15°. Ini dasar pembagian zona waktu.'],
+    ['15° tiap jam', '360° / 24 jam = 15°. Ini dasar pembagian zona waktu.'],
     ['Revolusi Bumi', 'Mengelilingi Matahari dalam sekitar 365¼ hari.'],
     ['Penyebab musim', 'Sumbu Bumi miring 23,5°, bukan jaraknya ke Matahari.'],
     ['Satu siklus fase Bulan', 'Sekitar 29,5 hari, dari bulan baru ke bulan baru.'],
@@ -111,21 +111,21 @@ export const KARTU = {
     ['Usaha', 'W = F × s. Contoh: 50 N × 4 m = 200 J.'],
     ['Energi kinetik', 'Ek = ½ × m × v². Contoh: ½ × 2 kg × (3 m/s)² = 9 J.'],
     ['Energi potensial', 'Ep = m × g × h. Contoh: 2 kg × 10 m/s² × 5 m = 100 J.'],
-    ['Daya', 'P = W ÷ t. Contoh: 200 J ÷ 4 s = 50 W.'],
+    ['Daya', 'P = W / t. Contoh: 200 J / 4 s = 50 W.'],
     ['Tuas', 'w × lw = F × lk. Lengan kuasa makin panjang, gayanya makin kecil.'],
-    ['Keuntungan mekanis', 'KM = w ÷ F. Contoh: 300 N ÷ 100 N = 3.'],
+    ['Keuntungan mekanis', 'KM = w / F. Contoh: 300 N / 100 N = 3.'],
     ['Katrol tetap', 'KM = 1. Gayanya sama besar, yang berubah arahnya.'],
     ['Katrol bebas', 'KM = 2. Gayanya separuh, talinya ditarik dua kali lebih panjang.'],
-    ['Bidang miring', 'KM = s ÷ h. Makin landai, makin ringan.']
+    ['Bidang miring', 'KM = s / h. Makin landai, makin ringan.']
   ],
   gelombang: [
-    ['Frekuensi', 'f = n ÷ t. Contoh: 20 getaran ÷ 10 s = 2 Hz.'],
-    ['Periode', 'T = t ÷ n, atau T = 1 ÷ f. Contoh: 1 ÷ 2 Hz = 0,5 s.'],
+    ['Frekuensi', 'f = n / t. Contoh: 20 getaran / 10 s = 2 Hz.'],
+    ['Periode', 'T = t / n, atau T = 1 / f. Contoh: 1 / 2 Hz = 0,5 s.'],
     ['Cepat rambat gelombang', 'v = λ × f. Contoh: 2 m × 170 Hz = 340 m/s.'],
     ['Gelombang transversal', 'Arah getar tegak lurus arah rambat. Contoh: gelombang tali.'],
     ['Gelombang longitudinal', 'Arah getar searah arah rambat. Contoh: bunyi.'],
     ['Yang bisa didengar manusia', '20 Hz sampai 20.000 Hz.'],
-    ['Mengukur kedalaman laut', 's = v × t ÷ 2. Dibagi 2 karena bunyinya pergi dan pulang.'],
+    ['Mengukur kedalaman laut', 's = v × t / 2. Dibagi 2 karena bunyinya pergi dan pulang.'],
     ['Hukum pemantulan', 'Sudut datang sama dengan sudut pantul.'],
     ['Pembiasan', 'Cahaya berbelok saat masuk ke zat yang berbeda, karena lajunya berubah.']
   ],
@@ -138,7 +138,7 @@ export const KARTU = {
     ['Distilasi', 'Memisahkan zat dari perbedaan titik didihnya.'],
     ['Kromatografi', 'Memisahkan zat dari perbedaan kecepatan merambatnya. Contoh: tinta spidol.'],
     ['Skala pH', 'Di bawah 7 asam, 7 netral, di atas 7 basa.'],
-    ['Kadar larutan', 'Kadar = massa zat terlarut ÷ massa larutan × 100%. 10 g dalam 200 g larutan: 5%.']
+    ['Kadar larutan', 'Kadar = massa zat terlarut / massa larutan × 100%. 10 g dalam 200 g larutan: 5%.']
   ],
   lempeng: [
     ['Lapisan Bumi', 'Dari luar ke dalam: kerak, mantel, inti luar, inti dalam.'],

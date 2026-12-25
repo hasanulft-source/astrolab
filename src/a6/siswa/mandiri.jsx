@@ -1,7 +1,7 @@
 // Mandiri: lab, Tanya Bot, persiapan ujian, dan daftar bab. Isi tiap bab ada di halamannya sendiri (bab/halaman.jsx).
 import { useEffect, useRef, useState } from 'react';
 import { getar, jepit, muncul, tenang } from '../pegas';
-import { Cap, CincinIsi, Kepala, Lipat, Maskot, Sekat, Senyap, aset, bedaHari, tulisTgl } from '../dasar';
+import { Cap, CincinIsi, Kepala, Lipat, Maskot, Sekat, Senyap, aset, bedaHari, tulisTgl, useKini } from '../dasar';
 import { Ik } from '../ikon';
 import { LAB_GAMBAR, ikonBab } from '../isi/gambar';
 import { bahanMapel, ketMaju } from '../bab/bahan';
@@ -17,10 +17,12 @@ const ketLab = (store, m) => { const l = cariLab(m.labId), r = store.getLabSaya(
 
 // Satu bab di daftar: cincin kemajuan, judul, lalu masuk ke halamannya
 function BarisBab({ x, user, mapel, onClick }) {
+  // Bab yang sudah diberi tanggal tetapi belum waktunya: namanya terlihat, isinya belum
+  if (x.nanti && !x.berkas.length && !x.soal.length) return <div className="a-bab a-bab-nanti"><div><span className="a-ubin" data-w="langit" style={{ width: 56, height: 56, borderRadius: '50%' }}><Ik n="kunci" u={24} /></span><span><b>{x.judul || `Bab ${x.no}`}</b><small>{ketMaju(x)}</small></span></div></div>;
   return <div className="a-bab"><button type="button" data-tumbuh="" onClick={onClick}><CincinIsi u={56} tebal={5} isi={x.maju} w={mapel === 'Informatika' ? 'var(--langit)' : undefined} dalam={x.maju >= .999 ? <Ik n="cek" u={24} /> : x.no ? <b className="a-nomor-bab">{x.no}</b> : <Ik n={ikonBab(mapel, user.jenjang, x.bab)} u={22} />} /><span><b>{x.judul || `Bab ${x.no}`}</b><small>{ketMaju(x)}</small></span><Ik n="kanan" u={22} /></button></div>;
 }
 export function Mandiri({ user, store, navigate }) {
-  usePaket(store);
+  usePaket(store); useKini(30000);
   const mapels = mapelJenjang(user.jenjang), [mi, setMi] = useState([0, 0]), mapel = mapels[Math.min(mi[0], mapels.length - 1)], [lama, setLama] = useState(false), deret = useRef(null), daftar = useRef(null), { kini, lalu } = bahanMapel(store, user, mapel), paket = paketUntuk(store, user.jenjang, mapel);
   // Lab yang dipasang guru, ditambah lab bawaan dari bab yang sedang dibuka
   const pasang = store.getMateriList().filter(m => m.jenjang === user.jenjang && m.tipe === 'lab' && cariLab(m.labId)), labs = [...pasang, ...mapels.flatMap(m => (m === mapel ? kini : bahanMapel(store, user, m).kini)).flatMap(x => x.labs).filter(y => y.bawaan && !pasang.some(m => m.labId === y.labId))].sort((a, b) => (b.sesi || 0) - (a.sesi || 0) || nomorBab(a.bab) - nomorBab(b.bab));

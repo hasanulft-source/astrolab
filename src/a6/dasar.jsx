@@ -1,8 +1,9 @@
 // Potongan bersama untuk semua layar baru.
-import { Component, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Component, Fragment, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { B, Bunyi, Detak, Nilai, TAU, getar, guling, jepit, muncul, seret, tenang } from './pegas';
 import { Ik } from './ikon';
 import { useLayar, useRangka } from './rangka';
+import { adaPecahan, pecah } from '../utils/pecahan';
 
 const gambar = import.meta.glob('./aset/*.webp', { eager: true, import: 'default', query: '?url' });
 export const aset = n => gambar[`./aset/${n}.webp`] || '';
@@ -16,9 +17,27 @@ export const tulisTgl = (d, { hari = false, tahun = false, pendek = false } = {}
 export const jamTulis = d => { const x = new Date(d); return `${String(x.getHours()).padStart(2, '0')}.${String(x.getMinutes()).padStart(2, '0')}`; };
 export const dekat = (d, kini = Date.now()) => { const n = bedaHari(d, kini); return n === 0 ? 'hari ini' : n === 1 ? 'besok' : n === -1 ? 'kemarin' : n > 1 && n < 7 ? HARI[new Date(d).getDay()] : n < 0 && n > -7 ? `${-n} hari lalu` : tulisTgl(d, { pendek: true }); };
 // Angka dan satuannya tetap satu baris (spasi yang tidak bisa dipatahkan)
-export const rapat = s => String(s ?? '').replace(/(\d) (?=(?:°[CFR]?|K|[kcmdµn]?m[²³]?|[kmµ]?g|[mkM]?[JNWVALs]|k?Hz|Pa|mol|cd|kal|km\/jam|m\/s²?|m\/menit|g\/cm³|kg\/m³|J\/\(kg|poin|menit|jam|detik|sekon|siswa|soal|kali|persen)(?![\p{L}]))/gu, '$1\u00a0').replace(/\(([\p{L}]) = (?=\d)/gu, '($1\u00a0=\u00a0');
+const padat = s => String(s ?? '').replace(/(\d) (?=(?:°[CFR]?|K|[kcmdµn]?m[²³]?|[kmµ]?g|[mkM]?[JNWVALs]|k?Hz|Pa|mol|cd|kal|km\/jam|m\/s²?|m\/menit|g\/cm³|kg\/m³|J\/\(kg|poin|menit|jam|detik|sekon|siswa|soal|kali|persen)(?![\p{L}]))/gu, '$1\u00a0').replace(/\(([\p{L}]) = (?=\d)/gu, '($1\u00a0=\u00a0');
+// Pembagian digambar dengan garis pecahan. Teks "dibagi" di tengahnya hanya untuk pembaca layar dan salinan teks.
+// Nama elemennya sendiri, supaya aturan gaya untuk span dan b di sekitarnya tidak ikut mengenainya.
+const Pec = ({ a, b }) => <a-pec><a-atas>{susun(a)}</a-atas><a-kata> dibagi </a-kata><a-bawah>{susun(b)}</a-bawah></a-pec>;
+// "a =" di depan pecahan, dan tanda baca atau satuan di belakangnya, tidak pernah terpisah ke baris lain
+const DEPAN = /(?:(?:^|[ \u00a0(])[^\s=(]{1,4}[ \u00a0][=≈][ \u00a0]|[−–+×=≈][ \u00a0]|[([−]+)$/u, BELAKANG = /^(?:[)\].,;:!?%°]+| (?!(?:dan|di|ke|atau|jadi|itu|sama|lalu|yang|kali|per|tetap|untuk|pada)\b)[\p{L}°][\p{L}/²³°]{0,6}(?=$|[ ).,;]))/u;
+function susun(L) {
+  const H = [...L], h = []; H.forEach((x, i) => {
+    if (typeof x === 'string') { if (x) h.push(x); return; } let a = '', z = '';
+    if (typeof h[h.length - 1] === 'string') { const s = h.pop(), m = DEPAN.exec(s); if (m) { a = s.slice(m.index); if (/^[ \u00a0(]/.test(a) && a.length > 1) { h.push(s.slice(0, m.index + 1)); a = a.slice(1); } else if (m.index) h.push(s.slice(0, m.index)); } else h.push(s); }
+    if (typeof H[i + 1] === 'string') { const m = BELAKANG.exec(H[i + 1]); if (m) { z = m[0]; H[i + 1] = H[i + 1].slice(z.length); } }
+    h.push(a || z ? <a-rekat key={i}>{a}<Pec {...x} />{z}</a-rekat> : <Pec key={i} {...x} />);
+  }); return h;
+}
+export const rapat = s => { const t = padat(s); if (!adaPecahan(t)) return t; const L = pecah(t); return L.length === 1 && typeof L[0] === 'string' ? t : susun(L); };
+// Satu baris hitungan dipotong di tiap " = ", untuk baris yang boleh patah tepat sebelum tanda sama dengan
+export const potongHitungan = s => { const S = [[]]; for (const x of pecah(padat(s))) { if (typeof x !== 'string') { S.at(-1).push(x); continue; } x.split(' = ').forEach((y, i) => { if (i) S.push([]); if (y) S.at(-1).push(y); }); } return S.map(susun); };
 export const kapital = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
 export const salamJam = t => { const j = new Date(t).getHours(); return j < 11 ? 'Pagi' : j < 15 ? 'Siang' : j < 18 ? 'Sore' : 'Malam'; };
+// Kapan isi bab terbuka: "dibuka besok 07.30". Tanpa tanggal berarti gurunya yang membuka sendiri.
+export const tulisBuka = t => (t ? `dibuka ${kapanTenggat(t)}` : 'belum ada tanggal bukanya');
 export const kapanTenggat = t => (Number.isFinite(t) && t ? `${dekat(t)} ${jamTulis(t)}` : 'tanpa tenggat');
 export const guruSaya = store => { const g = store.fbGuru?.namaDisplay || 'Pak Fatta'; return /^(pak|bu|buk|bapak|ibu)\b/i.test(g) ? g : 'Pak ' + g; };
 
@@ -145,7 +164,7 @@ export function MaskotSvg({ jenis = 'box_o', raut = 'biasa', x = 0, y = 0, l = 6
 // ─── Teks yang ditulis guru: baris baru dan tautan tetap jalan ───
 export function Tulisan({ children, className = '' }) {
   const bagi = String(children || '').split(/(https?:\/\/[^\s<>"]+)/g);
-  return <p className={'a-tulisan-panjang ' + className}>{bagi.map((x, i) => (/^https?:\/\//.test(x) ? <a key={i} href={x} target="_blank" rel="noopener noreferrer">{x.replace(/^https?:\/\/(www\.)?/, '').slice(0, 42)}</a> : x))}</p>;
+  return <p className={'a-tulisan-panjang ' + className}>{bagi.map((x, i) => (/^https?:\/\//.test(x) ? <a key={i} href={x} target="_blank" rel="noopener noreferrer">{x.replace(/^https?:\/\/(www\.)?/, '').slice(0, 42)}</a> : <Fragment key={i}>{rapat(x)}</Fragment>))}</p>;
 }
 
 // Satu layar yang bermasalah tidak menjatuhkan seluruh aplikasi

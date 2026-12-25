@@ -4,7 +4,7 @@ import { B, getar, muncul, tenang } from '../pegas';
 import { faseBulan, namaFase } from '../cincin';
 import { Langit, useSalam, useTarikSegar } from '../langit';
 import { Lembar, useLebar, useRangka } from '../rangka';
-import { aset, awalHari, Bagian, bedaHari, Cap, CincinIsi, HR, jamTulis, kapital, Lajur, Maskot, salamJam, Tmb, tulisTgl, Ubin, useKini } from '../dasar';
+import { aset, awalHari, Bagian, bedaHari, Cap, CincinIsi, HR, jamTulis, kapital, Lajur, Maskot, salamJam, Tmb, tulisBuka, tulisTgl, Ubin, useKini } from '../dasar';
 import { Ik, Logo } from '../ikon';
 import { BarisLewat, BarisNanti, BarisTugas, apiGambar, guruSaya, kapanTenggat, namaPendek, tingkat, useMintaAkses, useTerlihat } from './bersama';
 import { LembarKabar, susunKabar } from './kabar';
@@ -88,7 +88,7 @@ export function Beranda({ user, store, navigate }) {
   const kerja = hari === 0 ? P.kerjakan : H.kerja, fokus = kerja[0], lainnya = kerja.slice(1, hari === 0 ? 4 : 9), nHari = P.kerjakan.filter(d => Number.isFinite(d.batas) && bedaHari(d.batas, hari0) <= 0).length;
   const labs = store.getMateriList().filter(m => m.tipe === 'lab' && m.jenjang === user.jenjang && cariLab(m.labId)).sort((a, b) => (b.sesi || 0) - (a.sesi || 0) || (b.createdAt || 0) - (a.createdAt || 0)), lab = labBuka[0] || labs.find(m => !store.isMateriDone(m.id)) || labs[0];
   const K = susunKabar(store, user, kini), kabarIsi = K.filter(k => !(lihat.buang || []).includes(k.id)), adaBaru = kabarIsi.some(k => k.t > (lihat.t || 0));
-  const misi = store.isMissionActive(user.jenjang) ? store.getMission(user.jenjang) : null, belajar = babBerjalan(store, user), langkah = belajar && (!belajar.m.mulai ? 'Mulai dari cek awal' : belajar.m.kini > belajar.m.n ? 'Tinggal cek akhir' : `Pertemuan ${belajar.m.kini}, ${belajar.b.p[belajar.m.kini - 1]}`);
+  const misi = store.isMissionActive(user.jenjang) ? store.getMission(user.jenjang) : null, belajar = babBerjalan(store, user), langkah = belajar && (!belajar.m.mulai ? 'Mulai dari cek awal' : belajar.m.tunggu ? `Pertemuan ${belajar.m.kini} ${tulisBuka(belajar.m.P[belajar.m.kini - 1].kapan)}` : belajar.m.kini > belajar.m.n ? 'Tinggal cek akhir' : `Pertemuan ${belajar.m.kini}, ${belajar.b.p[belajar.m.kini - 1]}`);
   const kosong = !fokus && !H.selesai.length && !H.lewat.length && !H.nanti.length && !H.uji.length && !H.bulan.length;
   const judul = ujiJalan ? 'Ujian sedang berlangsung' : nHari ? `${kata(nHari)} tugas untuk hari ini` : P.kerjakan.length ? `${kata(P.kerjakan.length)} tugas menunggu` : 'Tugasmu beres semua';
   return (

@@ -1931,22 +1931,24 @@ function useStore() {
     const node = latihanProgress[latihanBabKey(mapel, bab)] || {};
     return new Set(Object.keys(node).filter(k => !k.startsWith("_") && node[k]));
   };
+  // soalIds = larik id, atau { id: 1 | 2 } untuk isi bawaan BAB (1 = terakhir betul, 2 = terakhir salah) supaya guru bisa melihat yang belum dikuasai
   const markLatihanSeen = async (mapel, bab, soalIds = []) => {
+    const hasil = Array.isArray(soalIds) ? null : soalIds; if (hasil) soalIds = Object.keys(hasil);
     if (!currentUser?.id || !soalIds.length) return;
     const key = latihanBabKey(mapel, bab);
     const updates = {};
-    soalIds.forEach(id => { if (id) updates[`latihanProgress/${currentUser.id}/${key}/${id}`] = true; });
+    soalIds.forEach(id => { if (id) updates[`latihanProgress/${currentUser.id}/${key}/${id}`] = hasil ? hasil[id] : true; });
     updates[`latihanProgress/${currentUser.id}/${key}/_updatedAt`] = Date.now();
     await update(ref(db), updates);
   };
   // Skor ronde latihan (Persiapan SAS): disimpan terpisah dari penanda soal supaya tidak ikut terhapus saat "Ulang dari awal".
-  // Node: /latihanProgress/{siswaId}/{babKey}__skor = { benar, total, terbaik, t }
+  // Node: /latihanProgress/{siswaId}/{babKey}__skor = { benar, total, terbaik, t, n: berapa ronde }
   const getSkorLatihan = (mapel, bab) => latihanProgress[`${latihanBabKey(mapel, bab)}__skor`] || null;
   const simpanSkorLatihan = async (mapel, bab, benar, total) => {
     if (!currentUser?.id) return;
     const lama = getSkorLatihan(mapel, bab);
     const terbaik = Math.max(benar, lama && lama.total === total ? lama.terbaik || 0 : 0);
-    await set(ref(db, `latihanProgress/${currentUser.id}/${latihanBabKey(mapel, bab)}__skor`), { benar, total, terbaik, t: Date.now() });
+    await set(ref(db, `latihanProgress/${currentUser.id}/${latihanBabKey(mapel, bab)}__skor`), { benar, total, terbaik, t: Date.now(), n: (lama?.n || (lama ? 1 : 0)) + 1 });
   };
   // Isi bawaan BAB (utils/isi-bab.js): pertemuan yang sudah dibaca, hasil cek awal dan cek akhir.
   // Node: /latihanProgress/{siswaId}/isi||{id}__maju. Tidak ikut terhapus saat season atau semester diganti.
@@ -1955,7 +1957,7 @@ function useStore() {
     if (!currentUser?.id || currentUser.role !== "siswa") return;
     await update(ref(db, `latihanProgress/${currentUser.id}/${latihanBabKey("isi", id)}__maju`), patch);
   };
-  // Guru: menerbitkan atau menarik isi satu BAB, dan memindahkan semesternya
+  // Guru: menerbitkan, menjadwalkan, atau menarik isi satu BAB, dan memindahkan semesternya
   const aturIsi = async (id, patch) => { await update(ref(db, `settings/semester/isi/${id}`), patch); };
   // Guru: progres latihan semua siswa sekaligus (rules hanya mengizinkan baca per siswa, jadi dibaca satu per satu).
   const getProgresLatihanSemua = async (ids) => Object.fromEntries(await Promise.all(ids.map(async id => {

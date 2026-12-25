@@ -170,7 +170,7 @@ export const DAFTAR_LAB = [
   {
     id: "troli", judul: "Lab Troli", topik: "Hukum Newton II", lkpd: "LKPD 4.4 versi Lab",
     mapel: "IPA", jenjang: "VII", nomorBab: 4, bab: "Bab 4 — Gerak dan Gaya",
-    url: "/lab/troli.html", mb: 2, data: 8, sela: 4, temuan: "a = F ÷ m", isi: "hasil ukur, dugaan, dan kotak misteri",
+    url: "/lab/troli.html", mb: 2, data: 8, sela: 4, temuan: "a = F / m", isi: "hasil ukur, dugaan, dan kotak misteri",
     langkah: {
       dugaan1: "Menebak dulu", p1: r => `Percobaan 1, data ${Math.min(4, (r.baris || 0) + 1)} dari 4`, banding1: "Membandingkan data Percobaan 1", grafik1: "Menggambar grafik",
       dugaan2: "Menebak lagi, massa diubah", p2: r => `Percobaan 2, data ${Math.min(4, (r.baris || 0) + 1)} dari 4`, banding2: "Membandingkan data Percobaan 2", simpul: "Menyimpulkan", misteri: "Kotak misteri",

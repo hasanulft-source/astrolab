@@ -2,6 +2,7 @@
 import { KKTP, fmtDurasi, labelJawaban } from '../../utils/ujian-nilai';
 import { jamTulis, tulisTgl } from '../dasar';
 import { aman, bukaCetak, hurufCetak } from '../cetak';
+import { pecahanHtml } from '../../utils/pecahan';
 import { nipRapi } from './diri';
 
 const koma = v => String(v ?? '–').replace('.', ',');
@@ -16,7 +17,7 @@ tr{break-inside:avoid}h2{break-after:avoid}.ttd{margin-top:34px;margin-left:auto
 </style></head><body><h1>${aman(u.judul)}</h1><p class="ket">${aman(u.mapel)} kelas ${aman(u.jenjang)}, ${aman(diri.sekolah)}. ${u.mulaiAt ? `${tulisTgl(u.mulaiAt, { hari: true, tahun: true })}, pukul ${jamTulis(u.mulaiAt)}. ` : ''}${N} soal, ${aman(u.durasi)} menit.</p>
 <div class="angka"><div><b>${koma(r.rata)}</b>rata-rata</div><div><b>${r.max ?? '–'} dan ${r.min ?? '–'}</b>tertinggi dan terendah</div><div><b>${r.tuntas} dari ${r.ikut}</b>mencapai ${KKTP}</div><div><b>${r.ikut} dari ${r.n}</b>siswa ikut</div></div>
 <h2>Nilai siswa</h2><table><thead><tr><th class="n">No</th><th>Nama</th><th class="n">Nilai</th><th class="n">Benar</th><th class="n">Lama</th><th class="n">Keluar layar</th><th>Keterangan</th></tr></thead><tbody>${S.map((b, i) => `<tr><td class="n">${i + 1}</td><td>${aman(b.siswa.nama)}</td><td class="n${b.nilai !== null && b.nilai < KKTP ? ' m' : ''}">${b.nilai ?? '–'}</td><td class="n">${b.ikut ? `${b.benar} dari ${N}` : '–'}</td><td class="n">${b.ikut ? fmtDurasi(b.durasi) : '–'}</td><td class="n">${b.keluar ? `${b.keluar} kali` : '–'}</td><td>${cara(b)}</td></tr>`).join('')}</tbody></table>
-<h2>Soal dari yang paling sulit</h2><table><thead><tr><th class="n">Nomor</th><th>Soal</th><th>Kunci</th><th class="n">Benar</th></tr></thead><tbody>${Q.map(x => `<tr><td class="n">${x.no}</td><td>${aman(String(x.soal.pertanyaan || '').slice(0, 180))}</td><td>${aman(labelJawaban(x.soal, x.kunci))}</td><td class="n${x.pct !== null && x.pct < 50 ? ' m' : ''}">${x.pct ?? '–'}%</td></tr>`).join('')}</tbody></table>
+<h2>Soal dari yang paling sulit</h2><table><thead><tr><th class="n">Nomor</th><th>Soal</th><th>Kunci</th><th class="n">Benar</th></tr></thead><tbody>${Q.map(x => `<tr><td class="n">${x.no}</td><td>${pecahanHtml(String(x.soal.pertanyaan || '').slice(0, 180), aman)}</td><td>${aman(labelJawaban(x.soal, x.kunci))}</td><td class="n${x.pct !== null && x.pct < 50 ? ' m' : ''}">${x.pct ?? '–'}%</td></tr>`).join('')}</tbody></table>
 <div class="ttd">Banda Aceh, ${tulisTgl(Date.now(), { tahun: true })}<br>Guru Mata Pelajaran<i></i><b>${aman(diri.nama)}</b>${diri.nip ? `<br>NIP ${aman(nipRapi(diri.nip))}` : ''}</div>
 <script>onload=()=>Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))]).then(()=>setTimeout(()=>print(),250))</script></body></html>`);
 }

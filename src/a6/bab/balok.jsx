@@ -20,13 +20,13 @@ function Bicara({ isi }) {
 }
 
 // ─── Rumus dengan arti tiap hurufnya ───
-const Rumus = ({ rumus, ket = [] }) => <div className="a-rumus-mt"><b>{rumus}</b>{ket.length > 0 && <dl>{ket.map(([h, n, s]) => <div key={h}><dt>{h}</dt><dd>{n}{s && <small>{s}</small>}</dd></div>)}</dl>}</div>;
+const Rumus = ({ rumus, ket = [] }) => <div className="a-rumus-mt"><b>{rapat(rumus)}</b>{ket.length > 0 && <dl>{ket.map(([h, n, s]) => <div key={h}><dt>{h}</dt><dd>{rapat(n)}{s && <small>{s}</small>}</dd></div>)}</dl>}</div>;
 
 // ─── Contoh soal, dibuka selangkah demi selangkah ───
 // Tiap langkah: r = rumusnya, h = hitungannya, k = alasannya. n = banyak langkah yang sudah dibuka.
 function Contoh({ judul, soal, langkah, hasil, n }) {
   const el = useRef(null), lalu = useRef(n), habis = n >= langkah.length; useLayoutEffect(() => { if (n <= lalu.current) return; lalu.current = n; const b = [...el.current.children].slice(-1)[0]; if (b && !tenang()) B(b).set({ y: 22, o: 0 }).ke({ y: 0, o: 1 }, 'lembut'); }, [n]);
-  return <div className="a-contoh-mt"><header><Cap w="langit" i="pena">Contoh</Cap>{judul && <h3>{judul}</h3>}<p><Kaya>{soal}</Kaya></p></header><ol ref={el}>{langkah.slice(0, n).map((x, i) => <li key={i}><i>{i + 1}</i><div>{x.r && <span className="a-rumus">{x.r}</span>}{x.h && <span className="a-hitungan"><Hitung>{x.h}</Hitung></span>}{x.k && <small><Kaya>{x.k}</Kaya></small>}</div></li>)}</ol>{habis && hasil && <p className="a-jadi"><Ik n="cek" u={20} /><b>{rapat(hasil)}</b></p>}</div>;
+  return <div className="a-contoh-mt"><header><Cap w="langit" i="pena">Contoh</Cap>{judul && <h3>{judul}</h3>}<p><Kaya>{soal}</Kaya></p></header><ol ref={el}>{langkah.slice(0, n).map((x, i) => <li key={i}><i>{i + 1}</i><div>{x.r && <span className="a-rumus">{rapat(x.r)}</span>}{x.h && <span className="a-hitungan"><Hitung>{x.h}</Hitung></span>}{x.k && <small><Kaya>{x.k}</Kaya></small>}</div></li>)}</ol>{habis && hasil && <p className="a-jadi"><Ik n="cek" u={20} /><b>{rapat(hasil)}</b></p>}</div>;
 }
 
 // ─── Cek singkat: salah boleh dicoba lagi, benar membuka langkah berikutnya ───
@@ -50,14 +50,14 @@ export function GrafikMt({ x = 'waktu (s)', y, xMaks, yMaks, xTiap, yTiap, garis
   return <svg className="a-panggung-alat a-grafik-mt" viewBox="0 0 360 192" role="img" aria-label={label || `Grafik ${y} terhadap ${x}`}><Kisi {...{ L, R, T, Z, xMaks, yMaks, xTiap, yTiap, x, y }} />{daerah && <polygon points={jalur(daerah)} fill="var(--amber)" opacity=".28" />}{garis.map((g, i) => <g key={i}><polyline points={jalur(g.p)} fill="none" stroke={WARNA[g.w] || WARNA.petrol} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />{g.titik && g.p.map(([a, b], k) => <circle key={k} cx={X(a)} cy={Y(b)} r="5.5" fill={WARNA[g.w] || WARNA.petrol} />)}{g.nama && <text x={X(g.p.at(-1)[0]) - 8} y={Y(g.p.at(-1)[1]) - 9} textAnchor="end" className="a-tebal">{g.nama}</text>}</g>)}{tulis.map(([a, b, t]) => <text key={t} x={X(a)} y={Y(b)} textAnchor="middle" className="a-tebal">{t}</text>)}</svg>;
 }
 const RUPA = { naik: 'M12 58L88 14', datar: 'M12 34H88', turun: 'M12 14L88 58', lengkung: 'M12 58Q60 56 88 10', landai: 'M12 58L88 40', curam: 'M12 58L46 8' };
-const TigaGrafik = ({ y, isi }) => <div className="a-tiga-mt">{isi.map(([r, j, k, w]) => <figure key={j}><svg viewBox="0 0 100 72" role="img" aria-label={`Garis ${j.toLowerCase()}`}><path d="M8 6V62H94" fill="none" stroke="var(--tinta-3)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /><path d={RUPA[r]} fill="none" stroke={WARNA[w] || WARNA.petrol} strokeWidth="5.5" strokeLinecap="round" /></svg><figcaption><b>{j}</b><small>{k}</small></figcaption></figure>)}{y && <p>Sumbu tegak: {y}. Sumbu mendatar: waktu.</p>}</div>;
+const TigaGrafik = ({ y, isi }) => <div className="a-tiga-mt">{isi.map(([r, j, k, w]) => <figure key={j}><svg viewBox="0 0 100 72" role="img" aria-label={`Garis ${j.toLowerCase()}`}><path d="M8 6V62H94" fill="none" stroke="var(--tinta-3)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /><path d={RUPA[r]} fill="none" stroke={WARNA[w] || WARNA.petrol} strokeWidth="5.5" strokeLinecap="round" /></svg><figcaption><b>{j}</b><small>{rapat(k)}</small></figcaption></figure>)}{y && <p>Sumbu tegak: {y}. Sumbu mendatar: waktu.</p>}</div>;
 
-const TabelMt = ({ isi, sorot }) => <div className="a-tabel-mt" data-tahan=""><table><tbody>{isi.map((b, i) => <tr key={i}>{b.map((x, k) => (k ? <td key={k} className={sorot?.includes(k) ? 'a-sorot' : ''}>{x}</td> : <th key={k} scope="row">{x}</th>))}</tr>)}</tbody></table></div>;
+const TabelMt = ({ isi, sorot }) => <div className="a-tabel-mt" data-tahan=""><table><tbody>{isi.map((b, i) => <tr key={i}>{b.map((x, k) => (k ? <td key={k} className={sorot?.includes(k) ? 'a-sorot' : ''}>{rapat(x)}</td> : <th key={k} scope="row">{rapat(x)}</th>))}</tr>)}</tbody></table></div>;
 const Banding = ({ isi }) => <div className="a-banding-mt">{isi.map(({ judul, w, poin }) => <section key={judul} data-w={w}><h3>{judul}</h3><ul>{poin.map(p => <li key={p}><Kaya>{p}</Kaya></li>)}</ul></section>)}</div>;
 const Kotak = ({ w, i, judul, t }) => <div className="a-kotak-mt" data-w={w}><Ik n={i} u={22} /><p>{judul && <b>{judul} </b>}<Kaya>{t}</Kaya></p></div>;
 // Ringkasan yang siap disalin ke buku
 export const Catatan = ({ isi, judul = 'Catat di buku' }) => <div className="a-catat-mt"><h3><Ik n="buku" u={20} />{judul}</h3><ol>{isi.map(x => <li key={x}><Kaya>{x}</Kaya></li>)}</ol></div>;
-function PintuLab({ lab, ket, onLab }) { return lab ? <button type="button" className="a-lab-mt" data-tumbuh="" onClick={onLab}><img src={aset(LAB_GAMBAR[lab.id] || 'lab-troli')} alt="" draggable="false" /><span><Cap w="amber" i="lab">Lab 3D</Cap><b>{lab.judul}</b><small>{ket || lab.topik}</small></span></button> : null; }
+function PintuLab({ lab, ket, onLab }) { return lab ? <button type="button" className="a-lab-mt" data-tumbuh="" onClick={onLab}><img src={aset(LAB_GAMBAR[lab.id] || 'lab-troli')} alt="" draggable="false" /><span><Cap w="amber" i="lab">Lab 3D</Cap><b>{lab.judul}</b><small>{rapat(ket || lab.topik)}</small></span></button> : null; }
 
 export function Balok({ b, alat, benih, n, sudah, lab, onBeres, onLab }) {
   switch (b.j) {

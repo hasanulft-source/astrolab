@@ -798,7 +798,7 @@ export async function downloadTemplateSandbox() {
   s1.getRow(1).eachCell(c => Object.assign(c, head));
   s1.addRows([
     ["Pertanyaan", "Hitung massa jenis tiap benda dari hasil pengukuran berikut."],
-    ["Instruksi", "Isi kolom D2:D6 dengan rumus massa ÷ volume memakai alamat sel. Lalu isi D7 dengan rata-rata memakai AVERAGE."],
+    ["Instruksi", "Isi kolom D2:D6 dengan rumus massa dibagi volume memakai alamat sel. Lalu isi D7 dengan rata-rata memakai AVERAGE."],
     ["Poin sandbox", 20],
     ["Toleransi", 0.01],
     ["Catatan", "Jangan ubah nama sheet. Di sheet Tabel, sel yang kamu isi RUMUS otomatis menjadi sel jawaban siswa, dan hasil rumusmu menjadi kuncinya. Fungsi yang kamu pakai (mis. AVERAGE) otomatis wajib dipakai siswa; bisa dimatikan di Astrolab. Fungsi yang didukung: SUM, AVERAGE, COUNT, MAX, MIN, ROUND, ABS, SQRT."],
