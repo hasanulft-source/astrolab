@@ -28,9 +28,9 @@
 .a-kenal .a-pin{padding-top:0;gap:8px}
 .a-status-izin .a-ubin{border-radius:50%}
 .a-langkah-izin{padding:0 16px}
-.a-lipatan{position:absolute;left:0;right:0;top:0;transform-style:preserve-3d}
-.a-lipatan>div{position:absolute;left:0;right:0;overflow:hidden;background:var(--dasar);backface-visibility:visible}
-.a-lipatan .a-kertas{border-radius:0;background:none;margin:0}
+.a-lipatan{position:absolute;left:0;right:0;top:0}
+.a-lipatan>div{position:absolute;left:0;right:0;overflow:hidden;background:var(--dasar)}
+.a-lipatan .a-kertas{position:absolute;left:0;right:0;border-radius:0;background:none;margin:0}
 .a-umum-ortu{padding-top:10px}
 .a-sisi-anak{pointer-events:none}
 .a-lebaran .a-kolom-izin{max-width:560px}

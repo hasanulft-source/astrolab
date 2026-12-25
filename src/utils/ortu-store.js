@@ -198,7 +198,7 @@ export function useOrtu(fb, user, ext) {
     sendMessage: async (a, b, text, o = {}) => { const teks = text.trim(); if (!teks && !o.imageData) return; const m = { fromId: user.id, toId: guruId, text: teks, ts: Date.now() }; if (o.type) m.type = o.type; if (o.imageData) m.imageData = o.imageData; await set(push(ref(db, `messages/${utas}`)), m); kirimPush(`Pesan dari ${namaSaya}`, teks ? teks.slice(0, 80) : "Foto", `msg-${utas}`); },
     // Milik orang tua
     kirimIzin: async x => {
-      const r = push(ref(db, `ortu/${anak}/izin`)), d = { dari: x.dari, sampai: x.sampai, jenis: x.jenis, oleh: user.uid, t: Date.now() }; if (x.ket?.trim()) d.ket = x.ket.trim().slice(0, 300); if (M.diri?.nama) { d.nama = M.diri.nama; d.hubungan = M.diri.hubungan; }
+      const r = push(ref(db, `ortu/${anak}/izin`)), d = { dari: x.dari, sampai: x.sampai, jenis: x.jenis, oleh: user.uid, t: Date.now() }; if (x.ket?.trim()) d.ket = x.ket.trim().slice(0, 300); if (M.diri?.nama) { d.nama = M.diri.nama; if (M.diri.hubungan) d.hubungan = M.diri.hubungan; }
       await set(r, d); kirimPush(`${panggilanAnak(profil)} ${x.jenis === "sakit" ? "sakit" : "izin"}`, `${tulisRentang(x.dari, x.sampai)}${x.jenis === "sakit" ? "" : `, ${JENIS_IZIN[x.jenis].toLowerCase()}`}`, `izin-${r.key}`); return r.key;
     },
     batalIzin: k => remove(ref(db, `ortu/${anak}/izin/${k}`)),

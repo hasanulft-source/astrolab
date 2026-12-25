@@ -18,7 +18,7 @@ export function hariBawaan(kini, sabtu) { let t = isoTgl(kini); if (new Date(kin
 function Lipatan({ d, H, habis }) {
   const el = useRef(null);
   useLayoutEffect(() => {
-    const W = el.current, [p1, p0, p2] = W.children, lipat = (e, k) => { const n = new Nilai(0, v => { e.style.transform = `rotateX(${v * k}deg)`; e.style.filter = `brightness(${(1 - Math.abs(Math.sin(v * Math.PI)) * .16 - (v > .5 ? .035 : 0)).toFixed(3)})`; e.firstElementChild.style.opacity = v > .5 ? 0 : 1; }); n.ambang = .004; n.set(0); return n; };
+    const W = el.current, [p1, p0, p2] = W.children, lipat = (e, k) => { const n = new Nilai(0, v => { e.style.transform = `perspective(1100px) rotateX(${v * k}deg)`; e.style.filter = `brightness(${(1 - Math.abs(Math.sin(v * Math.PI)) * .16 - (v > .5 ? .035 : 0)).toFixed(3)})`; e.firstElementChild.style.opacity = v > .5 ? 0 : 1; }); n.ambang = .004; n.set(0); return n; };
     let hidup = true; (async () => {
       if (tenang()) { await jeda(150); return habis(); } void p1; p2.style.zIndex = 2; p0.style.zIndex = 3; const bawah = lipat(p2, 178), atas = lipat(p0, -178);
       getar(8); await bawah.ke(1, 'lembut'); if (!hidup) return; getar(8); await atas.ke(1, 'lembut'); if (!hidup) return; Bunyi.letup(); getar([8, 30, 14]); await B(W).ke({ s: .82, y: 20 }, 'cepat'); B(W).ke({ y: -620, x: 120, r: 16, s: .3 }, 'layar'); await jeda(420); if (hidup) habis();

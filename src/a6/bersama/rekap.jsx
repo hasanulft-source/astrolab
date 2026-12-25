@@ -355,7 +355,7 @@ export function daftarRekap(semua) {
 
 // Rekap terbaru yang belum pernah dilihat terbuka sendiri sekali. Ditahan selama siswa mengerjakan tugas atau ujian.
 export function RekapOtomatis({ store, tahan }) {
-  const [tutup, setTutup] = useState(() => new Set()), baru = daftarRekap(store.getRekapSaya?.()).find(r => !r.dilihatAt && !tutup.has(r.kunci)); if (!baru || tahan) return null;
+  const R = useRangka(), [tutup, setTutup] = useState(() => new Set()), baru = daftarRekap(store.getRekapSaya?.()).find(r => !r.dilihatAt && !tutup.has(r.kunci)); if (!baru || tahan || !R?.lapis) return null; // datanya bisa tiba lebih dulu daripada layarnya
   const selesai = () => { setTutup(s => new Set(s).add(baru.kunci)); store.tandaiRekapDilihat?.(baru.kunci).catch(() => {}); };
   return <RekapCerita data={baru.data} foto={store.getPhoto?.(baru.data.id)} onTutup={selesai} onSelesai={selesai} />;
 }

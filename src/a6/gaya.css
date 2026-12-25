@@ -356,12 +356,13 @@ html.a6 #root{height:100%}
 .a-maskot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .a-maskot .a-mata{transform-box:fill-box;transform-origin:50% 50%}
 .a-dek{position:relative;height:430px;margin:10px 26px 0}
-.a-kartu-ingat{position:absolute;inset:0;touch-action:none;cursor:grab;transform-style:preserve-3d;transform-origin:50% 100%}
-.a-kartu-ingat .a-muka-kartu{position:absolute;inset:0;border-radius:38px;padding:28px;display:grid;align-content:center;justify-items:center;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 16px 40px #04171c24}
+.a-kartu-ingat{position:absolute;inset:0;touch-action:none;cursor:grab;transform-origin:50% 100%}
+.a-kartu-ingat .a-muka-kartu{position:absolute;inset:0;border-radius:38px;padding:28px;display:grid;align-content:center;justify-items:center;text-align:center;box-shadow:0 16px 40px #04171c24}
+.a-kartu-ingat[data-sisi=b] .a-depan,.a-kartu-ingat:not([data-sisi=b]) .a-balik{visibility:hidden}
 .a-depan{background:var(--petrol-6);color:#fff}
 .a-depan b{font:800 2.25rem/1.08 var(--judul)}
 .a-depan small{position:absolute;bottom:24px;color:#c5dfe2}
-.a-balik{background:var(--amber);color:#2c1a00;transform:rotateY(180deg);font:700 1.375rem/1.35 var(--judul)}
+.a-balik{background:var(--amber);color:#2c1a00;font:700 1.375rem/1.35 var(--judul)}
 .a-dek-kaki{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:50px 26px 0}
 .a-obrol{padding:8px 16px 20px;display:grid;gap:12px;align-content:start}
 .a-gel{max-width:82%;padding:12px 17px;border-radius:24px;line-height:1.45;position:relative;justify-self:start;background:var(--dasar);border-bottom-left-radius:8px;overflow-wrap:anywhere}
@@ -546,7 +547,7 @@ html.a6 #root{height:100%}
 .a-kal .a-akhir::before{border-radius:0 23px 23px 0}
 .a-kal .a-awal.a-akhir::before{border-radius:23px}
 .a-kal :disabled{color:var(--tinta-3);opacity:.45}
-.a-surat{position:relative;margin:14px 26px 0;perspective:1100px}
+.a-surat{position:relative;margin:14px 26px 0}
 .a-kertas{border-radius:26px;background:var(--dasar);padding:20px 20px 18px;font-size:.9375rem;line-height:1.5;min-height:210px;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
 .a-kertas b{font:700 1.125rem/1.3 var(--judul)}
 .a-kertas p:last-child{margin-top:auto;padding-top:6px;font-weight:650}
