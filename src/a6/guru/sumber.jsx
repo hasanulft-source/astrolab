@@ -12,7 +12,7 @@ import { downloadTemplateSoal, importSandboxFromExcel, importSoalFromExcel } fro
 import { NUMERASI, TINGKAT, bahanDraf, susunDraf } from '../isi/draf';
 import { NAMA_TOPIK, TOPIK } from '../isi/topik';
 import { BENTUK_SOAL, soalBaru } from './editor';
-import { daftarSoal, mapelJenjang } from './bersama';
+import { ambilContoh, daftarSoal, mapelJenjang } from './bersama';
 
 const angkaTulis = v => String(v).replace('.', ',');
 // Kunci jawaban dalam satu baris, supaya guru bisa memeriksa tanpa membuka soalnya
@@ -47,7 +47,7 @@ export function LembarTambah({ mapel, bab, nArsip, hanya, onTulis, onDraf, onArs
   const kisi = (B_, tutup) => <div className="a-kisi-bentuk">{B_.map(b => <button type="button" key={b.id} onClick={() => tutup().then(() => onTulis(soalBaru(b.id)))}><Ik n={b.i} u={25} /><b>{NAMA_TIPE[b.id]}</b><small>{b.ket}</small></button>)}</div>;
   return <Lembar penuh besar judul="Tambah soal" onTutup={onTutup}>{({ tutup }) => <><Baris kiri={<Ubin n="ajaib" w="ungu" />} judul="Susun draf" ket={bab ? `Dari bahan ${bab}. Kamu yang memilih mana yang dipakai.` : 'Dari bahan bab. Kamu yang memilih mana yang dipakai.'} kanan={<Ik n="kanan" u={20} />} onClick={() => tutup().then(onDraf)} />
     <Baris kiri={<Ubin n="arsip" w="petrol" />} judul="Ambil dari arsip" ket={nArsip ? `${nArsip} tugas lama tersimpan` : 'Arsipnya masih kosong'} kanan={<Ik n="kanan" u={20} />} disabled={!nArsip} onClick={() => tutup().then(onArsip)} />
-    <label className="a-baris a-baris-berkas"><Ubin n="excel" w="hijau" /><span><b>{sibuk ? 'Membaca berkas' : 'Dari Excel'}</b><small>{hanya ? 'Berkas soal Astrolab' : 'Soal biasa atau tabel latihan'}</small></span><Ik n="kanan" u={20} /><input type="file" accept=".xlsx" hidden disabled={sibuk} onChange={e => excel(e, tutup)} /></label><div className="a-dalam-baris"><Tmb gaya="polos kecil" i="unduh" onClick={() => downloadTemplateSoal()}>Contoh berkas Excel</Tmb></div>
+    <label className="a-baris a-baris-berkas"><Ubin n="excel" w="hijau" /><span><b>{sibuk ? 'Membaca berkas' : 'Dari Excel'}</b><small>{hanya ? 'Berkas soal Astrolab' : 'Soal biasa atau tabel latihan'}</small></span><Ik n="kanan" u={20} /><input type="file" accept=".xlsx" hidden disabled={sibuk} onChange={e => excel(e, tutup)} /></label><div className="a-dalam-baris"><Tmb gaya="polos kecil" i="unduh" onClick={() => ambilContoh(R, downloadTemplateSoal)}>Contoh berkas Excel</Tmb></div>
     <Bagian judul="Tulis sendiri" />{kisi(BENTUK_SOAL.filter(b => (hanya ? hanya.includes(b.id) : !b.inf || inf)), tutup)}{!inf && !hanya && <><Bagian judul="Untuk Informatika" />{kisi(BENTUK_SOAL.filter(b => b.inf), tutup)}</>}</>}</Lembar>;
 }
 

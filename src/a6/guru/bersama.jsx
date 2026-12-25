@@ -9,6 +9,8 @@ import { withTimeout } from '../../utils/helpers';
 
 export const KKTP = 70, JENJANG = ['VII', 'VIII'];
 export const mapelJenjang = j => (j === 'VII' ? ['IPA', 'Informatika'] : ['IPA']);
+// Contoh berkas dibuat dengan pustaka Excel dari internet, jadi bisa gagal saat sambungannya putus
+export const ambilContoh = (R, f) => f().catch(() => R.kabari('Contohnya belum terunduh', { sub: 'Cek internetmu, lalu coba lagi', ikon: 'seru', w: 'karang' }));
 const KATA = ['Tidak ada', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan'];
 export const kata = n => KATA[n] || String(n), kataKecil = n => (KATA[n] || String(n)).toLowerCase();
 export const depan = s => s?.namaDisplay || String(s?.nama || '').trim().split(/\s+/)[0] || 'Siswa';
