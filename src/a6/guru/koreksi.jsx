@@ -7,13 +7,14 @@ import { Ik } from '../ikon';
 import { labelRefleksi } from '../soal/main';
 import { Pelengkap, Uraian } from '../soal/bahas';
 import { LembarRubrik, nilaiRubrik, rubrikSah } from './rubrik';
-import { daftarSoal, depan, lamaHari, tKe } from './bersama';
+import { daftarSoal, depan, lamaHari, perluDinilai, tKe } from './bersama';
 import { withTimeout } from '../../utils/helpers';
 
 const CEPAT = [0, 50, 70, 85, 100], norma = x => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 // Satu antrean = satu soal di satu tugas. Jawaban yang soalnya sudah dihapus tetap bisa dinilai.
-export function antreanEsai(store, tugasId) {
-  const T = (tugasId ? store.getTugasSemua || store.getTugas : store.getTugas)().filter(t => !tugasId || t.id === tugasId), subs = store.getSubs(), akun = new Map(store.getAllSiswa().map(s => [s.id, s])), G = [];
+// Tugas di arsip ikut mengantre selama jawabannya belum dinilai; `tahan` menjaganya tetap terlihat sampai layar ini ditinggalkan.
+export function antreanEsai(store, tugasId, tahan) {
+  const subs = store.getSubs(), perlu = new Set(subs.filter(perluDinilai).map(s => s.tugasId)), T = store.getTugasSemua().filter(t => { if (tugasId) return t.id === tugasId; if (!t.arsip) return true; if (perlu.has(t.id)) tahan?.add(t.id); return perlu.has(t.id) || !!tahan?.has(t.id); }), akun = new Map(store.getAllSiswa().map(s => [s.id, s])), G = [];
   T.forEach(t => {
     const S = subs.filter(x => x.tugasId === t.id); if (!S.length) return; const kenal = new Set(), taruh = (id, q, i, js) => { const b = js.filter(j => j.belum); G.push({ id, t, q, i, js, belum: b.length, t0: Math.min(...(b.length ? b : js).map(j => tKe(j.sub.submittedAt))) }); };
     const buat = (sub, r, q, kunci) => ({ key: `${sub.id}|${kunci}`, sub, r, siswa: akun.get(sub.siswaId) || { id: sub.siswaId, nama: sub.siswaId }, belum: r.statusNilai === 'perlu_dinilai', teks: q.type === 'refleksi' ? ['k1', 'k2', 'k3', 'k4'].map(k => r.jawabanRefleksi?.[k] || '').join(' | ') : r.jawabanEssay || '' });
@@ -22,7 +23,8 @@ export function antreanEsai(store, tugasId) {
   });
   return G.sort((a, b) => (b.belum > 0) - (a.belum > 0) || a.t0 - b.t0);
 }
-export const jumlahKoreksi = store => store.getSubs().reduce((n, s) => n + (s.soalResults || []).filter(r => r.statusNilai === 'perlu_dinilai').length, 0);
+// Harus sama dengan isi antrean: jawaban milik tugas yang sudah dihapus tidak dihitung, karena tidak ada lagi yang bisa dibuka
+export const jumlahKoreksi = store => { const ada = new Set(store.getTugasSemua().map(t => t.id)); return store.getSubs().reduce((n, s) => n + (ada.has(s.tugasId) ? perluDinilai(s) : 0), 0); };
 
 // Kata kunci dari guru ditandai di jawaban siswa, supaya mata langsung ke sana
 function Sorot({ teks, kunci }) {
@@ -54,7 +56,7 @@ function Penilaian({ q, rubrik, cek, setCek, nilai, setNilai, onRubrik }) {
 }
 
 export function Koreksi({ store, navigate, tugasId }) {
-  const R = useRangka(), { dorong } = useLayar(), lebar = useLebar(), G = antreanEsai(store, tugasId), [pilih, setPilih] = useState(null), [sudah, setSudah] = useState(() => new Set()), [ulang, setUlang] = useState([]), [nanti, setNanti] = useState([]), [pergi, setPergi] = useState([]), [cek, setCek] = useState([]), [nilai, setNilai] = useState(null), [komentar, setKomentar] = useState(''), [tulisKomentar, setTulis] = useState(false), [rub, setRub] = useState(false), [soalPenuh, setSoalPenuh] = useState(false), [terakhir, setTerakhir] = useState(null), [ubahNilai, setUbahNilai] = useState(null);
+  const R = useRangka(), { dorong } = useLayar(), lebar = useLebar(), tahan = useRef(new Set()), G = antreanEsai(store, tugasId, tahan.current), [pilih, setPilih] = useState(null), [sudah, setSudah] = useState(() => new Set()), [ulang, setUlang] = useState([]), [nanti, setNanti] = useState([]), [pergi, setPergi] = useState([]), [cek, setCek] = useState([]), [nilai, setNilai] = useState(null), [komentar, setKomentar] = useState(''), [tulisKomentar, setTulis] = useState(false), [rub, setRub] = useState(false), [soalPenuh, setSoalPenuh] = useState(false), [terakhir, setTerakhir] = useState(null), [ubahNilai, setUbahNilai] = useState(null);
   const sisaDari = g => g.js.filter(j => (j.belum && !sudah.has(j.key)) || ulang.includes(j.key)), g = G.find(x => x.id === pilih) || G.find(x => sisaDari(x).length) || G[0], total = G.reduce((a, x) => a + sisaDari(x).length, 0), rubrik = g ? rubrikSah(g.q.rubrik) : [];
   // Jawaban yang sama persis dinilai sekali untuk semuanya
   const K = useMemo(() => { if (!g) return []; const S = sisaDari(g), H = new Map(); S.forEach(j => { const k = ulang.includes(j.key) ? j.key : norma(j.teks) || '__kosong'; H.set(k, [...(H.get(k) || []), j]); }); return [...H.entries()].map(([k, js]) => ({ key: g.id + k, js })).sort((a, b) => ulang.includes(b.js[0].key) - ulang.includes(a.js[0].key) || nanti.indexOf(a.key) - nanti.indexOf(b.key) || b.js.length - a.js.length || tKe(a.js[0].sub.submittedAt) - tKe(b.js[0].sub.submittedAt)); }, [g?.id, g?.js.map(j => j.key + j.belum).join(), sudah, ulang, nanti]);
@@ -77,7 +79,7 @@ export function Koreksi({ store, navigate, tugasId }) {
   const kepala = dorong ? <KepalaPulang judul="Koreksi" /> : <Kepala judul="Koreksi" sub={total ? `${total} jawaban menunggu` : 'Tidak ada yang menunggu'} />, kelasLuar = 'a-kolom' + (lebar && g ? ' a-luas' : '');
   if (!g) return <div className="a-gulir">{kepala}<Senyap gambar="bot" judul="Tidak ada yang menunggu">Esai dan refleksi siswa muncul di sini begitu dikumpulkan.</Senyap></div>;
   const antre = G.filter(x => sisaDari(x).length || x.id === g.id), selesaiSemua = !K.length && !pergi.length, dinilai = g.js.filter(j => !j.belum && !ulang.includes(j.key)), berikut = G.find(x => x.id !== g.id && sisaDari(x).length);
-  const soal = <button type="button" className="a-soal-koreksi" onClick={() => setSoalPenuh(true)}><span><small>{g.t.judul}{g.i >= 0 ? `, soal ${g.i + 1}` : ''}</small><b>{g.q.pertanyaan}</b></span><Ik n="info" u={20} /></button>;
+  const soal = <button type="button" className="a-soal-koreksi" onClick={() => setSoalPenuh(true)}><span><small>{g.t.judul}{g.i >= 0 ? `, soal ${g.i + 1}` : ''}{g.t.arsip ? '. Tugas ini ada di arsip' : ''}</small><b>{g.q.pertanyaan}</b></span><Ik n="info" u={20} /></button>;
   const tumpukan = <div className="a-tumpuk-esai" ref={tumpuk}>{K.slice(0, 4).filter(k => !pergi.some(p => p.key === k.key)).map((k, i) => <Kertas key={k.key} k={k} q={g.q} urut={i} store={store} onLempar={v => simpan(v, true)} onNanti={lewati} onHabis={() => {}} />)}{pergi.map(p => <Kertas key={p.key} k={p} q={p.q} urut={0} pergi={p} store={store} onLempar={() => false} onNanti={() => false} onHabis={() => setPergi(x => x.filter(y => y.key !== p.key))} />)}{selesaiSemua && <Beres R={R} g={g} berikut={berikut} onLanjut={() => setPilih(berikut.id)} />}</div>;
   const kontrol = atas && <><Penilaian q={g.q} rubrik={rubrik} cek={cek} setCek={setCek} nilai={nilai} setNilai={setNilai} onRubrik={() => setRub(true)} />{tulisKomentar ? <div className="a-medan" style={{ marginTop: 8 }}><textarea className="a-tulis-lembar" rows={2} autoFocus value={komentar} placeholder="Catatan untuk siswa, terlihat di pembahasannya" aria-label="Catatan untuk siswa" onChange={e => setKomentar(e.target.value)} /></div> : <button type="button" className="a-tautan-kecil" onClick={() => setTulis(true)}>Tulis catatan untuk {atas.js.length > 1 ? 'mereka' : depan(atas.js[0].siswa)}</button>}<div className={'a-kaki-koreksi' + (dorong || lebar ? '' : ' a-di-tab')}><Bulat n="ulang" className="a-isi-lembut a-52" label="Ubah yang tadi" disabled={!terakhir} onClick={kembalikan} /><Tmb gaya="utama" disabled={!terisi && !rubrik.length} onClick={() => simpan()}>{terisi ? (K.length > 1 ? 'Simpan, lanjut' : 'Simpan') : rubrik.length ? 'Tidak ada yang terpenuhi' : 'Pilih nilainya'}</Tmb><Bulat n="panah" className="a-isi-lembut a-52" label="Nanti saja" disabled={K.length < 2} onClick={() => lewati(-600)} /></div></>;
   const daftar = dinilai.length > 0 && <><Bagian judul={`Sudah dinilai, ${dinilai.length}`} />{[...dinilai].sort((a, b) => a.siswa.nama.localeCompare(b.siswa.nama, 'id')).map(j => <Baris key={j.key} sela={58} kiri={<Muka nama={j.siswa.nama} foto={store.getPhoto(j.siswa.uid || j.siswa.id)} u={44} />} judul={j.siswa.nama} ket={j.r.komentarGuru || (j.teks ? String(j.teks).slice(0, 60) : 'Tidak dijawab')} kanan={<CincinIsi u={42} isi={(j.r.nilaiEssay || 0) / 100} w={j.r.nilaiEssay < 60 ? 'var(--amber)' : undefined} dalam={j.r.nilaiEssay} />} onClick={() => setUbahNilai(j)} />)}</>;
