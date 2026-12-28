@@ -3,7 +3,7 @@ import { aset } from '../dasar';
 import { Ik } from '../ikon';
 import { cariTopik } from './topik';
 
-export const LAB_GAMBAR = { troli: 'lab-troli', labi: 'lab-labi', rumput: 'lab-sawah', sawah: 'lab-sawah', sungai: 'lab-sungai', waktu: 'lab-bumi', musim: 'lab-bumi', bulan: 'lab-bulan' };
+export const LAB_GAMBAR = { troli: 'lab-troli', labi: 'lab-labi', rumput: 'lab-sawah', sawah: 'lab-sawah', sungai: 'lab-sungai', waktu: 'lab-bumi', musim: 'lab-bumi', bulan: 'lab-bulan', sorong: 'lab-ukur', es: 'lab-pemanasan', kalor: 'lab-pemanasan', mikroskop: 'lab-mikroskop' };
 export const wMapel = m => (m === 'Informatika' ? 'langit' : m === 'IPA' || !m ? 'petrol' : 'amber');
 export const ikonMapel = m => ({ IPA: 'lab', Informatika: 'komputer', Fisika: 'kilat', Matematika: 'kisi', 'Koding dan KA': 'kode' }[m] || (m ? 'buku' : 'lab'));
 export const renderBab = (mapel, jenjang, bab) => { const r = cariTopik(mapel, jenjang, bab)?.[3]; return r ? aset(r) : null; };

@@ -144,6 +144,83 @@ const LAB_BAB_6_7 = [
     tantangan: { judul: "Jam melaut, terlama", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${satuDesimal(k.skor)} jam`, asli: () => "dari 50 jam" },
   },
 ];
+const LAB_BAB_1_5 = [
+  {
+    id: "sorong", judul: "Lab Ukur", topik: "Jangka sorong sampai 0,1 mm", lkpd: "Anchor Sheet P3 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 1, bab: "Bab 1 — Hakikat Ilmu Sains dan Metode Ilmiah",
+    url: "/lab/ukur.html", mb: 1, data: 8, sela: 5, temuan: "kesalahan nol", isi: "lima hasil ukur, tebal cincin, dugaan, dan skor tantangan",
+    langkah: {
+      dugaan1: "Menebak dulu", kenal: r => `Mengenal bagian, ${Math.min(4, (r.baris || 0) + 1)} dari 4`, ukur: r => `Mengukur ${["kelereng", "baut", "diameter luar cincin", "diameter dalam cincin", "kedalaman tutup botol"][r.baris || 0] || "benda"}`, tebal: "Menghitung tebal cincin",
+      dugaan2: "Menebak akibat alat yang tidak nol", nol: r => (r.baris ? "Mengoreksi kesalahan nol" : "Mengukur koin dengan alat tua"), tantangan: "Tantangan mencari pasak yang pas",
+    },
+    sabar: {},
+    dugaan: [
+      { kunci: "d1", tanya: "Kira-kira setebal apa logam cincinnya di satu sisi?", opsi: ["Sekitar 1 mm", "Sekitar 2 mm", "Sekitar 4 mm"], benar: 1 },
+      { kunci: "d2", tanya: "Rahangnya rapat, tetapi skalanya 0,3 mm. Hasil bacaannya nanti…", opsi: ["Terlalu besar", "Terlalu kecil", "Tetap benar"], benar: 0 },
+    ],
+    salah: {
+      kenal: "Bagian jangka sorong tertukar", tunjuk: "Minta ditunjukkan bagiannya", bagian: "Memilih rahang yang tidak cocok", longgar: "Dibaca sebelum rahangnya menyentuh benda", utama: "Salah membaca skala utama", nonius: "Garis nonius yang segaris belum ketemu",
+      ...HITUNG, bagidua: "Tebal belum dibagi dua sisi", tanda: "Kesalahan nol ditambahkan, seharusnya dikurangkan", pasak: "Pasak yang dipilih tidak pas",
+    },
+    tantangan: { judul: "Pasak yang pas, skor terbaik", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 5`, asli: () => "" },
+  },
+  {
+    id: "es", judul: "Lab Pemanasan bagian 1", topik: "Es sampai mendidih", lkpd: "LKPD 2.2 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 2, bab: "Bab 2 — Zat dan Perubahannya",
+    url: "/lab/pemanasan.html?bagian=1", mb: 1, data: 10, sela: 6, temuan: "ke mana kalornya saat suhu diam", isi: "suhu tiap menit, titik leleh dan titik didih, dugaan, dan skor bubuk misteri",
+    langkah: {
+      dugaan1: "Menebak dulu", siap: "Memasang termometer", catat: r => `Membaca suhu, ${Math.min(6, (r.data || 0) + 1)} dari 6`, grafik: r => ["Mencari garis yang mendatar", "Melihat isi gelas saat suhunya diam", "Membaca titik leleh dan titik didih"][r.baris || 0] || "Membaca grafik",
+      dugaan2: "Menebak ke mana kalornya", hitung: "Menghitung kalor untuk melelehkan dan memanaskan", tantangan: r => `Mengenali bubuk putih ${"ABC"[r.baris || 0] || ""}`,
+    },
+    sabar: {},
+    dugaan: [
+      { kunci: "d1", tanya: "Es dipanaskan dengan api yang sama terus. Suhunya…", opsi: ["Naik terus sampai mendidih", "Naik, tetapi berhenti dua kali", "Naik, tetapi berhenti satu kali"], benar: 1 },
+      { kunci: "d2", tanya: "Suhunya diam, apinya tetap menyala. Kalornya…", opsi: ["Hilang ke udara", "Dipakai untuk mengubah wujudnya", "Tersimpan di gelasnya"], benar: 1 },
+    ],
+    salah: {
+      termometer: "Letak ujung termometer belum tepat", minus: "Tanda minus di bawah 0 °C terlewat", campur: "Mengira saat mencair hanya ada satu wujud", grafik: "Bagian mendatar belum terbaca", lama: "Lama waktunya salah hitung", ...HITUNG, baca: "Salah membaca termometer", tukar: "Titik leleh dan titik didih tertukar",
+      misteri: "Titik leleh dari grafik belum cocok dengan zatnya",
+    },
+    tantangan: { judul: "Bubuk putih yang dikenali", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "kalor", judul: "Lab Pemanasan bagian 2", topik: "Menemukan Q = m × c × ΔT", lkpd: "LKPD 3.5 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 3, bab: "Bab 3 — Suhu, Kalor, dan Pemuaian",
+    url: "/lab/pemanasan.html?bagian=2", mb: 1, data: 9, sela: 3, temuan: "kenapa air lebih lama panas", isi: "perbandingan kalor, rumus, dugaan, dan ramalan waktu",
+    langkah: {
+      dugaan1: "Menebak dulu", coba: r => `Percobaan ${Math.min(3, (r.baris || 0) + 1)} dari 3`, rumus: r => ["Menyusun rumus kalor", "Menghitung Q dengan rumus", "Mencocokkan dengan kalor dari api", "Mencari kalor jenis minyak", "Membandingkan kalor jenis"][r.baris || 0] || "Menyusun rumus kalor",
+      dugaan2: "Menebak mana yang lebih lama panas", dingin: "Melihat air dan minyak mendingin", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Air dan minyak sama banyak, apinya sama. Yang lebih cepat mencapai 70 °C…", opsi: ["Air", "Minyak goreng", "Sama saja"], benar: 1 },
+      { kunci: "d2", tanya: "Keduanya 70 °C, lalu api dimatikan. Setelah 10 menit yang lebih panas…", opsi: ["Air", "Minyak goreng", "Sama saja"], benar: 0 },
+    ],
+    salah: {
+      variabel: "Yang dibedakan di percobaan belum ketemu", penentu: "Memilih hal yang tidak menentukan kalor", satuan: "Gram belum diubah ke kilogram", deltat: "ΔT bukan selisih suhu akhir dan awal", ...HITUNG, tukar: "Gelas A dan gelas B tertukar", ramalq: "Q di ramalan salah hitung", ramalbagi: "Q benar, pembagiannya belum tepat",
+    },
+    tantangan: { judul: "Ramalan pemanasan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "mikroskop", judul: "Lab Mikroskop", topik: "Sel dan lima kingdom", lkpd: "LKPD 5.4 versi Lab",
+    mapel: "IPA", jenjang: "VII", nomorBab: 5, bab: "Bab 5 — Karakteristik dan Klasifikasi Makhluk Hidup",
+    url: "/lab/mikroskop.html", mb: 1, data: 22, sela: 15, temuan: "seberapa kecil bakteri", isi: "ciri sel lima preparat, ukuran sel, kingdomnya, dan skor preparat misteri",
+    langkah: {
+      dugaan1: "Menebak dulu", siap: r => ["Memasang preparat 1", "Mencari gambar pertama", "Menghitung perbesaran"][r.baris || 0] || "Menyiapkan mikroskop", amati: r => `Mengamati ${["daun Hydrilla", "jamur tiram", "sel pipi", "paramesium", "bakteri yoghurt"][r.baris || 0] || "preparat"}`,
+      dugaan2: "Menebak ukuran bakteri", ukur: r => ["Mengukur sel pipi", "Mengukur bakteri", "Membandingkan ukurannya", "Membandingkan ukurannya"][r.baris || 0] || "Mengukur sel", kunci: r => `Kunci dikotomi, preparat ${Math.min(5, (r.baris || 0) + 1)} dari 5`, tantangan: r => `Preparat misteri ${"ABCD"[r.baris || 0] || ""}`,
+    },
+    sabar: {},
+    dugaan: [
+      { kunci: "d1", tanya: "Yang pasti ada pada daun, jamur, pipi, paramesium, dan bakteri…", opsi: ["Inti sel", "Butir hijau (kloroplas)", "Sel"], benar: 2 },
+      { kunci: "d2", tanya: "Sel pipi berapa kali lebih panjang daripada bakteri yoghurt?", opsi: ["2 kali", "12 kali", "1.000 kali"], benar: 1 },
+    ],
+    salah: {
+      jumlah: "Perbesaran dijumlahkan, seharusnya dikalikan", kasar: "Memutar sekrup kasar di lensa 40× atau 100×", bantu: "Minta Bot menjelaskan gambarnya", jumlahsel: "Satu sel dan banyak sel tertukar", inti: "Belum menemukan inti selnya", warna: "Warna pewarna dikira kloroplas", nol: "Ujung sel tidak tepat di angka 0",
+      ...HITUNG, tukar: "Sel pipi dan bakteri tertukar", baca: "Salah mengambil angka", selisih: "Mencari selisih, seharusnya berapa kali", jalur: "Salah belok di kunci dikotomi", misteri: "Kingdom preparat misteri belum tepat",
+    },
+    tantangan: { judul: "Preparat misteri yang dikenali", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 4`, asli: () => "" },
+  },
+];
 export const DAFTAR_LAB = [
   {
     id: "labi", judul: "Lab Labi-labi", topik: "Percepatan dan grafik v–t", lkpd: "LKPD 4.3 versi Lab",
@@ -188,6 +265,7 @@ export const DAFTAR_LAB = [
     tantangan: { judul: "Kotak misteri, ukuran paling dekat", jarak: k => Math.abs(k.x - k.M), hasil: k => kg(k.x), asli: k => `sebenarnya ${kg(k.M)}` },
   },
   ...LAB_BAB_6_7,
+  ...LAB_BAB_1_5,
 ];
 export const cariLab = id => DAFTAR_LAB.find(l => l.id === id) || null;
 // Selama sesi, kartu lab tampil di Beranda siswa. Tertutup sendiri setelah 12 jam kalau guru lupa menutupnya.

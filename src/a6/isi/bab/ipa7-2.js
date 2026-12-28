@@ -2,7 +2,7 @@
 // Angkanya sengaja berbeda dari paket T1 sampai T4 dan dari asesmen sumatif. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya.
 import { Pilah } from '../../alat/ukur';
 import { ApungTenggelam, CelupBenda, EnamPerubahan, EsMeleleh, GrafikPanas, ModelPartikel, TimbangReaksi } from '../../alat/zat';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, gambar, gambarGrafik, grafik, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, gambar, gambarGrafik, grafik, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const bulat = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
 
@@ -166,6 +166,7 @@ const P4 = {
       teks('Di tempat tinggi, tekanan udaranya lebih rendah, jadi air mendidih **di bawah 100 °C**. Di Takengon, sekitar 1.200 m di atas laut, air mendidih pada kira-kira **96 °C**.'),
       cek('Memasak telur rebus di gunung lebih lama karena…', ['Air mendidihnya kurang panas', 'Apinya lebih kecil', 'Telurnya beku'], 'Suhu airnya tidak bisa mencapai 100 °C.', 'Bandingkan suhu air mendidih di pantai dan di gunung.')),
     langkah('Ringkasan',
+      lab('Panaskan es sampai mendidih, baca termometernya tiap menit, lalu temukan dua bagian datarnya.'),
       catat('Saat wujud berubah, **suhunya tetap** walaupun terus dipanaskan.', 'Bagian **datar** pada grafik menunjukkan perubahan wujud.', 'Titik leleh air **0 °C**, titik didihnya **100 °C** di permukaan laut.', 'Di bawah titik leleh: padat. Di antaranya: cair. Di atas titik didih: gas.'))
   ],
   latihan: [

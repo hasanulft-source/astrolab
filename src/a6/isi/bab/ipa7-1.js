@@ -1,7 +1,7 @@
 // IPA VII, Bab 1: Hakikat Ilmu Sains dan Metode Ilmiah. Isi permanen untuk siswa: materi delapan pertemuan, latihan, cek awal dan akhir, kartu, dan Tanya Bot.
 // Angkanya sengaja berbeda dari tugas 1.1 sampai 1.5. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya.
 import { BacaMistar, JangkaSorong, PercobaanAdil, Pilah, PosisiMata, RataTiga, SusunDugaan } from '../../alat/ukur';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, grafik, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, grafik, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const bulat = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
 
@@ -133,6 +133,7 @@ const P3 = {
       awas('Jepit benda **pelan**, jangan ditekan kuat. Sesudah dipakai, lap sampai kering dan simpan di kotaknya dengan rahang sedikit terbuka.'),
       teks('Sebelum mengukur, rapatkan rahangnya dulu. Garis nol nonius harus segaris dengan nol skala utama. Kalau tidak, catat selisihnya.')),
     langkah('Ringkasan',
+      lab('Jepit kelereng, baut, dan cincin dengan jangka sorong tiga dimensi, lalu cari pasak yang pas.'),
       catat('**hasil = skala utama + garis nonius × 0,1 mm**', 'Skala utama dibaca di kiri angka 0 nonius.', 'Ketelitian: penggaris 1 mm, jangka sorong 0,1 mm, mikrometer 0,01 mm.', 'Rahang luar menjepit, rahang dalam meregang, ekor mengukur kedalaman.'))
   ],
   latihan: [

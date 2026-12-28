@@ -13,7 +13,9 @@ const LANGKAH = {
   troli: ['Tarik troli dengan gaya 2, 4, 6, dan 8 N', 'Baca neraca pegas, hitung percepatannya', 'Bandingkan dua grafik, lalu simpulkan'], labi: ['Naik labi-labi menyusuri Banda Aceh', 'Ukur jarak dan waktunya, hitung kelajuannya', 'Baca grafik geraknya'],
   rumput: ['Hitung rumpun di tiga petak', 'Gambar grafiknya, hitung persen perubahannya', 'Bedakan kompetisi dari interaksi lain'], sawah: ['Susun jaring makanan dari kamera jebak', 'Ukur dua sawah, dengan dan tanpa ular', 'Rancang pengendalian tikus'],
   sungai: ['Ukur pH, oksigen, dan jenis ikan di empat titik', 'Cari yang menghabiskan oksigennya', 'Pilih solusi yang masuk anggaran'], waktu: ['Putar bola dunia, ukur berapa derajat tiap jam', 'Isi tabel jam empat kota', 'Atur jam rapat empat kota'],
-  musim: ['Ukur lama siang di Oslo dan Banda Aceh', 'Uji dugaan jarak dan kemiringan sumbu', 'Tebak kota misterius dari lama siangnya'], bulan: ['Buat empat fase Bulan', 'Buat gerhana, lalu hitung siklusnya', 'Baca pasang surut di dermaga Lampulo']
+  musim: ['Ukur lama siang di Oslo dan Banda Aceh', 'Uji dugaan jarak dan kemiringan sumbu', 'Tebak kota misterius dari lama siangnya'], bulan: ['Buat empat fase Bulan', 'Buat gerhana, lalu hitung siklusnya', 'Baca pasang surut di dermaga Lampulo'],
+  sorong: ['Kenali empat bagian jangka sorong', 'Ukur kelereng, baut, cincin, dan tutup botol', 'Cari pasak yang pas untuk pipanya'], es: ['Panaskan es, baca suhunya tiap menit', 'Cari dua bagian datar di grafiknya', 'Kenali tiga bubuk putih dari titik lelehnya'],
+  kalor: ['Panaskan dua gelas, bandingkan waktunya', 'Susun rumus Q = m × c × ΔT', 'Ramal lama pemanasan, lalu uji'], mikroskop: ['Cari gambar yang jelas dari lensa 4× sampai 100×', 'Ukur sel pipi dan bakteri', 'Kelompokkan lima preparat dengan kunci dikotomi']
 };
 // Lab bawaan BAB dibuka lewat labId, tanpa menunggu guru memasangnya sebagai materi
 export function Lab({ store, user, materiId, labId }) {

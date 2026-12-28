@@ -1,7 +1,7 @@
 // IPA VII, Bab 5: Karakteristik dan Klasifikasi Makhluk Hidup. Isi permanen untuk siswa: materi enam pertemuan, latihan, cek awal dan akhir, kartu, dan Tanya Bot.
 // Angkanya sengaja berbeda dari tugas T1 sampai T4 dan dari ulangan. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya.
 import { DuaKecambah, HitungNapas, KunciDaun, PeriksaCiri, PopulasiGajah, SensusDaun, SuhuTubuh, TanggaTakson, TulisNama } from '../../alat/hidup';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, gambar, gambarGrafik, grafik, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, gambar, gambarGrafik, grafik, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const ANAK = ['Nisa', 'Haikal', 'Zahra', 'Fahri', 'Aulia', 'Rizki', 'Cut Meurah', 'Ilham'];
 
@@ -190,6 +190,7 @@ const P4 = {
       teks('Jamur tidak bisa berjalan, dan tumbuhnya di tanah atau kayu. Tetapi jamur **tidak punya klorofil**, jadi tidak bisa membuat makanan sendiri. Dinding selnya juga dari **kitin**, bahan yang sama dengan kulit udang.'),
       cek('Mengapa jamur tetap bisa hidup di tempat yang gelap?', ['Jamur menyerap makanan, tidak perlu cahaya', 'Jamur menyimpan cahaya', 'Jamur tidak perlu makanan'], 'Tumbuhan perlu cahaya untuk fotosintesis. Jamur mengambil makanan dari sisa makhluk hidup.', 'Untuk apa tumbuhan membutuhkan cahaya? Apakah jamur melakukannya?')),
     langkah('Ringkasan',
+      lab('Putar mikroskopnya, lihat lima makhluk hidup sampai selnya, lalu kelompokkan ke lima kingdom.'),
       catat('**Kunci dikotomi** = daftar bercabang dua. Tiap nomor berisi dua ciri yang berlawanan.', 'Ciri yang dipakai harus bisa diamati dan jawabannya pasti.', '**Lima kingdom:** Monera, Protista, Fungi, Plantae, Animalia.', '**Monera** tidak punya membran inti. **Fungi** menyerap makanan. **Plantae** membuat makanan sendiri. **Animalia** memakan.'))
   ],
   latihan: [

@@ -2,7 +2,7 @@
 // Skala suhunya Celsius, Reamur, dan Kelvin. Angkanya sengaja berbeda dari paket T1 sampai T4 dan dari asesmen sumatif. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya.
 import { Pilah } from '../../alat/ukur';
 import { Bimetal, CampurAir, CaraPindah, CelahRel, KomporKalor, TanganMenipu, Termos, TigaTermometer } from '../../alat/kalor';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, grafik, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, grafik, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const bulat = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
 const minus = x => String(x).replace('-', '−');
@@ -171,6 +171,7 @@ const P4 = {
       contoh('Logam tak dikenal', 'Logam 0,2 kg menerima 3.800 J, suhunya naik 50 °C. Logam apa itu?', [['c = Q / (m × ΔT)', 'c = 3.800 / (0,2 × 50) = 380 J/kg°C', 'Cocok dengan tembaga di tabel.']], 'Tembaga'),
       cek('Air dipakai sebagai pendingin mesin karena…', ['Kalor jenisnya besar, jadi bisa menyerap banyak kalor', 'Kalor jenisnya kecil', 'Air tidak pernah panas'], '1 kg air menyerap 4.200 J hanya untuk naik 1 °C.', 'Lihat angka air di tabel kalor jenis.')),
     langkah('Ringkasan',
+      lab('Panaskan air dan minyak dengan api yang sama, lalu susun sendiri Q = m × c × ΔT.'),
       catat('**Q = m × c × ΔT**', 'm dalam kg, c dalam J/kg°C, ΔT dalam °C, Q dalam J.', '**ΔT = suhu akhir − suhu awal**', 'Kalor jenis air besar, 4.200 J/kg°C, jadi suhunya sulit berubah.', '1 kJ = 1.000 J.'))
   ],
   latihan: [
