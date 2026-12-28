@@ -8,6 +8,7 @@
 .a-gbr-bab .a-gambar-bab .a-ik{width:52px;height:52px}
 .a-atas-bab h1{font-size:1.75rem;line-height:1.08;margin:2px 0 12px}
 .a-atas-bab .a-cap+h1{margin-top:8px}
+@media(max-width:349px){.a-hp:not(.a-lebaran) .a-atas-bab h1{font-size:1.5rem}}
 .a-atas-bab p{font-size:.9375rem;color:var(--tinta-2);margin-top:7px}
 .a-atas-bab .a-lajur{height:10px}
 .a-fokus-bab{min-height:0;padding-bottom:20px}
@@ -143,6 +144,8 @@
 .a-banding-mt section[data-w=amber]{background:var(--amber-l)}
 .a-banding-mt h3{font-size:1.1875rem;color:var(--petrol-t);margin-bottom:8px}
 .a-banding-mt [data-w=amber] h3{color:var(--amber-t)}
+.a-banding-mt section[data-w=karang]{background:var(--karang-l)}
+.a-banding-mt [data-w=karang] h3{color:var(--karang-t)}
 .a-banding-mt ul{display:grid;gap:7px}
 .a-banding-mt li{position:relative;padding-left:16px;line-height:1.42;font-size:.9688rem}
 .a-banding-mt li::before{content:'';position:absolute;left:1px;top:.56em;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.45}
@@ -208,6 +211,7 @@
 .a-rapat-alat dd{font-size:1.0625rem;letter-spacing:-.01em}
 @media (max-width:349px){.a-rapat-alat>div{padding-inline:9px 4px}.a-rapat-alat dd{font-size:.9375rem}}
 :is([data-huruf="2"],[data-huruf="3"]) .a-hp:not(.a-lebaran) .a-rapat-alat dd{font-size:.9375rem}
+@media (min-width:350px) and (max-width:379px){.a-rapat-alat{gap:6px}.a-rapat-alat>div{padding-inline:9px 4px}.a-rapat-alat dd{font-size:1rem}}
 .a-baca-alat [data-w=petrol] dd{color:var(--petrol-t)}
 .a-baca-alat [data-w=amber] dd{color:var(--amber-t)}
 .a-baca-alat [data-w=karang] dd{color:var(--karang-t)}
@@ -247,3 +251,28 @@
 .a-lebaran .a-alat{padding:20px;margin-inline:0;border-radius:34px;gap:14px}
 .a-lebaran .a-alat>.a-panggung-alat{max-width:560px;justify-self:center}
 .a-lebaran .a-grafik-mt{max-width:500px;justify-self:center;border-radius:28px}
+/* Alat makhluk hidup */
+.a-ciri-alat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.a-ciri-alat button{display:grid;grid-template-columns:26px 1fr;gap:9px;align-items:center;min-height:48px;padding:8px 12px 8px 10px;border-radius:18px;background:var(--naik);text-align:left;font-size:.9063rem;font-weight:650;line-height:1.2;touch-action:manipulation}
+.a-ciri-alat i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--alur);color:#fff;transition:background .25s}
+.a-ciri-alat [data-w=ya] i{background:var(--amber);color:#2c1a00}
+.a-ciri-alat [data-w=tidak] i{background:var(--tinta-3)}
+.a-ciri-alat [aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--petrol-4)}
+.a-simpang-alat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.a-simpang-alat button{display:grid;align-content:center;justify-items:center;gap:7px;min-height:92px;padding:12px;border-radius:22px;background:var(--naik);text-align:center;font-weight:650;font-size:.9375rem;line-height:1.28;touch-action:manipulation}
+.a-simpang-alat i{min-width:34px;height:28px;padding:0 9px;border-radius:14px;display:grid;place-items:center;background:var(--petrol-l);color:var(--petrol-t);font:700 .9375rem/1 var(--judul)}
+@media (prefers-reduced-motion:no-preference){.a-kedip-alat{animation:a-kedip 1.6s ease-in-out infinite}.a-api-alat{transform-box:fill-box;transform-origin:50% 100%;animation:a-api 1.1s ease-in-out infinite alternate}}
+@keyframes a-kedip{50%{opacity:.25}}
+@keyframes a-api{0%{transform:rotate(-4deg) scaleY(.96)}100%{transform:rotate(4deg) scaleY(1.05)}}
+.a-rumus-mt.a-panjang>b{font-size:1.25rem}
+/* Tabel berisi kata: huruf kecil, rata kiri, supaya muat selebar HP tanpa digeser */
+.a-tabel-mt.a-kata :is(th,td){padding:10px 5px;text-align:left;vertical-align:top;font:500 .8438rem/1.32 var(--teks);overflow-wrap:break-word}
+.a-tabel-mt.a-kata th{padding-left:14px;font-weight:700;color:var(--tinta)}
+.a-tabel-mt.a-kata td:last-child{padding-right:12px}
+.a-tabel-mt.a-kata tr:first-child :is(th,td){font-size:.7813rem;font-weight:600;color:var(--tinta-2)}
+@media(min-width:700px){.a-tabel-mt.a-kata :is(th,td){padding:13px 12px;font-size:1rem}.a-tabel-mt.a-kata tr:first-child :is(th,td){font-size:.875rem}}
+.a-simpang-alat.a-pendek button{min-height:54px}
+.a-untung-alat{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:center;padding-left:8px}
+.a-untung-alat b{font-size:.9375rem;line-height:1.2}
+@media(max-width:359px){.a-untung-alat.a-untung-sempit{grid-template-columns:minmax(0,1fr);gap:4px;padding-left:0}.a-untung-sempit>b{padding-left:8px}}
+@media(max-width:359px){.a-ciri-alat button{grid-template-columns:22px 1fr;gap:6px;padding-inline:7px;font-size:.8125rem}.a-ciri-alat i{width:22px;height:22px}}

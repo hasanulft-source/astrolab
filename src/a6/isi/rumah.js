@@ -16,7 +16,7 @@ export const RUMAH = {
   kalor: [
     ['Celupkan sendok logam dan sendok kayu ke teh hangat. Tanyakan kenapa gagang yang logam lebih cepat hangat.', 'Logam menghantarkan kalor dengan baik (konduktor). Kayu menghambatnya (isolator).'],
     ['Tanyakan kenapa lantai keramik terasa lebih dingin daripada karpet di ruangan yang sama.', 'Suhunya sama. Keramik lebih cepat mengambil kalor dari kaki.'],
-    ['Minta {n} mengubah suhu badan 37 °C ke Fahrenheit.', '9/5 × 37 + 32 = 98,6 °F.']
+    ['Minta {n} mengubah suhu badan 37 °C ke Kelvin.', '37 + 273 = 310 K.']
   ],
   gerak: [
     ['Minta {n} menjelaskan kenapa badan terdorong ke depan saat motor atau mobil direm.', 'Badan cenderung tetap bergerak. Namanya kelembaman, Hukum I Newton.'],

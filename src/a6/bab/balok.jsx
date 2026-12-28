@@ -20,7 +20,7 @@ function Bicara({ isi }) {
 }
 
 // ─── Rumus dengan arti tiap hurufnya ───
-const Rumus = ({ rumus, ket = [] }) => <div className="a-rumus-mt"><b>{rapat(rumus)}</b>{ket.length > 0 && <dl>{ket.map(([h, n, s]) => <div key={h}><dt>{h}</dt><dd>{rapat(n)}{s && <small>{s}</small>}</dd></div>)}</dl>}</div>;
+const Rumus = ({ rumus, ket = [] }) => <div className={'a-rumus-mt' + (rumus.length > 40 ? ' a-panjang' : '')}><b>{rapat(rumus)}</b>{ket.length > 0 && <dl>{ket.map(([h, n, s]) => <div key={h}><dt>{h}</dt><dd>{rapat(n)}{s && <small>{s}</small>}</dd></div>)}</dl>}</div>;
 
 // ─── Contoh soal, dibuka selangkah demi selangkah ───
 // Tiap langkah: r = rumusnya, h = hitungannya, k = alasannya. n = banyak langkah yang sudah dibuka.
@@ -52,7 +52,7 @@ export function GrafikMt({ x = 'waktu (s)', y, xMaks, yMaks, xTiap, yTiap, garis
 const RUPA = { naik: 'M12 58L88 14', datar: 'M12 34H88', turun: 'M12 14L88 58', lengkung: 'M12 58Q60 56 88 10', landai: 'M12 58L88 40', curam: 'M12 58L46 8' };
 const TigaGrafik = ({ y, isi }) => <div className="a-tiga-mt">{isi.map(([r, j, k, w]) => <figure key={j}><svg viewBox="0 0 100 72" role="img" aria-label={`Garis ${j.toLowerCase()}`}><path d="M8 6V62H94" fill="none" stroke="var(--tinta-3)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /><path d={RUPA[r]} fill="none" stroke={WARNA[w] || WARNA.petrol} strokeWidth="5.5" strokeLinecap="round" /></svg><figcaption><b>{j}</b><small>{rapat(k)}</small></figcaption></figure>)}{y && <p>Sumbu tegak: {y}. Sumbu mendatar: waktu.</p>}</div>;
 
-const TabelMt = ({ isi, sorot }) => <div className="a-tabel-mt" data-tahan=""><table><tbody>{isi.map((b, i) => <tr key={i}>{b.map((x, k) => (k ? <td key={k} className={sorot?.includes(k) ? 'a-sorot' : ''}>{rapat(x)}</td> : <th key={k} scope="row">{rapat(x)}</th>))}</tr>)}</tbody></table></div>;
+const TabelMt = ({ isi, sorot }) => <div className={'a-tabel-mt' + (isi.some(b => b.slice(1).some(x => String(x).length > 11)) ? ' a-kata' : '')} data-tahan=""><table><tbody>{isi.map((b, i) => <tr key={i}>{b.map((x, k) => (k ? <td key={k} className={sorot?.includes(k) ? 'a-sorot' : ''}>{rapat(x)}</td> : <th key={k} scope="row">{rapat(x)}</th>))}</tr>)}</tbody></table></div>;
 const Banding = ({ isi }) => <div className="a-banding-mt">{isi.map(({ judul, w, poin }) => <section key={judul} data-w={w}><h3>{judul}</h3><ul>{poin.map(p => <li key={p}><Kaya>{p}</Kaya></li>)}</ul></section>)}</div>;
 const Kotak = ({ w, i, judul, t }) => <div className="a-kotak-mt" data-w={w}><Ik n={i} u={22} /><p>{judul && <b>{judul} </b>}<Kaya>{t}</Kaya></p></div>;
 // Ringkasan yang siap disalin ke buku

@@ -16,7 +16,7 @@ import { tingkat } from '../../utils/kelas';
 import { BENTUK_SOAL, soalBaru } from './editor';
 import { ambilContoh, daftarSoal, mapelJenjang } from './bersama';
 import { babBerpaket, judulPaket } from './isi-bab';
-import { useIsi } from '../../utils/isi-bab';
+import { semesterKini, useIsi } from '../../utils/isi-bab';
 import { babCocok } from '../../utils/bab';
 
 const angkaTulis = v => String(v).replace('.', ',');
@@ -81,8 +81,8 @@ function PilihSoal({ L, ambil, setAmbil, mula = null }) {
 const KakiPilih = ({ ambil, tutup, onPakai }) => { const n = Object.keys(ambil).length; return <div className="a-isi-kaki a-kaki-lengket"><Tmb gaya="utama lebar" disabled={!n} onClick={() => { const S = Object.values(ambil).map(s => JSON.parse(JSON.stringify({ ...s, id: uid() }))); tutup().then(() => onPakai(S)); }}>{n ? `Masukkan ${n} soal` : 'Centang soal yang dipakai'}</Tmb></div>; };
 
 // ─── Dari paket bab: T1 sampai T4 yang ditulis guru ───
-export function LembarPaket({ mapel, jenjang, bab, onPakai, onTutup }) {
-  const B_ = babBerpaket(mapel, jenjang), [id, setId] = useState(() => (B_.find(b => bab && babCocok(bab, { nomorBab: b.no, bab: b.judul })) || B_[0])?.id), b = B_.find(x => x.id === id), { isi, gagal, ulang } = useIsi(id, 'guru'), [ambil, setAmbil] = useState({});
+export function LembarPaket({ store, mapel, jenjang, bab, onPakai, onTutup }) {
+  const kini = semesterKini(store), semuaB = babBerpaket(mapel, jenjang), B_ = [...semuaB.filter(b => b.sem === kini), ...semuaB.filter(b => b.sem !== kini)], [id, setId] = useState(() => (B_.find(b => bab && babCocok(bab, { nomorBab: b.no, bab: b.judul })) || B_[0])?.id), b = B_.find(x => x.id === id), { isi, gagal, ulang } = useIsi(id, 'guru'), [ambil, setAmbil] = useState({});
   return <Lembar penuh besar judul="Paket siap pakai" ket={b ? `Bab ${b.no}, ${b.judul}` : ''} onTutup={onTutup}>{({ tutup }) => <>{B_.length > 1 && <div className="a-pilih-chip">{B_.map(x => <button type="button" key={x.id} aria-pressed={x.id === id} onClick={() => { setId(x.id); setAmbil({}); getar(6); }}>Bab {x.no}</button>)}</div>}
     {isi ? <PilihSoal key={id} ambil={ambil} setAmbil={setAmbil} L={isi.paket.map(p => ({ id: p.id, judul: judulPaket(p), ket: `${p.soal.length} soal, sesudah Pertemuan ${p.sesudah}`, soal: p.soal, kiri: <Ubin w="amber">{p.id}</Ubin> }))} /> : gagal ? <Senyap raut="sedih" judul="Paketnya belum terunduh"><Tmb gaya="utama" onClick={ulang} style={{ marginTop: 10 }}>Coba lagi</Tmb></Senyap> : <p className="a-kecil-abu a-dalam-baris" role="status">Mengambil paketnya</p>}
     <KakiPilih ambil={ambil} tutup={tutup} onPakai={onPakai} /></>}</Lembar>;

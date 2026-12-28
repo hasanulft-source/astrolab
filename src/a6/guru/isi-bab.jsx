@@ -100,7 +100,7 @@ function Bekal({ b, p, P, g, store, navigate }) {
     <div className="a-kunci-pt"><KunciPertemuan b={b} p={p} store={store} K={K} onAtur={() => setAtur(true)} /></div>
     {!g ? <Senyap raut="biasa" judul="Bekalnya belum ditulis" /> : <div className="a-dua-kolom"><section>
       <div className="a-inti-bekal"><h2>Intinya</h2><p>{rapat(g.inti)}</p></div>
-      <Bagian judul="Siapkan" /><Baris kiri={<Ubin n="skala" />} judul={g.siapkan} ket="Alat dan bahan" /><Baris kiri={<Ubin n="tonton" w="karang" />} judul={g.video} ket="Video Box dan Bot" />{lab && <Baris kiri={<Ubin n="lab" w="amber" />} judul={lab.judul} ket={lab.topik} tumbuh onClick={() => navigate('lab', { labId: lab.id })} />}
+      <Bagian judul="Siapkan" /><Baris kiri={<Ubin n="skala" />} judul={g.siapkan} ket="Alat dan bahan" />{g.video && <Baris kiri={<Ubin n="tonton" w="karang" />} judul={g.video} ket={/^Episode/.test(g.video) ? 'Video Box dan Bot' : 'Tayangan proyektor'} />}{lab && <Baris kiri={<Ubin n="lab" w="amber" />} judul={lab.judul} ket={lab.topik} tumbuh onClick={() => navigate('lab', { labId: lab.id })} />}
       <Bagian judul="Alur mengajar"><small className="a-kecil-abu">{menit} menit</small></Bagian><ol className="a-alur-bekal">{g.alur.map(([n, l, t]) => <li key={n}><small>{l}</small><b>{n}</b><p>{rapat(t)}</p></li>)}</ol>
     </section><section>
       <Bagian judul="Yang sering keliru" /><div className="a-keliru-bekal">{g.miskonsepsi.map(([a, c]) => <div key={a}><b>{rapat(a)}</b><p>{rapat(c)}</p></div>)}</div>

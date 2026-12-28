@@ -25,7 +25,6 @@ export const KARTU = {
   kalor: [
     ['Suhu', 'Ukuran panas atau dinginnya benda. Satuan SI-nya kelvin (K).'],
     ['Kalor', 'Energi panas yang berpindah dari suhu tinggi ke suhu rendah. Satuannya joule (J).'],
-    ['°C ke °F', '°F = 9/5 × °C + 32. Contoh: 9/5 × 25 + 32 = 77 °F.'],
     ['°C ke K', 'K = °C + 273. Contoh: 27 °C = 300 K.'],
     ['°C ke °R', '°R = 4/5 × °C. Contoh: 4/5 × 50 = 40 °R.'],
     ['Kalor untuk menaikkan suhu', 'Q = m × c × ΔT. Air 2 kg naik 10 °C: 2 × 4.200 × 10 = 84.000 J.'],

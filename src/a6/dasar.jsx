@@ -17,12 +17,12 @@ export const tulisTgl = (d, { hari = false, tahun = false, pendek = false } = {}
 export const jamTulis = d => { const x = new Date(d); return `${String(x.getHours()).padStart(2, '0')}.${String(x.getMinutes()).padStart(2, '0')}`; };
 export const dekat = (d, kini = Date.now()) => { const n = bedaHari(d, kini); return n === 0 ? 'hari ini' : n === 1 ? 'besok' : n === -1 ? 'kemarin' : n > 1 && n < 7 ? HARI[new Date(d).getDay()] : n < 0 && n > -7 ? `${-n} hari lalu` : tulisTgl(d, { pendek: true }); };
 // Angka dan satuannya tetap satu baris (spasi yang tidak bisa dipatahkan)
-const padat = s => String(s ?? '').replace(/(\d) (?=(?:°[CFR]?|K|[kcmdµn]?m[²³]?|[kmµ]?g|[mkM]?[JNWVALs]|k?Hz|Pa|mol|cd|kal|km\/jam|m\/s²?|m\/menit|g\/cm³|kg\/m³|J\/\(kg|poin|menit|jam|detik|sekon|siswa|soal|kali|persen)(?![\p{L}]))/gu, '$1\u00a0').replace(/\(([\p{L}]) = (?=\d)/gu, '($1\u00a0=\u00a0');
+const padat = s => String(s ?? '').replace(/(\d) (?=(?:°[CFR]?|K|[kcmdµn]?m[²³]?|[kmµ]?g|[mkM]?[JNWVALs]|k?Hz|Pa|mol|cd|kal|km\/jam|m\/s²?|m\/menit|g\/cm³|kg\/m³|J\/\(kg|poin|menit|jam|detik|sekon|siswa|soal|kali|persen)(?![\p{L}]))/gu, '$1\u00a0').replace(/\(([\p{L}]) = (?=\d)/gu, '($1\u00a0=\u00a0').replace(/ × 100%/g, ' ×\u00a0100%');
 // Pembagian digambar dengan garis pecahan. Teks "dibagi" di tengahnya hanya untuk pembaca layar dan salinan teks.
 // Nama elemennya sendiri, supaya aturan gaya untuk span dan b di sekitarnya tidak ikut mengenainya.
 const Pec = ({ a, b }) => <a-pec><a-atas>{susun(a)}</a-atas><a-kata> dibagi </a-kata><a-bawah>{susun(b)}</a-bawah></a-pec>;
 // "a =" di depan pecahan, dan tanda baca atau satuan di belakangnya, tidak pernah terpisah ke baris lain
-const DEPAN = /(?:(?:^|[ \u00a0(])[^\s=(]{1,4}[ \u00a0][=≈][ \u00a0]|[−–+×=≈][ \u00a0]|[([−]+)$/u, BELAKANG = /^(?:[)\].,;:!?%°]+| (?!(?:dan|di|ke|atau|jadi|itu|sama|lalu|yang|kali|per|tetap|untuk|pada)\b)[\p{L}°][\p{L}/²³°]{0,6}(?=$|[ ).,;]))/u;
+const DEPAN = /(?:(?:^|[ \u00a0(])[^\s=()]{1,4}[ \u00a0][=≈][ \u00a0]|[−–+×=≈][ \u00a0]|[([−]+)$/u, BELAKANG = /^(?:[)\].,;:!?%°]+| (?!(?:dan|di|ke|atau|jadi|itu|sama|lalu|yang|kali|per|tetap|untuk|pada)\b)[\p{L}°][\p{L}/²³°]{0,6}(?=$|[ ).,;]))/u;
 function susun(L) {
   const H = [...L], h = []; H.forEach((x, i) => {
     if (typeof x === 'string') { if (x) h.push(x); return; } let a = '', z = '';
@@ -31,7 +31,9 @@ function susun(L) {
     h.push(a || z ? <a-rekat key={i}>{a}<Pec {...x} />{z}</a-rekat> : <Pec key={i} {...x} />);
   }); return h;
 }
-export const rapat = s => { const t = padat(s); if (!adaPecahan(t)) return t; const L = pecah(t); return L.length === 1 && typeof L[0] === 'string' ? t : susun(L); };
+// Nama ilmiah ditulis _Felis catus_ di sumbernya dan tampil miring. Garis bawah lain (nama variabel, rumus) tidak disentuh.
+const LATIN = /_([A-Z][a-z]+(?: [a-z]+)?)_/, miring = t => (LATIN.test(t) ? t.split(LATIN).map((x, i) => (i % 2 ? <i className="a-latin" key={'l' + i}>{x}</i> : x)) : t);
+export const rapat = s => { const t = padat(s); if (!adaPecahan(t)) return miring(t); const L = pecah(t); return L.length === 1 && typeof L[0] === 'string' ? miring(t) : susun(L); };
 // Satu baris hitungan dipotong di tiap " = ", untuk baris yang boleh patah tepat sebelum tanda sama dengan
 export const potongHitungan = s => { const S = [[]]; for (const x of pecah(padat(s))) { if (typeof x !== 'string') { S.at(-1).push(x); continue; } x.split(' = ').forEach((y, i) => { if (i) S.push([]); if (y) S.at(-1).push(y); }); } return S.map(susun); };
 export const kapital = s => (s ? s[0].toUpperCase() + s.slice(1) : '');

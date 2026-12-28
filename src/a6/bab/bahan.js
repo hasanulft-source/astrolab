@@ -14,7 +14,7 @@ export function bahanMapel(store, user, mapel) {
     const B_ = materi.filter(m => x.nama.includes(m.bab || TANPA_BAB)).sort((a, b) => (a.urutan || 0) - (b.urutan || 0)), berkas = B_.filter(m => m.tipe !== 'lab'), labs = B_.filter(m => m.tipe === 'lab' && cariLab(m.labId)), soal = dedupSoal(x.nama.flatMap(n => kolam[n] || [])), sudah = new Set(x.nama.flatMap(n => [...store.getLatihanSeen(mapel, n)])), dilatih = soal.filter(s => sudah.has(kunciSoal(s))).length;
     const m = x.isi ? majuIsi(store, x.isi, user.jenjang) : null;
     // Lab bawaan yang belum dipasang guru tetap bisa dibuka, begitu pertemuannya terbuka
-    Object.entries(x.isi?.lab || {}).forEach(([n, id]) => { if (m.P[n - 1]?.boleh && !labs.some(y => y.labId === id)) labs.push(materiLab(id, user.jenjang)); });
+    Object.entries(x.isi?.lab || {}).forEach(([n, id]) => { if (m.P[n - 1]?.boleh && cariLab(id) && !labs.some(y => y.labId === id)) labs.push(materiLab(id, user.jenjang)); });
     const total = berkas.length + soal.length + labs.length, nB = berkas.filter(y => store.isMateriDone(y.id)).length + labs.filter(y => store.isMateriDone(y.id) || store.getLabSaya(y.labId)?.tuntas).length;
     return { ...x, mapel, berkas, labs, soal, dilatih, m, maju: m ? m.maju : total ? (nB + dilatih) / total : 0, topik: cariTopik(mapel, x.tingkat || user.jenjang, x.bab)?.[0] };
   };

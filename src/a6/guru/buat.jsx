@@ -119,7 +119,7 @@ export function BuatTugas({ store, editId, ...p }) {
     {lembar === 'petunjuk' && <LembarPetunjuk nilai={form.deskripsi} onSimpan={t => set({ deskripsi: t })} onTutup={() => setLembar(null)} />}
     {lembar === 'tambah' && <LembarTambah mapel={form.mapel} bab={form.materi} nArsip={(store.getTugasArsip?.() || []).length} onTulis={s => masuk([s])} nPaket={babBerpaket(form.mapel, form.jenjang).length} onPaket={() => setLembar('paket')} onDraf={() => setLembar('draf')} onArsip={() => setLembar('arsip')} onMasuk={masuk} onTutup={() => setLembar(l => (l === 'tambah' ? null : l))} />}
     {lembar === 'draf' && <LembarDraf mapel={form.mapel} jenjang={form.jenjang} bab={form.materi} onPakai={masuk} onTutup={() => setLembar(null)} />}
-    {lembar === 'paket' && <LembarPaket mapel={form.mapel} jenjang={form.jenjang} bab={form.materi} onPakai={masuk} onTutup={() => setLembar(null)} />}
+    {lembar === 'paket' && <LembarPaket store={store} mapel={form.mapel} jenjang={form.jenjang} bab={form.materi} onPakai={masuk} onTutup={() => setLembar(null)} />}
     {lembar === 'arsip' && <LembarArsip store={store} mapel={form.mapel} jenjang={form.jenjang} onPakai={masuk} onTutup={() => setLembar(null)} />}
     {tanya && <Tanya judul="Susunan soalnya berubah" ket={`${kumpul.length} siswa sudah mengumpulkan. Nilai mereka tetap dari soal yang lama, dan pembahasannya bisa tidak cocok lagi.`} ya="Tetap simpan" onYa={simpan} onTutup={() => setTanya(false)} />}</>;
 }
