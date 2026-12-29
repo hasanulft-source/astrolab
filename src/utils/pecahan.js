@@ -121,7 +121,7 @@ export function pecah(s) {
 }
 const kata = L => L.map(x => (typeof x === 'string' ? x : `${bungkus(x.a)} dibagi ${bungkus(x.b)}`)).join(''), bungkus = L => { const t = kata(L); return /[+×−–]| dibagi /.test(t.slice(1)) ? `(${t})` : t; };
 // Untuk tempat yang hanya bisa memuat teks polos
-export const pecahanKata = s => (adaPecahan(String(s ?? '')) ? kata(pecah(s)) : String(s ?? '')).replace(/_([A-Z][a-z]+(?: [a-z]+)?)_/g, '$1');
+export const pecahanKata = s => (adaPecahan(String(s ?? '')) ? kata(pecah(s)) : String(s ?? '')).replace(/(^|[^\p{L}\d_])_([A-Z][a-z]+(?: [a-z]+)?)_(?![\p{L}\d])/gu, '$1$2');
 // Untuk lembar cetak dan laporan yang disusun sebagai HTML
 const G = 'display:inline-block;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em';
 const html = (L, aman) => L.map(x => (typeof x === 'string' ? aman(x) : `<span style="${G}"><span style="display:block;padding:0 .25em .1em;border-bottom:1.2px solid currentColor">${html(x.a, aman)}</span><span style="display:block;padding:.1em .25em 0">${html(x.b, aman)}</span></span>`)).join('');

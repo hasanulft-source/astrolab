@@ -10,16 +10,16 @@ const WARNA = ['var(--petrol-4)', 'var(--amber)', 'var(--karang)', 'var(--langit
 const dua = s => { if (s.length < 30) return [s]; const K = s.split(' '); let a = ''; while (K.length && (a + K[0]).length < s.length / 2 + 2) a += (a ? ' ' : '') + K.shift(); return [a, K.join(' ')]; };
 
 // ─── Memilah kejadian ke kotaknya. kotak = nama tiap kotak, isi = [[kejadian, nomor kotak, alasan]] ───
-export function Pilah({ kotak, isi, misi, onBeres }) {
+export function Pilah({ kotak, isi, misi, onBeres, sebut = 'Kejadian' }) {
   const el = useRef(null), [i, setI] = useState(0), [masuk, setMasuk] = useState([]), [ket, setKet] = useState(null), habis = i >= isi.length, [nama, k, alasan] = isi[Math.min(i, isi.length - 1)], T = dua(nama), betul = ket?.ok;
-  const pilih = j => { if (betul || habis) return; if (j === k) { getar([10, 30, 10]); Bunyi.benar(); setMasuk(M => [...M, k]); setKet({ ok: 1, t: alasan }); } else { goyang(el.current); setKet({ t: `Bukan ${kotak[j].toLowerCase()}. ${isi[i][3] || 'Baca lagi kejadiannya, lalu coba kotak lain.'}` }); } };
+  const pilih = j => { if (betul || habis) return; if (j === k) { getar([10, 30, 10]); Bunyi.benar(); setMasuk(M => [...M, k]); setKet({ ok: 1, t: alasan }); } else { goyang(el.current); setKet({ t: `Bukan ${kotak[j].toLowerCase()}. ${isi[i][3] || 'Baca lagi, lalu coba kotak lain.'}` }); } };
   const lanjut = () => { setI(x => x + 1); setKet(null); getar(6); Bunyi.letup(); }, ulang = () => { setI(0); setMasuk([]); setKet(null); getar(10); }, l = 324 / kotak.length;
-  return <><Panggung t={136} svg={el} label={habis ? 'Semua sudah masuk kotak' : `Kejadian ${i + 1} dari ${isi.length}: ${nama}`}>
+  return <><Panggung t={136} svg={el} label={habis ? 'Semua sudah masuk kotak' : `${sebut} ${i + 1} dari ${isi.length}: ${nama}`}>
     <rect x="30" y="14" width="300" height="62" rx="18" fill={betul ? 'var(--petrol-l)' : 'var(--dasar)'} style={{ transition: 'fill .25s' }} />{habis ? <text x="180" y="50" textAnchor="middle" className="a-tebal" style={{ fontSize: 15 }}>Semua sudah masuk kotak</text> : T.map((t, n) => <text key={n} x="180" y={T.length > 1 ? 40 + n * 20 : 50} textAnchor="middle" className="a-tebal" style={{ fontSize: 15 }}>{t}</text>)}
     {kotak.map((n, j) => <g key={n}><path d={`M${20 + j * l} 96V118q0 8 8 8H${8 + (j + 1) * l}q8 0 8-8V96`} fill="none" stroke={WARNA[j]} strokeWidth="4" strokeLinecap="round" />{masuk.filter(x => x === j).map((_, m) => <circle key={m} cx={34 + j * l + (m % 5) * 11} cy={114 - Math.floor(m / 5) * 11} r="4.6" fill={WARNA[j]} />)}</g>)}
-  </Panggung><div className="a-simpang-alat a-pendek" role="group" aria-label="Pilih kotaknya">{kotak.map((n, j) => <button type="button" key={n} disabled={habis} aria-pressed={!!betul && j === k} style={{ boxShadow: `inset 0 -4px 0 ${WARNA[j]}` }} onClick={() => pilih(j)}>{n}</button>)}</div>
-    <p className="a-ket-alat" role="status">{habis ? 'Kamu bisa mengulang dari awal.' : ket ? rapat(ket.t) : `Kejadian ${i + 1} dari ${isi.length}. Masuk kotak yang mana?`}</p>
-    <div className="a-kendali-alat">{habis ? <Tmb gaya="lembut kecil" i="ulang" onClick={ulang}>Ulangi</Tmb> : <Tmb gaya="utama kecil" disabled={!betul} onClick={lanjut}>{i < isi.length - 1 ? 'Kejadian berikutnya' : 'Selesai'}</Tmb>}</div>{misi && <Misi {...misi} beres={masuk.length >= isi.length} onBeres={onBeres} />}</>;
+  </Panggung><div className={'a-simpang-alat a-pendek' + (kotak.length === 3 ? ' a-tiga-alat' : '')} role="group" aria-label="Pilih kotaknya">{kotak.map((n, j) => <button type="button" key={n} disabled={habis} aria-pressed={!!betul && j === k} style={{ boxShadow: `inset 0 -4px 0 ${WARNA[j]}` }} onClick={() => pilih(j)}>{n}</button>)}</div>
+    <p className="a-ket-alat" role="status">{habis ? 'Kamu bisa mengulang dari awal.' : ket ? rapat(ket.t) : `${sebut} ${i + 1} dari ${isi.length}. Masuk kotak yang mana?`}</p>
+    <div className="a-kendali-alat">{habis ? <Tmb gaya="lembut kecil" i="ulang" onClick={ulang}>Ulangi</Tmb> : <Tmb gaya="utama kecil" disabled={!betul} onClick={lanjut}>{i < isi.length - 1 ? `${sebut} berikutnya` : 'Selesai'}</Tmb>}</div>{misi && <Misi {...misi} beres={masuk.length >= isi.length} onBeres={onBeres} />}</>;
 }
 
 // ─── Mistar 12 cm dengan kaca pembesar di ujung bendanya ───

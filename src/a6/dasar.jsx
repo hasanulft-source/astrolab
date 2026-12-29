@@ -31,8 +31,8 @@ function susun(L) {
     h.push(a || z ? <a-rekat key={i}>{a}<Pec {...x} />{z}</a-rekat> : <Pec key={i} {...x} />);
   }); return h;
 }
-// Nama ilmiah ditulis _Felis catus_ di sumbernya dan tampil miring. Garis bawah lain (nama variabel, rumus) tidak disentuh.
-const LATIN = /_([A-Z][a-z]+(?: [a-z]+)?)_/, miring = t => (LATIN.test(t) ? t.split(LATIN).map((x, i) => (i % 2 ? <i className="a-latin" key={'l' + i}>{x}</i> : x)) : t);
+// Nama ilmiah ditulis _Felis catus_ di sumbernya dan tampil miring. Garis bawah lain (nama berkas, nama variabel, rumus) tidak disentuh.
+const LATIN = /(^|[^\p{L}\d_])_([A-Z][a-z]+(?: [a-z]+)?)_(?![\p{L}\d])/u, miring = t => (LATIN.test(t) ? t.split(LATIN).map((x, i) => (i % 3 === 2 ? <i className="a-latin" key={'l' + i}>{x}</i> : x)) : t);
 export const rapat = s => { const t = padat(s); if (!adaPecahan(t)) return miring(t); const L = pecah(t); return L.length === 1 && typeof L[0] === 'string' ? miring(t) : susun(L); };
 // Satu baris hitungan dipotong di tiap " = ", untuk baris yang boleh patah tepat sebelum tanda sama dengan
 export const potongHitungan = s => { const S = [[]]; for (const x of pecah(padat(s))) { if (typeof x !== 'string') { S.at(-1).push(x); continue; } x.split(' = ').forEach((y, i) => { if (i) S.push([]); if (y) S.at(-1).push(y); }); } return S.map(susun); };

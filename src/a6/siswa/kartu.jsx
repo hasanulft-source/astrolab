@@ -10,7 +10,7 @@ import { useIsi } from '../../utils/isi-bab';
 
 const HARI = 86400000, JARAK = [1, 3, 7, 14], kunci = uid => 'a6.kartu.' + uid;
 const baca = uid => { try { return JSON.parse(localStorage.getItem(kunci(uid)) || 'null') || {}; } catch { return {}; } };
-export const topikKartu = (mapel, jenjang, bab) => { const t = cariTopik(mapel, jenjang, bab)?.[0]; return t && KARTU[t] ? t : null; };
+export const topikKartu = (mapel, jenjang, bab, isi) => { const t = cariTopik(mapel, jenjang, bab)?.[0]; return t && (KARTU[t] || isi?.kartu) ? t : null; };
 // Kartu bawaan BAB ditambahkan di belakang kartu topiknya, jadi catatan ingatan yang lama tetap cocok
 const dek = (topik, isi) => [...(KARTU[topik] || []), ...(isi?.kartu || [])];
 export const jumlahKartu = (topik, isi) => dek(topik, isi).length;
@@ -26,7 +26,7 @@ function Kartu({ d, i, urut, onPergi, onLepas }) {
 }
 export function KartuIngat(p) { const { isi, gagal, ulang } = useIsi(p.isi); return p.isi && !isi ? <MuatIsi gagal={gagal} ulang={ulang} judul="Kartu ingat" /> : <Dek {...p} bahan={isi} />; }
 function Dek({ user, mapel, bab, tingkat, bahan }) {
-  const R = useRangka(), topik = topikKartu(mapel, tingkat || user.jenjang, bab), isi = topik ? dek(topik, bahan) : [], no = useRef(0), awal = useMemo(() => { if (!topik) return []; const j = jatuhTempo(user.id, topik, bahan); return (j.length ? j : isi.map((_, i) => i)); }, [topik]), ulangSemua = topik ? !jatuhTempo(user.id, topik, bahan).length : false;
+  const R = useRangka(), topik = topikKartu(mapel, tingkat || user.jenjang, bab, bahan), isi = topik ? dek(topik, bahan) : [], no = useRef(0), awal = useMemo(() => { if (!topik) return []; const j = jatuhTempo(user.id, topik, bahan); return (j.length ? j : isi.map((_, i) => i)); }, [topik]), ulangSemua = topik ? !jatuhTempo(user.id, topik, bahan).length : false;
   const [tumpuk, setDek] = useState(() => awal.map(i => ({ k: ++no.current, i }))), [ingat, setIngat] = useState(0), selesai = !tumpuk.filter(d => !d.pergi).length, kotak = useRef(null);
   const pergi = (ya, vx = 0) => { const d = tumpuk.find(x => !x.pergi); if (!d) return; getar(10); Bunyi.letup();
     if (ya) { setIngat(n => n + 1); const s = baca(user.id), t = s[topik] || {}, n = Math.min(JARAK.length - 1, (t[d.i]?.n ?? -1) + 1); s[topik] = { ...t, [d.i]: { n, t: Date.now() + JARAK[n] * HARI - 4 * 3600000 } }; try { localStorage.setItem(kunci(user.id), JSON.stringify(s)); } catch { /* penyimpanan penuh */ } }

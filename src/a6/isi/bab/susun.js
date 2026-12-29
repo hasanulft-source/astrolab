@@ -12,6 +12,7 @@ export const awas = (t, judul) => ({ j: 'awas', t, judul });
 export const ingat = (t, judul) => ({ j: 'ingat', t, judul });
 export const banding = (...isi) => ({ j: 'banding', isi: isi.map(([judul, w, ...poin]) => ({ judul, w, poin })) });
 export const tabel = (isi, sorot) => ({ j: 'tabel', isi, sorot });
+export const kode = (judul, ...baris) => ({ j: 'kode', judul, baris });
 export const grafik = g => ({ j: 'grafik', ...g });
 export const tiga = (y, ...isi) => ({ j: 'tiga', y, isi });
 export const catat = (...isi) => ({ j: 'catat', isi });
@@ -31,7 +32,9 @@ export const urut = (kunci, t, pertanyaan, U, pembahasan) => ({ kunci, t, type: 
 export const kira = (kunci, t, pertanyaan, jawabanAngka, satuan, { min = 0, maks = 100, langkah = 1, toleransi = 3 }, pembahasan) => ({ kunci, t, type: 'geser', pertanyaan, jawabanAngka, satuan, min, maks, langkah, toleransi, pembahasan });
 export const gambar = (kunci, t, pertanyaan, titik, { x = 'Waktu (s)', y, langkah, maks }, pembahasan) => ({ kunci, t, type: 'grafik', pertanyaan, titik: titik.map(([a, b]) => ({ x: String(a), y: String(b) })), sumbuX: x, sumbuY: y, langkah, maksY: maks, toleransi: 0, pembahasan });
 // Soal hitungan yang angkanya baru tiap kali. buat menerima acak(a, b) yang mengembalikan bilangan bulat dari a sampai b.
-export const baru = (kunci, t, buat) => ({ kunci, t, buat: r => ({ t, ...buat(r) }) });
+// Letak jawaban pilihan gandanya diacak dari kalimat soalnya, supaya tidak selalu di tempat yang sama.
+const kocok = q => { if (q.type !== 'pg') return q; const u = urutan(q.opsi.length, q.pertanyaan); return { ...q, opsi: u.map(i => q.opsi[i]), jawaban: u.indexOf(q.jawaban) }; };
+export const baru = (kunci, t, buat) => ({ kunci, t, buat: r => ({ t, ...kocok(buat(r)), kunci }) });
 export const pilih = (r, L) => L[r(0, L.length - 1)];
 // Pertanyaan cek singkat di dalam materi
 export const cek = (pertanyaan, opsi, ya, tidak, x) => ({ j: 'cek', q: { type: 'pg', pertanyaan, ...susunOpsi(opsi, pertanyaan), ya, tidak, ...x } });

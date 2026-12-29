@@ -27,7 +27,13 @@ export const PAKET = {
     [4, 'Pewarisan Sifat dan Bioteknologi', N], [5, 'Listrik, Magnet, dan Energi Alternatif', N], [6, 'Isu-Isu Lingkungan', N]
   ]),
   // Urutan semester Informatika VII mengikuti ATP sekolah: Bab V di Ganjil, Bab III dan IV di Genap
-  'Informatika|VII': bab('inf7', [[1, 'Berpikir Komputasional', G], [2, 'Pengolahan Data', G], [3, 'Literasi Informasi Digital', N], [4, 'Keseimbangan Digital', N], [5, 'Perkakas TIK', G]]),
+  'Informatika|VII': bab('inf7', [
+    [1, 'Berpikir Komputasional', G, { p: ['Dekomposisi', 'Pengenalan pola', 'Abstraksi', 'Algoritma', 'Empat pilar bersama'], muat: () => import('./inf7-1'), guru: () => import('./inf7-1.guru') }],
+    [2, 'Pengolahan Data', G, { p: ['Data dan lembar kerja', 'SUM dan AVERAGE', 'Menyalin rumus dan persen', 'MAX, MIN, COUNT, COUNTA', 'IF', 'COUNTIF dan SUMIF', 'Urutkan, saring, dan grafik', 'Analisis survei kelas'], muat: () => import('./inf7-2'), guru: () => import('./inf7-2.guru') }],
+    [3, 'Literasi Informasi Digital', N, { p: ['Data, informasi, pengetahuan', 'Mesin pencari', 'Menilai sumber', 'Fakta, opini, dan hoaks', 'Hak cipta dan nama berkas'], promes: { '2026/2027': ['2027-01-05', '2027-01-12', '2027-01-19', '2027-01-26', '2027-02-02'] }, muat: () => import('./inf7-3'), guru: () => import('./inf7-3.guru') }],
+    [4, 'Keseimbangan Digital', N, { p: ['Rekam jejak digital', 'Waktu layar', 'Sandi dan dua faktor', 'Pesan jebakan dan perundungan'], promes: { '2026/2027': ['2027-03-23', '2027-03-30', '2027-04-06', '2027-04-13'] }, muat: () => import('./inf7-4'), guru: () => import('./inf7-4.guru') }],
+    [5, 'Perkakas TIK', G, { p: ['Perangkat keras dan lunak', 'Berkas dan folder', 'Dokumen', 'Tabel dan gambar', 'Surat resmi', 'Presentasi', 'Desain slide', 'Peramban dan situs aman', 'Surel', 'Jaringan komputer', 'Biner dan ASCII'], muat: () => import('./inf7-5'), guru: () => import('./inf7-5.guru') }]
+  ]),
   'Informatika|VIII': bab('inf8', [[1, 'Analisis Data', G], [2, 'Berpikir Komputasional', G], [3, 'Algoritma Pemrograman', N], [4, 'Jejak Bermedia Digital', N], [5, 'Pemanfaatan Perangkat Digital', N]]),
   'Informatika|IX': bab('inf9', [[1, 'Berpikir Komputasional dalam Analisis Data', G], [2, 'Berpikir Komputasional dalam Algoritma dan Pemrograman', G], [3, 'Literasi Digital untuk Produktivitas', N], [4, 'Keamanan Digital', N]])
 };
