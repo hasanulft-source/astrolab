@@ -20,7 +20,7 @@ export const PAKET = {
   ]),
   'IPA|VIII': bab('ipa8', [
     [1, 'Sistem Pencernaan dan Peredaran Darah pada Manusia', G], [2, 'Sistem Pernapasan dan Ekskresi pada Manusia', G], [3, 'Usaha, Energi, dan Pesawat Sederhana', G],
-    [4, 'Tekanan pada Zat', N], [5, 'Gelombang, Cahaya, dan Alat Optik', N], [6, 'Pemisahan Campuran dan Aplikasinya', N], [7, 'Tanah dan Keberlangsungan Kehidupan', N]
+    [4, 'Tekanan pada Zat', N, { p: ['Tekanan zat padat', 'Tekanan hidrostatik', 'Hukum Pascal dan bejana berhubungan', 'Hukum Archimedes', 'Tekanan udara dan hukum Boyle'], promes: { '2026/2027': ['2027-01-07', '2027-01-11', '2027-01-14', '2027-01-18', '2027-01-21'] }, muat: () => import('./ipa8-4'), guru: () => import('./ipa8-4.guru') }], [5, 'Gelombang, Cahaya, dan Alat Optik', N], [6, 'Pemisahan Campuran dan Aplikasinya', N], [7, 'Tanah dan Keberlangsungan Kehidupan', N]
   ]),
   'IPA|IX': bab('ipa9', [
     [1, 'Sistem Koordinasi dan Homeostasis Tubuh Manusia', G], [2, 'Zat Aditif dan Zat Adiktif', G], [3, 'Sistem Reproduksi Manusia', G],

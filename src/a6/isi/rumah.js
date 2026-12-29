@@ -53,6 +53,11 @@ export const RUMAH = {
     ['Tanyakan kenapa gagang pintu dipasang jauh dari engselnya.', 'Lengan gayanya lebih panjang, jadi mendorongnya lebih ringan.'],
     ['Nyalakan kipas angin. Tanyakan energi apa berubah menjadi energi apa.', 'Energi listrik menjadi energi gerak, ditambah sedikit panas dan bunyi.']
   ],
+  tekanan: [
+    ['Minta {n} menekan plastisin atau adonan dengan telapak tangan, lalu dengan ujung jari. Tanyakan mana yang lebih dalam.', 'Ujung jari. Gayanya sama, luasnya lebih kecil, jadi tekanannya lebih besar.'],
+    ['Masukkan telur ke segelas air, lalu tambahkan garam sedikit demi sedikit. Tanyakan kenapa telurnya naik.', 'Garam membuat massa jenis air bertambah sampai lebih besar daripada massa jenis telur.'],
+    ['Miringkan ceret berisi air. Tanyakan apa yang terjadi pada permukaan airnya di badan dan di cerat.', 'Tetap sama tinggi, karena keduanya tersambung di bawah.']
+  ],
   gelombang: [
     ['Saat ada petir, hitung detik antara kilat dan bunyinya dari dalam rumah. Tanyakan artinya.', 'Cahaya jauh lebih cepat daripada bunyi. Tiap 3 detik kira-kira sama dengan jarak 1 km.'],
     ['Masukkan sedotan ke segelas air. Tanyakan kenapa terlihat patah.', 'Cahaya dibelokkan saat berpindah dari air ke udara. Namanya pembiasan.'],

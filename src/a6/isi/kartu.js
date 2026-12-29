@@ -117,6 +117,18 @@ export const KARTU = {
     ['Katrol bebas', 'KM = 2. Gayanya separuh, talinya ditarik dua kali lebih panjang.'],
     ['Bidang miring', 'KM = s / h. Makin landai, makin ringan.']
   ],
+  tekanan: [
+    ['Tekanan', 'P = F / A. Contoh: 60 N / 0,2 m² = 300 Pa.'],
+    ['Runcing dan lebar', 'Paku runcing supaya tekanannya besar. Ban traktor lebar supaya tekanannya kecil.'],
+    ['Tekanan hidrostatik', 'Ph = ρ × g × h. Air sedalam 2 m: 1.000 × 10 × 2 = 20.000 Pa.'],
+    ['Hukum Pascal', 'Tekanan zat cair di ruang tertutup diteruskan ke segala arah sama besar.'],
+    ['Dongkrak hidrolik', 'F₂ = F₁ × (A₂ / A₁). Luasnya 20 kali, gayanya juga 20 kali.'],
+    ['Bejana berhubungan', 'Permukaan zat cair sejenis selalu sama tinggi, apa pun bentuk bejananya.'],
+    ['Hukum Archimedes', 'Gaya apung sama dengan berat zat cair yang didesak. FA = ρ × g × V.'],
+    ['Terapung, melayang, tenggelam', 'Bandingkan massa jenis benda dengan zat cairnya: lebih kecil, sama, lebih besar.'],
+    ['Tekanan udara', 'Makin tinggi tempatnya, makin kecil tekanan udaranya.'],
+    ['Hukum Boyle', 'Pada suhu tetap, P₁ × V₁ = P₂ × V₂.']
+  ],
   gelombang: [
     ['Frekuensi', 'f = n / t. Contoh: 20 getaran / 10 s = 2 Hz.'],
     ['Periode', 'T = t / n, atau T = 1 / f. Contoh: 1 / 2 Hz = 0,5 s.'],
