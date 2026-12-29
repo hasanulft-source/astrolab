@@ -1,5 +1,5 @@
 // IPA VII, Bab 3: Suhu, Kalor, dan Pemuaian. Isi permanen untuk siswa: materi delapan pertemuan, latihan, cek awal dan akhir, kartu, dan Tanya Bot.
-// Skala suhunya Celsius, Reamur, dan Kelvin. Angkanya sengaja berbeda dari paket T1 sampai T4 dan dari asesmen sumatif. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya.
+// Skala suhunya Celsius, Fahrenheit, dan Kelvin. Angkanya sengaja berbeda dari paket T1 sampai T4 dan dari asesmen sumatif. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya.
 import { Pilah } from '../../alat/ukur';
 import { Bimetal, CampurAir, CaraPindah, CelahRel, KomporKalor, TanganMenipu, Termos, TigaTermometer } from '../../alat/kalor';
 import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, grafik, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
@@ -22,8 +22,8 @@ const P1 = {
       awas('Termometer raksa yang pecah berbahaya. **Jangan disentuh dan jangan disapu**. Jauhi, buka jendela, dan panggil guru.', 'Penting'),
       cek('Saat mengukur suhu air di panci, ujung termometer sebaiknya…', ['Tercelup di tengah air, tidak menyentuh dasar', 'Menempel di dasar panci', 'Di atas permukaan air'], 'Dasar panci lebih panas daripada airnya.', 'Yang mau diukur airnya atau pancinya?')),
     langkah('Tiga skala',
-      alat('TigaTermometer', 'Geser suhunya. Ketiga termometer berada di air yang sama.', { misi: { teks: 'Buat termometer Kelvin menunjuk 310 K.', hasil: '37 °C, sama dengan suhu tubuh yang sehat. Reamur menunjuk 29,6 °R.', c: 37 } }),
-      tabel([['Skala', 'Air membeku', 'Air mendidih'], ['Celsius', '0 °C', '100 °C'], ['Reamur', '0 °R', '80 °R'], ['Kelvin', '273 K', '373 K']])),
+      alat('TigaTermometer', 'Geser suhunya. Ketiga termometer berada di air yang sama.', { misi: { teks: 'Buat termometer Kelvin menunjuk 310 K.', hasil: '37 °C, sama dengan suhu tubuh yang sehat. Fahrenheit menunjuk 98,6 °F.', c: 37 } }),
+      tabel([['Skala', 'Air membeku', 'Air mendidih'], ['Celsius', '0 °C', '100 °C'], ['Fahrenheit', '32 °F', '212 °F'], ['Kelvin', '273 K', '373 K']])),
     langkah('Mengapa ada Kelvin?',
       teks('**Kelvin** adalah satuan suhu dalam **SI**, dan dipakai ilmuwan di seluruh dunia. Nol kelvin, sekitar **−273 °C**, adalah suhu paling rendah yang mungkin. Karena itu kelvin tidak pernah minus.'),
       ingat('Tulis **300 K**, bukan 300 °K. Kelvin tidak memakai lambang derajat.'),
@@ -32,29 +32,29 @@ const P1 = {
       tabel([['Keadaan', 'Suhu (°C)'], ['Freezer', '−18'], ['Kulkas', '4'], ['Kamar ber-AC', '24'], ['Siang di Banda Aceh', '32'], ['Tubuh sehat', '36,5 sampai 37,5'], ['Setrika', '110 sampai 200']]),
       cek('Termometer menunjukkan suhu badan 39,2 °C. Artinya…', ['Demam', 'Normal', 'Termometer pasti rusak'], 'Lebih tinggi dari 37,5 °C. Istirahat, minum, dan beri tahu orang tua.', 'Bandingkan dengan suhu tubuh sehat di tabel.')),
     langkah('Ringkasan',
-      catat('**Suhu** = ukuran panas atau dinginnya benda, diukur dengan **termometer**.', 'Tangan hanya merasakan perbedaan, jadi bisa tertipu.', 'Air membeku: 0 °C, 0 °R, 273 K.', 'Air mendidih: 100 °C, 80 °R, 373 K.', 'Satuan SI suhu adalah **kelvin (K)**, tanpa derajat.'))
+      catat('**Suhu** = ukuran panas atau dinginnya benda, diukur dengan **termometer**.', 'Tangan hanya merasakan perbedaan, jadi bisa tertipu.', 'Air membeku: 0 °C, 32 °F, 273 K.', 'Air mendidih: 100 °C, 212 °F, 373 K.', 'Satuan SI suhu adalah **kelvin (K)**, tanpa derajat.'))
   ],
   latihan: [
-    pg('p1a', 1, 'Satuan suhu dalam SI adalah…', ['Kelvin', 'Celsius', 'Reamur', 'Joule'], 'Celsius dipakai sehari-hari, kelvin dipakai dalam SI.'),
-    pasang('p1b', 1, 'Pasangkan skala dengan titik didih air.', [['Celsius', '100'], ['Reamur', '80'], ['Kelvin', '373']], 'Ketiganya menunjukkan panas yang sama dengan angka yang berbeda.'),
+    pg('p1a', 1, 'Satuan suhu dalam SI adalah…', ['Kelvin', 'Celsius', 'Fahrenheit', 'Joule'], 'Celsius dipakai sehari-hari, kelvin dipakai dalam SI.'),
+    pasang('p1b', 1, 'Pasangkan skala dengan titik didih air.', [['Celsius', '100'], ['Fahrenheit', '212'], ['Kelvin', '373']], 'Ketiganya menunjukkan panas yang sama dengan angka yang berbeda.'),
     bs('p1c', 1, 'Tangan yang baru keluar dari kulkas akan merasa air keran hangat.', true, 'Tangan membandingkan dengan suhu sebelumnya.'),
     pg('p1d', 1, 'Permukaan cairan termometer naik saat dipanaskan karena cairannya…', ['Memuai', 'Mendidih', 'Menguap', 'Bertambah massanya'], 'Volume cairan bertambah, jadi naik di pipa.'),
     urut('p1e', 1, 'Urutkan dari yang paling dingin.', ['Es krim di freezer', 'Air di kulkas', 'Air keran', 'Kuah bakso', 'Setrika menyala'], 'Kira-kira −18 °C, 4 °C, 27 °C, 80 °C, dan di atas 110 °C.'),
-    isi('p1f', 1, 'Antara air membeku dan air mendidih, skala Reamur dibagi menjadi berapa bagian?', 80, 'bagian', [], 'banyak bagian = 80 − 0 = 80 bagian\nPada Celsius dan Kelvin ada 100 bagian.'),
+    isi('p1f', 1, 'Antara air membeku dan air mendidih, skala Fahrenheit dibagi menjadi berapa bagian?', 180, 'bagian', [], 'banyak bagian = 212 − 32 = 180 bagian\nPada Celsius dan Kelvin ada 100 bagian.'),
     pg('p1g', 2, 'Penulisan suhu yang benar adalah…', ['295 K', '295 °K', '295 derajat K', 'K 295'], 'Kelvin ditulis tanpa lambang derajat.'),
     semua('p1h', 2, 'Pilih semua cara yang benar saat memakai termometer.', ['Menunggu sampai angkanya tidak berubah lagi', 'Membaca dengan mata sejajar permukaan cairannya', 'Menjaga ujungnya tidak menyentuh dasar wadah'], ['Memegang ujung yang berisi cairan', 'Mengangkatnya dari air sebelum dibaca'], 'Kalau diangkat, angkanya langsung berubah.'),
     pg('p1i', 2, 'Suhu 0 K artinya…', ['Suhu paling rendah yang mungkin, sekitar −273 °C', 'Suhu air membeku', 'Tidak ada benda di sana', 'Suhu kutub utara'], 'Pada suhu itu partikel hampir berhenti bergerak.'),
     bs('p1j', 2, 'Naik 10 °C sama dengan naik 10 K.', true, 'Besar satu skalanya sama. Hanya titik nolnya yang berbeda.'),
     pg('p1k', 3, 'Lantai keramik dan keset di kamar yang sama bersuhu 26 °C. Keramik terasa lebih dingin karena…', ['Keramik lebih cepat mengambil kalor dari kaki', 'Suhu keramik lebih rendah', 'Keset menghasilkan panas', 'Kaki membeku'], 'Suhunya sama. Yang dirasakan kaki adalah seberapa cepat kalornya pergi.'),
-    baru('p1l', 1, r => { const [t, a] = pilih(r, [['Air mendidih pada skala Celsius', '100 °C'], ['Air mendidih pada skala Reamur', '80 °R'], ['Air mendidih pada skala Kelvin', '373 K'], ['Air membeku pada skala Kelvin', '273 K'], ['Air membeku pada skala Reamur', '0 °R'], ['Air membeku pada skala Celsius', '0 °C']]); return pg('p1l', 1, `${t} adalah…`, [a, ...['100 °C', '80 °R', '373 K', '273 K', '0 °C', '32 °R'].filter(x => x !== a && !(a === '0 °R' && x === '0 °C') && !(a === '0 °C' && x === '273 K') && !(a === '273 K' && x === '0 °C')).slice(0, 3)], 'Membeku: 0 °C, 0 °R, 273 K. Mendidih: 100 °C, 80 °R, 373 K.'); }),
+    baru('p1l', 1, r => { const [t, a] = pilih(r, [['Air mendidih pada skala Celsius', '100 °C'], ['Air mendidih pada skala Fahrenheit', '212 °F'], ['Air mendidih pada skala Kelvin', '373 K'], ['Air membeku pada skala Kelvin', '273 K'], ['Air membeku pada skala Fahrenheit', '32 °F'], ['Air membeku pada skala Celsius', '0 °C']]); const s = a.split(' ')[1], L = { '°C': ['100 °C', '0 °C', '32 °C', '212 °C'], '°F': ['212 °F', '32 °F', '100 °F', '0 °F'], K: ['373 K', '273 K', '100 K', '0 K'] }[s]; return pg('p1l', 1, `${t} adalah…`, [a, ...L.filter(x => x !== a)], 'Membeku: 0 °C, 32 °F, 273 K. Mendidih: 100 °C, 212 °F, 373 K.'); }),
     baru('p1m', 1, r => { const [b, s] = pilih(r, [['Teh yang baru diseduh', 85], ['Es batu di freezer', -15], ['Air di kulkas', 5], ['Badan yang sehat', 37], ['Air mandi hangat', 40], ['Air yang mendidih', 100]]), T = [85, -15, 5, 37, 100, 40].filter(x => Math.abs(x - s) > 20).slice(0, 2), S = x => minus(x) + ' °C'; return pg('p1m', 1, `${b} kira-kira bersuhu…`, [S(s), S(T[0]), S(T[1]), S(250)], `Kira-kira ${S(s)}.`); }),
-    baru('p1n', 2, r => { const a = r(-12, 18), n = r(11, 46); return isi('p1n', 2, `Suhu sebuah benda naik dari ${minus(a)} °C menjadi ${a + n} °C. Berapa kenaikannya dalam kelvin?`, n, 'K', ['°R'], `kenaikan = ${a + n} − ${a < 0 ? `(${minus(a)})` : a} = ${n} °C\nNaik 1 °C sama dengan naik 1 K, jadi ${n} K.`); })
+    baru('p1n', 2, r => { const a = r(-12, 18), n = r(11, 46); return isi('p1n', 2, `Suhu sebuah benda naik dari ${minus(a)} °C menjadi ${a + n} °C. Berapa kenaikannya dalam kelvin?`, n, 'K', ['°F'], `kenaikan = ${a + n} − ${a < 0 ? `(${minus(a)})` : a} = ${n} °C\nNaik 1 °C sama dengan naik 1 K, jadi ${n} K.`); })
   ]
 };
 
 // ═══ Pertemuan 2 ═══
 const P2 = {
-  menit: 13, tujuan: ['Mengubah suhu antara Celsius, Reamur, dan Kelvin', 'Membandingkan suhu dari skala yang berbeda'],
+  menit: 13, tujuan: ['Mengubah suhu antara Celsius, Fahrenheit, dan Kelvin', 'Membandingkan suhu dari skala yang berbeda'],
   langkah: [
     langkah('Resep dari ilmuwan',
       bicara(['bot', 'Panaskan susunya sampai 336 K.'], ['box', 'Tiga ratus?! Pancinya meleleh!', 'sedih']),
@@ -63,38 +63,40 @@ const P2 = {
       rumus('K = °C + 273'), rumus('°C = K − 273'),
       contoh('Sore di pantai', 'Suhu sore 28 °C. Berapa kelvin?', [['K = °C + 273', 'K = 28 + 273 = 301 K']], '301 K'),
       cekAngka('Suhu sebuah oven 460 K. Berapa °C?', 187, '°C', '460 dikurangi 273.', 'Dari Kelvin ke Celsius dikurangi 273.', '°C = K − 273\n°C = 460 − 273 = 187 °C')),
-    langkah('Celsius dan Reamur',
-      teks('Antara membeku dan mendidih, Celsius punya **100** bagian dan Reamur **80** bagian. Perbandingannya 80 banding 100, sama dengan **4 banding 5**.'),
-      rumus('°R = 4/5 × °C'), rumus('°C = 5/4 × °R'),
-      contoh('Teh hangat', 'Suhu teh 65 °C. Berapa °R?', [['°R = 4/5 × °C', '°R = 4/5 × 65 = 52 °R']], '52 °R'),
-      cekAngka('Termometer Reamur menunjuk 36 °R. Berapa °C?', 45, '°C', '5/4 × 36 = 45.', 'Celsius selalu lebih besar daripada Reamur. Kalikan dengan 5/4.', '°C = 5/4 × °R\n°C = 5/4 × 36 = 45 °C')),
-    langkah('Dari Reamur ke Kelvin',
-      teks('Lewat **Celsius** dulu, baru ke skala tujuan. Dua langkah pendek lebih aman daripada satu rumus panjang.'),
-      contoh('Lilin cair', 'Lilin meleleh pada 48 °R. Berapa kelvin?', [['°C = 5/4 × °R', '°C = 5/4 × 48 = 60 °C'], ['K = °C + 273', 'K = 60 + 273 = 333 K']], '333 K')),
+    langkah('Celsius ke Fahrenheit',
+      teks('Antara membeku dan mendidih, Celsius punya **100** bagian dan Fahrenheit **180** bagian. Perbandingannya 180 banding 100, sama dengan **9 banding 5**. Nolnya juga berbeda: air membeku pada **32 °F**, jadi ditambah 32.'),
+      rumus('°F = 9/5 × °C + 32'),
+      contoh('Teh hangat', 'Suhu teh 65 °C. Berapa °F?', [['°F = 9/5 × °C + 32', '°F = 9/5 × 65 + 32 = 117 + 32 = 149 °F', 'Kali dulu, baru tambah 32.']], '149 °F'),
+      cekAngka('Suhu kuah soto 75 °C. Berapa °F?', 167, '°F', '135 + 32 = 167.', 'Hitung 9/5 × 75 dulu, lalu tambah 32.', '°F = 9/5 × °C + 32\n°F = 9/5 × 75 + 32 = 135 + 32 = 167 °F')),
+    langkah('Fahrenheit ke Celsius',
+      teks('Jalannya dibalik. Tadi terakhir **ditambah** 32, sekarang pertama **dikurangi** 32.'),
+      rumus('°C = 5/9 × (°F − 32)'),
+      contoh('Oven roti', 'Resep dari luar negeri meminta oven 392 °F. Berapa °C?', [['°C = 5/9 × (°F − 32)', '°C = 5/9 × (392 − 32) = 5/9 × 360 = 200 °C', 'Kerjakan yang di dalam kurung lebih dulu.']], '200 °C'),
+      cekAngka('Termometer kamar menunjuk 77 °F. Berapa °C?', 25, '°C', '5/9 × 45 = 25.', 'Kurangi 32 dulu, baru kalikan 5/9.', '°C = 5/9 × (°F − 32)\n°C = 5/9 × (77 − 32) = 5/9 × 45 = 25 °C')),
     langkah('Mana yang lebih panas?',
-      contoh('Tiga wadah', 'Wadah A 55 °C, wadah B 40 °R, wadah C 318 K. Urutkan dari yang paling panas.', [['°C = 5/4 × °R', 'B = 5/4 × 40 = 50 °C'], ['°C = K − 273', 'C = 318 − 273 = 45 °C'], ['', 'Bandingkan dalam Celsius: A 55 °C, B 50 °C, C 45 °C.', 'Selalu samakan skalanya dulu.']], 'A, B, C'),
-      cek('Mana yang lebih panas: 28 °R atau 300 K?', ['28 °R, yaitu 35 °C', '300 K, yaitu 35 °C', 'Sama panasnya'], '5/4 × 28 = 35 °C, sedangkan 300 − 273 = 27 °C.', 'Ubah keduanya ke Celsius dulu.')),
+      contoh('Tiga wadah', 'Wadah A 55 °C, wadah B 122 °F, wadah C 318 K. Urutkan dari yang paling panas.', [['°C = 5/9 × (°F − 32)', 'B = 5/9 × (122 − 32) = 5/9 × 90 = 50 °C'], ['°C = K − 273', 'C = 318 − 273 = 45 °C'], ['', 'Bandingkan dalam Celsius: A 55 °C, B 50 °C, C 45 °C.', 'Selalu samakan skalanya dulu.']], 'A, B, C'),
+      cek('Mana yang lebih panas: 140 °F atau 340 K?', ['340 K, yaitu 67 °C', '140 °F, yaitu 77 °C', 'Sama panasnya'], '340 − 273 = 67 °C, sedangkan 5/9 × (140 − 32) = 60 °C.', 'Ubah keduanya ke Celsius dulu.')),
     langkah('Suhu minus',
-      contoh('Freezer', 'Suhu freezer −20 °C. Berapa °R dan K?', [['°R = 4/5 × °C', '°R = 4/5 × (−20) = −16 °R'], ['K = °C + 273', 'K = −20 + 273 = 253 K']], '−16 °R dan 253 K'),
-      cek('Pada suhu berapa Celsius dan Reamur menunjuk angka yang sama?', ['0', '80', '100'], 'Dikali 4/5 tetap 0.', 'Angka berapa yang tidak berubah kalau dikali 4/5?')),
+      contoh('Freezer', 'Suhu freezer −20 °C. Berapa °F dan K?', [['°F = 9/5 × °C + 32', '°F = 9/5 × (−20) + 32 = −36 + 32 = −4 °F'], ['K = °C + 273', 'K = −20 + 273 = 253 K']], '−4 °F dan 253 K'),
+      cek('Pada skala Fahrenheit, suhu 0 °C adalah…', ['32 °F', '0 °F', '−32 °F'], '9/5 × 0 tetap 0, lalu ditambah 32.', 'Pada suhu itu air membeku. Lihat lagi tabel tiga skala.')),
     langkah('Ringkasan',
-      catat('**K = °C + 273** dan **°C = K − 273**', '**°R = 4/5 × °C** dan **°C = 5/4 × °R**', 'Reamur ke Kelvin: lewat Celsius dulu.', 'Untuk membandingkan, samakan skalanya.', 'Naik 1 °C sama dengan naik 1 K, atau naik 0,8 °R.'))
+      catat('**K = °C + 273** dan **°C = K − 273**', '**°F = 9/5 × °C + 32**', '**°C = 5/9 × (°F − 32)**, kurangi 32 dulu.', 'Untuk membandingkan, samakan skalanya.', 'Naik 1 °C sama dengan naik 1 K, atau naik 1,8 °F.'))
   ],
   latihan: [
-    isi('p2a', 1, 'Suhu laut 26 °C. Berapa kelvin?', 299, 'K', ['°R', '°C'], 'K = °C + 273\nK = 26 + 273 = 299 K'),
-    isi('p2b', 1, 'Suhu ruangan 25 °C. Berapa °R?', 20, '°R', ['K', '°C'], '°R = 4/5 × °C\n°R = 4/5 × 25 = 20 °R'),
-    isi('p2c', 1, 'Termometer menunjuk 352 K. Berapa °C?', 79, '°C', ['K', '°R'], '°C = K − 273\n°C = 352 − 273 = 79 °C'),
-    isi('p2d', 1, 'Suhu 54 °R sama dengan berapa °C?', 67.5, '°C', ['K', '°R'], '°C = 5/4 × °R\n°C = 5/4 × 54 = 67,5 °C'),
-    bs('p2e', 1, 'Untuk suhu di atas 0, angka Reamur selalu lebih kecil daripada angka Celsius.', true, 'Dikali 4/5 membuat angkanya mengecil.'),
-    pg('p2f', 2, 'Suhu 24 °R sama dengan…', ['303 K', '297 K', '292,2 K', '249 K'], '°C = 5/4 × 24 = 30 °C\nK = 30 + 273 = 303 K'),
-    urut('p2g', 2, 'Urutkan dari yang paling dingin.', ['280 K', '12 °R', '20 °C', '300 K'], '280 − 273 = 7 °C\n5/4 × 12 = 15 °C\n300 − 273 = 27 °C\nJadi 7, 15, 20, lalu 27 °C.'),
-    isi('p2h', 2, 'Nitrogen cair mendidih pada 77 K. Berapa °C?', -196, '°C', ['K', '°R'], '°C = K − 273\n°C = 77 − 273 = −196 °C'),
-    pg('p2i', 2, 'Suhu air naik dari 30 °C ke 55 °C. Kenaikannya pada skala Reamur…', ['20 °R', '25 °R', '31,25 °R', '44 °R'], 'kenaikan = 55 − 30 = 25 °C\nkenaikan = 4/5 × 25 = 20 °R'),
-    semua('p2j', 2, 'Pilih semua yang sama dengan 85 °C.', ['68 °R', '358 K'], ['106,25 °R', '−188 K', '340 K'], '4/5 × 85 = 68 °R\n85 + 273 = 358 K'),
-    isi('p2k', 3, 'Termometer Celsius dan Reamur dicelupkan ke air yang sama. Jumlah kedua angkanya 90. Berapa angka pada Celsius?', 50, '°C', ['°R', 'K'], '°C + 4/5 × °C = 90\n9/5 × °C = 90\n°C = 5/9 × 90 = 50 °C'),
-    baru('p2l', 1, r => { const c = r(3, 95), k = r(0, 1); return k ? isi('p2l', 1, `Suhu ${c + 273} K sama dengan berapa °C?`, c, '°C', ['K', '°R'], `°C = K − 273\n°C = ${c + 273} − 273 = ${c} °C`) : isi('p2l', 1, `Suhu ${c} °C sama dengan berapa kelvin?`, c + 273, 'K', ['°C', '°R'], `K = °C + 273\nK = ${c} + 273 = ${c + 273} K`); }),
-    baru('p2m', 1, r => { const n = r(2, 24), k = r(0, 1); return k ? isi('p2m', 1, `Suhu ${n * 4} °R sama dengan berapa °C?`, n * 5, '°C', ['K', '°R'], `°C = 5/4 × °R\n°C = 5/4 × ${n * 4} = ${n * 5} °C`) : isi('p2m', 1, `Suhu ${n * 5} °C sama dengan berapa °R?`, n * 4, '°R', ['K', '°C'], `°R = 4/5 × °C\n°R = 4/5 × ${n * 5} = ${n * 4} °R`); }),
-    baru('p2n', 2, r => { const n = r(2, 23), c = n * 5; return isi('p2n', 2, `Suhu ${n * 4} °R sama dengan berapa kelvin?`, c + 273, 'K', ['°C', '°R'], `°C = 5/4 × ${n * 4} = ${c} °C\nK = ${c} + 273 = ${c + 273} K`); })
+    isi('p2a', 1, 'Suhu laut 26 °C. Berapa kelvin?', 299, 'K', ['°F', '°C'], 'K = °C + 273\nK = 26 + 273 = 299 K'),
+    isi('p2b', 1, 'Suhu pagi di Takengon 15 °C. Berapa °F?', 59, '°F', ['K', '°C'], '°F = 9/5 × °C + 32\n°F = 9/5 × 15 + 32 = 27 + 32 = 59 °F'),
+    isi('p2c', 1, 'Termometer menunjuk 352 K. Berapa °C?', 79, '°C', ['K', '°F'], '°C = K − 273\n°C = 352 − 273 = 79 °C'),
+    isi('p2d', 1, 'Suhu 176 °F sama dengan berapa °C?', 80, '°C', ['K', '°F'], '°C = 5/9 × (°F − 32)\n°C = 5/9 × (176 − 32) = 5/9 × 144 = 80 °C'),
+    bs('p2e', 1, 'Untuk suhu di atas 0 °C, angka Fahrenheit selalu lebih besar daripada angka Celsius.', true, 'Dikali 9/5 membesarkan angkanya, lalu masih ditambah 32.'),
+    pg('p2f', 2, 'Suhu 158 °F sama dengan…', ['70 °C', '126 °C', '87,8 °C', '226,8 °C'], '°C = 5/9 × (158 − 32) = 5/9 × 126 = 70 °C\nAngka 87,8 muncul kalau lupa dikurangi 32.'),
+    urut('p2g', 2, 'Urutkan dari yang paling dingin.', ['280 K', '59 °F', '20 °C', '300 K'], '280 − 273 = 7 °C\n5/9 × (59 − 32) = 15 °C\n300 − 273 = 27 °C\nJadi 7, 15, 20, lalu 27 °C.'),
+    isi('p2h', 2, 'Nitrogen cair mendidih pada 77 K. Berapa °C?', -196, '°C', ['K', '°F'], '°C = K − 273\n°C = 77 − 273 = −196 °C'),
+    pg('p2i', 2, 'Suhu air naik dari 30 °C ke 55 °C. Kenaikannya pada skala Fahrenheit…', ['45 °F', '25 °F', '77 °F', '13,9 °F'], 'kenaikan = 55 − 30 = 25 °C\nkenaikan = 9/5 × 25 = 45 °F\nAngka 32 tidak ditambahkan, karena yang ditanya kenaikannya, bukan suhunya.'),
+    semua('p2j', 2, 'Pilih semua yang sama dengan 85 °C.', ['185 °F', '358 K'], ['153 °F', '−188 K', '340 K'], '9/5 × 85 + 32 = 185 °F\n85 + 273 = 358 K'),
+    isi('p2k', 3, 'Angka Fahrenheit sebuah tungku tepat dua kali angka Celsiusnya. Berapa °C suhunya?', 160, '°C', ['°F', 'K'], '2 × °C = 9/5 × °C + 32\n1/5 × °C = 32\n°C = 5 × 32 = 160 °C'),
+    baru('p2l', 1, r => { const c = r(3, 95), k = r(0, 1); return k ? isi('p2l', 1, `Suhu ${c + 273} K sama dengan berapa °C?`, c, '°C', ['K', '°F'], `°C = K − 273\n°C = ${c + 273} − 273 = ${c} °C`) : isi('p2l', 1, `Suhu ${c} °C sama dengan berapa kelvin?`, c + 273, 'K', ['°C', '°F'], `K = °C + 273\nK = ${c} + 273 = ${c + 273} K`); }),
+    baru('p2m', 1, r => { const n = r(1, 24), k = r(0, 1), f = n * 9 + 32; return k ? isi('p2m', 1, `Suhu ${f} °F sama dengan berapa °C?`, n * 5, '°C', ['K', '°F'], `°C = 5/9 × (°F − 32)\n°C = 5/9 × (${f} − 32) = 5/9 × ${n * 9} = ${n * 5} °C`) : isi('p2m', 1, `Suhu ${n * 5} °C sama dengan berapa °F?`, f, '°F', ['K', '°C'], `°F = 9/5 × °C + 32\n°F = 9/5 × ${n * 5} + 32 = ${n * 9} + 32 = ${f} °F`); }),
+    baru('p2n', 2, r => { const n = r(5, 18), b = pilih(r, [3, 6, 8, 12]), f = n * 9 + 32; return isi('p2n', 2, `Wadah A ${f} °F, wadah B ${n * 5 - b} °C. Berapa °C wadah A lebih panas?`, b, '°C', [], `A = 5/9 × (${f} − 32) = 5/9 × ${n * 9} = ${n * 5} °C\nselisih = ${n * 5} − ${n * 5 - b} = ${b} °C`); })
   ]
 };
 
@@ -378,9 +380,9 @@ const P8 = {
 const soalCek = (p, kunci, t, ...x) => ({ ...pg(kunci, t, ...x), p });
 const cekAwal = [
   soalCek(1, 'a1', 1, 'Alat untuk mengukur suhu adalah…', ['Termometer', 'Timbangan', 'Stopwatch', 'Gelas ukur'], 'Tangan tidak bisa diandalkan karena hanya merasakan perbedaan.'),
-  soalCek(1, 'a2', 1, 'Pada skala Reamur, air mendidih pada…', ['80 °R', '100 °R', '373 °R', '0 °R'], 'Celsius 100, Reamur 80, Kelvin 373.'),
+  soalCek(1, 'a2', 1, 'Pada skala Fahrenheit, air mendidih pada…', ['212 °F', '180 °F', '373 °F', '100 °F'], 'Celsius 100, Fahrenheit 212, Kelvin 373.'),
   soalCek(2, 'a3', 1, 'Suhu 34 °C sama dengan…', ['307 K', '239 K', '27 K', '340 K'], 'K = 34 + 273 = 307 K'),
-  soalCek(2, 'a4', 1, 'Suhu 35 °C sama dengan…', ['28 °R', '43,75 °R', '35 °R', '80 °R'], '°R = 4/5 × 35 = 28 °R'),
+  soalCek(2, 'a4', 1, 'Suhu 35 °C sama dengan…', ['95 °F', '63 °F', '51,4 °F', '308 °F'], '°F = 9/5 × 35 + 32 = 63 + 32 = 95 °F'),
   soalCek(3, 'a5', 1, 'Kalor berpindah dari benda yang…', ['Suhunya tinggi ke yang suhunya rendah', 'Besar ke yang kecil', 'Berat ke yang ringan', 'Dingin ke yang panas'], 'Arahnya ditentukan suhu, bukan ukuran.'),
   soalCek(3, 'a6', 2, 'Air 72 °C dan air 26 °C dicampur sama banyak. Suhu akhirnya…', ['49 °C', '98 °C', '46 °C', '72 °C'], 'suhu akhir = (72 + 26) / 2 = 49 °C'),
   soalCek(4, 'a7', 1, 'Air 1 kg suhunya naik 15 °C (c = 4.200 J/kg°C). Kalornya…', ['63.000 J', '4.215 J', '280 J', '6.300 J'], 'Q = 1 kg × 4.200 J/kg°C × 15 °C = 63.000 J'),
@@ -396,9 +398,9 @@ const cekAwal = [
 ];
 const cekAkhir = [
   soalCek(1, 'b1', 1, 'Tangan tidak bisa dipakai mengukur suhu karena…', ['Hanya merasakan perbedaan suhu', 'Terlalu kecil', 'Tidak punya angka saja', 'Selalu dingin'], 'Air yang sama bisa terasa hangat atau dingin.'),
-  soalCek(1, 'b2', 1, 'Pada skala Kelvin, air membeku pada…', ['273 K', '0 K', '80 K', '373 K'], 'Celsius 0, Reamur 0, Kelvin 273.'),
+  soalCek(1, 'b2', 1, 'Pada skala Kelvin, air membeku pada…', ['273 K', '0 K', '32 K', '373 K'], 'Celsius 0, Fahrenheit 32, Kelvin 273.'),
   soalCek(2, 'b3', 1, 'Suhu 58 °C sama dengan…', ['331 K', '215 K', '46,4 K', '580 K'], 'K = 58 + 273 = 331 K'),
-  soalCek(2, 'b4', 1, 'Suhu 95 °C sama dengan…', ['76 °R', '118,75 °R', '95 °R', '20 °R'], '°R = 4/5 × 95 = 76 °R'),
+  soalCek(2, 'b4', 1, 'Suhu 95 °C sama dengan…', ['203 °F', '171 °F', '84,8 °F', '368 °F'], '°F = 9/5 × 95 + 32 = 171 + 32 = 203 °F'),
   soalCek(3, 'b5', 1, 'Es dimasukkan ke teh hangat. Kalor berpindah dari…', ['Teh ke es', 'Es ke teh', 'Es ke gelas', 'Tidak berpindah'], 'Teh lebih panas, jadi teh yang melepas kalor.'),
   soalCek(3, 'b6', 2, 'Air 86 °C dan air 24 °C dicampur sama banyak. Suhu akhirnya…', ['55 °C', '110 °C', '62 °C', '24 °C'], 'suhu akhir = (86 + 24) / 2 = 55 °C'),
   soalCek(4, 'b7', 1, 'Air 1 kg suhunya naik 25 °C (c = 4.200 J/kg°C). Kalornya…', ['105.000 J', '4.225 J', '168 J', '10.500 J'], 'Q = 1 kg × 4.200 J/kg°C × 25 °C = 105.000 J'),
@@ -415,9 +417,9 @@ const cekAkhir = [
 
 // ═══ Kartu ingat (ditambahkan di belakang 10 kartu topik kalor) ═══
 const kartu = [
-  ['Tiga skala suhu', 'Membeku: 0 °C, 0 °R, 273 K. Mendidih: 100 °C, 80 °R, 373 K.'],
+  ['Tiga skala suhu', 'Membeku: 0 °C, 32 °F, 273 K. Mendidih: 100 °C, 212 °F, 373 K.'],
   ['K ke °C', '°C = K − 273. Contoh: 310 − 273 = 37 °C.'],
-  ['°R ke °C', '°C = 5/4 × °R. Contoh: 5/4 × 36 = 45 °C.'],
+  ['°F ke °C', '°C = 5/9 × (°F − 32). Contoh: 5/9 × (77 − 32) = 25 °C.'],
   ['0 K', 'Suhu paling rendah yang mungkin, sekitar −273 °C.'],
   ['Arah kalor', 'Dari suhu tinggi ke suhu rendah, sampai suhunya sama.'],
   ['Kesetimbangan termal', 'Keadaan saat suhunya sudah sama dan kalor berhenti berpindah.'],
@@ -445,10 +447,10 @@ const tanya = [
   { tanya: 'Kenapa tidak ada "dingin" yang berpindah?', alur: [
     { bot: 'Es dimasukkan ke teh. Teh kehilangan kalor atau mendapat dingin?', opsi: ['Kehilangan kalor', 'Mendapat dingin'], ya: 'Itu yang bisa diukur.', tidak: 'Dingin bukan benda atau energi. Dingin berarti kalornya sedikit.' }
   ], tutup: 'Gelap adalah kurangnya cahaya, dingin adalah kurangnya kalor. Yang berpindah selalu kalor.' },
-  { tanya: 'Kapan dikali 4/5, kapan 5/4?', alur: [
-    { bot: 'Air mendidih: 100 °C atau 80 °R. Angka mana yang lebih besar?', opsi: ['Celsius', 'Reamur'], ya: 'Selalu begitu untuk suhu di atas nol.', tidak: '100 lebih besar daripada 80.' },
-    { bot: 'Dari Celsius ke Reamur angkanya harus mengecil, jadi dikali…', opsi: ['4/5', '5/4'], ya: 'Tepat.', tidak: '5/4 membuat angkanya membesar.' }
-  ], tutup: 'Ke Reamur mengecil, dikali 4/5. Ke Celsius membesar, dikali 5/4. Periksa dengan 100 °C = 80 °R.' },
+  { tanya: 'Kapan ditambah 32, kapan dikurangi 32?', alur: [
+    { bot: 'Air membeku: 0 °C sama dengan…', opsi: ['32 °F', '0 °F'], ya: 'Jadi Fahrenheit sudah lebih dulu 32.', tidak: 'Nol Fahrenheit jauh lebih dingin daripada air membeku.' },
+    { bot: 'Dari Celsius ke Fahrenheit, 32-nya…', opsi: ['Ditambah paling akhir', 'Dikurangi paling awal'], ya: 'Kali 9/5 dulu, lalu tambah 32.', tidak: 'Itu untuk arah sebaliknya, dari Fahrenheit ke Celsius.' }
+  ], tutup: 'Ke Fahrenheit: kali 9/5, lalu tambah 32. Ke Celsius: kurangi 32, lalu kali 5/9. Periksa dengan 100 °C = 212 °F.' },
   { tanya: 'Kenapa lantai keramik terasa dingin?', alur: [
     { bot: 'Keramik dan karpet di kamar yang sama. Suhunya…', opsi: ['Sama', 'Keramik lebih dingin'], ya: 'Keduanya sudah sama dengan suhu kamar.', tidak: 'Coba ukur dengan termometer. Hasilnya sama.' },
     { bot: 'Yang lebih cepat mengambil kalor dari kakimu…', opsi: ['Keramik', 'Karpet'], ya: 'Karena itu terasa dingin.', tidak: 'Karpet penuh udara, isolator yang baik.' }

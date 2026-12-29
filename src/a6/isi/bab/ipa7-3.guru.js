@@ -5,19 +5,19 @@ import paket from './ipa7-3.tugas.json';
 const bekal = [
   {
     perangkat: 'Anchor Sheet 3.1, 3 JP', video: '', siapkan: 'Tiga baskom (air es, air keran, air hangat di bawah 45 °C), termometer alkohol',
-    inti: 'Tangan hanya merasakan perbedaan. Suhu diukur dengan termometer, skalanya Celsius, Reamur, dan Kelvin.',
-    alur: [['Urutkan', '15 menit', 'Enam benda dari yang paling dingin, Bagian A.'], ['Tiga baskom', '30 menit', 'Dua siswa mencoba bergantian, kelas mencatat rasanya.'], ['Termometer', '25 menit', 'Cara memegang, mencelupkan, dan membaca.'], ['Tiga skala', '30 menit', 'Isi titik beku dan titik didihnya. Fahrenheit pada lembar lama dilewati.'], ['Penutup', '20 menit', 'Dua soal konversi yang mudah.']],
+    inti: 'Tangan hanya merasakan perbedaan. Suhu diukur dengan termometer, skalanya Celsius, Fahrenheit, dan Kelvin.',
+    alur: [['Urutkan', '15 menit', 'Enam benda dari yang paling dingin, Bagian A.'], ['Tiga baskom', '30 menit', 'Dua siswa mencoba bergantian, kelas mencatat rasanya.'], ['Termometer', '25 menit', 'Cara memegang, mencelupkan, dan membaca.'], ['Tiga skala', '30 menit', 'Isi titik beku dan titik didihnya.'], ['Penutup', '20 menit', 'Dua soal konversi yang mudah.']],
     miskonsepsi: [['Besi lebih dingin daripada kayu.', 'Ukur keduanya. Suhunya sama, besi hanya lebih cepat mengambil kalor.'], ['Suhu 0 °C berarti tidak punya panas.', 'Itu hanya titik beku air. Nol yang sebenarnya −273 °C.'], ['Ditulis derajat kelvin.', 'Kelvin adalah satuan, jadi tanpa lambang derajat.']],
-    tanya: [['Kenapa tidak belajar Fahrenheit?', 'Dipakai di beberapa negara seperti Amerika Serikat. Di sekolah kita memakai Celsius, Reamur, dan Kelvin.'], ['Termometer tembak bekerja bagaimana?', 'Menangkap radiasi yang dipancarkan permukaan benda.'], ['Raksa dan alkohol lebih baik yang mana?', 'Alkohol lebih aman untuk sekolah. Raksa beracun kalau pecah.']],
+    tanya: [['Fahrenheit dipakai di mana?', 'Sehari-hari di Amerika Serikat dan beberapa negara lain. Resep dan oven dari sana sering memakai °F.'], ['Termometer tembak bekerja bagaimana?', 'Menangkap radiasi yang dipancarkan permukaan benda.'], ['Raksa dan alkohol lebih baik yang mana?', 'Alkohol lebih aman untuk sekolah. Raksa beracun kalau pecah.']],
     atas: 'Buat termometer sendiri: sedotan bening, botol kecil, dan air berwarna. Beri dua titik acuan.', bawah: 'Pakai gambar tiga termometer berdampingan, siswa menarik garis mendatar.'
   },
   {
     perangkat: 'LKPD 3.1, 2 JP', video: '', siapkan: 'Termometer, gambar skala, kalkulator',
-    inti: 'K = °C + 273. °R = 4/5 × °C. Untuk membandingkan, samakan skalanya dulu.',
-    alur: [['Membaca', '15 menit', 'Empat gambar termometer. Ganti yang Fahrenheit dengan Reamur.'], ['Celsius dan Kelvin', '15 menit', 'Temukan bahwa selisihnya selalu 273.'], ['Celsius dan Reamur', '25 menit', 'Perbandingan 80 banding 100, sederhanakan menjadi 4 banding 5.'], ['Bandingkan', '15 menit', 'Urutkan tiga suhu dari skala berbeda.'], ['Penutup', '10 menit', 'Terbitkan T1.']],
-    miskonsepsi: [['Reamur ditambah seperti Kelvin.', 'Nol Celsius dan nol Reamur sama, jadi cukup dikali.'], ['Kenaikan suhu 10 °C menjadi 283 K.', 'Itu kenaikan, bukan suhu. Naik 10 °C sama dengan naik 10 K.'], ['4/5 dan 5/4 tertukar.', 'Periksa dengan 100 °C dan 80 °R.']],
-    tanya: [['Kenapa 273, bukan 273,15?', 'Dibulatkan. Nilai lengkapnya 273,15.'], ['Reamur masih dipakai di mana?', 'Hampir tidak ada, tetapi bagus untuk latihan perbandingan.'], ['Suhu tertinggi ada batasnya?', 'Tidak ada batas yang bisa kita temui. Inti Matahari sekitar 15 juta °C.']],
-    atas: 'Rancang skala suhu sendiri dengan dua titik acuan, lalu buat rumus ubahnya ke Celsius.', bawah: 'Kerjakan tabel kelipatan: 5, 10, 15 °C menjadi 4, 8, 12 °R.'
+    inti: 'K = °C + 273. °F = 9/5 × °C + 32. °C = 5/9 × (°F − 32). Untuk membandingkan, samakan skalanya dulu.',
+    alur: [['Membaca', '15 menit', 'Empat gambar termometer, dua Celsius dan dua Fahrenheit.'], ['Celsius dan Kelvin', '15 menit', 'Temukan bahwa selisihnya selalu 273.'], ['Celsius dan Fahrenheit', '25 menit', 'Perbandingan 180 banding 100 menjadi 9 banding 5, lalu geser 32. Kerjakan bolak-balik.'], ['Bandingkan', '15 menit', 'Urutkan tiga suhu dari skala berbeda.'], ['Penutup', '10 menit', 'Terbitkan T1.']],
+    miskonsepsi: [['Dikali 5/9 dulu, baru dikurangi 32.', 'Coba dengan 212 °F. Hasilnya harus 100 °C.'], ['Kenaikan suhu 10 °C menjadi 283 K.', 'Itu kenaikan, bukan suhu. Naik 10 °C sama dengan naik 10 K.'], ['9/5 dan 5/9 tertukar.', 'Periksa dengan 100 °C dan 212 °F.']],
+    tanya: [['Kenapa 273, bukan 273,15?', 'Dibulatkan. Nilai lengkapnya 273,15.'], ['Ada suhu yang angkanya sama?', 'Ada, −40 °C sama dengan −40 °F. Minta siswa membuktikannya di LKPD 3.1.'], ['Suhu tertinggi ada batasnya?', 'Tidak ada batas yang bisa kita temui. Inti Matahari sekitar 15 juta °C.']],
+    atas: 'Rancang skala suhu sendiri dengan dua titik acuan, lalu buat rumus ubahnya ke Celsius.', bawah: 'Kerjakan tabel kelipatan: 5, 10, 15 °C menjadi 41, 50, 59 °F.'
   },
   {
     perangkat: 'Anchor Sheet 3.5, 3 JP', video: '', siapkan: 'Air panas dan air dingin, dua termometer, gelas, sendok logam',

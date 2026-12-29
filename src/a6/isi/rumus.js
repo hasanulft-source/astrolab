@@ -64,7 +64,7 @@ export const RUMUS = [
 export const cariRumus = id => RUMUS.find(r => r.id === id);
 
 export const angka = (x, d = 4) => { const v = +Number(x).toPrecision(8), [b, p] = String(Math.abs(v) >= 1e15 ? v : +v.toFixed(d)).split('.'); return b.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (p ? ',' + p : ''); };
-export const denganSatuan = (x, s) => `${angka(x)}${s ? ' ' + s : ''}`;
+export const denganSatuan = (x, s) => `${angka(x).replace(/^-/, '−')}${s ? ' ' + s : ''}`;
 
 // Nilai besaran yang ditanya. n = nilai yang diketahui dalam satuan dasar
 export function hitung(r, tanya, n) { const k = r.k || 1; if (tanya === r.hasil) return r.faktor.reduce((x, f) => x * n[f], k); return n[r.hasil] / r.faktor.filter(f => f !== tanya).reduce((x, f) => x * n[f], k); }
