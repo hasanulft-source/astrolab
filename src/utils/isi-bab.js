@@ -87,7 +87,9 @@ export function useIsi(id, jenis = "muat") {
 
 // Semua soal latihan bawaan satu BAB. Soal bernomor (kunci) supaya kemajuannya tidak hilang kalau kalimatnya diperbaiki.
 // buat = soal hitungan yang angkanya baru tiap kali: { kunci, buat: acak => soal }
-export const wujudSoal = (s, acak) => (s.buat ? { ...s.buat(acak), kunci: s.kunci } : s);
+// hindari = pertanyaan yang sudah ada, supaya angka acak tidak kebetulan menghasilkan soal yang sama
+export const wujudSoal = (s, acak, hindari) => { if (!s.buat) return s; let x = s.buat(acak); for (let i = 0; i < 8 && hindari?.has(x.pertanyaan); i++) x = s.buat(acak); return { ...x, kunci: s.kunci }; };
+export const pertanyaanTetap = L => new Set(L.map(s => s.pertanyaan).filter(Boolean));
 export const soalPertemuan = (isi, p) => isi?.pertemuan?.[p - 1]?.latihan || [];
 // boleh = saringan nomor pertemuan: yang belum terbuka tidak ikut di latihan campuran
 export const soalBab = (isi, boleh = () => true) => (isi?.pertemuan || []).flatMap((p, i) => (boleh(i + 1) ? p.latihan || [] : []));

@@ -111,7 +111,7 @@ export const KARTU = {
     ['Energi kinetik', 'Ek = ½ × m × v². Contoh: ½ × 2 kg × (3 m/s)² = 9 J.'],
     ['Energi potensial', 'Ep = m × g × h. Contoh: 2 kg × 10 m/s² × 5 m = 100 J.'],
     ['Daya', 'P = W / t. Contoh: 200 J / 4 s = 50 W.'],
-    ['Tuas', 'w × lw = F × lk. Lengan kuasa makin panjang, gayanya makin kecil.'],
+    ['Tuas', 'w × lb = F × lk. Lengan kuasa makin panjang, gayanya makin kecil.'],
     ['Keuntungan mekanis', 'KM = w / F. Contoh: 300 N / 100 N = 3.'],
     ['Katrol tetap', 'KM = 1. Gayanya sama besar, yang berubah arahnya.'],
     ['Katrol bebas', 'KM = 2. Gayanya separuh, talinya ditarik dua kali lebih panjang.'],
@@ -139,6 +139,17 @@ export const KARTU = {
     ['Mengukur kedalaman laut', 's = v × t / 2. Dibagi 2 karena bunyinya pergi dan pulang.'],
     ['Hukum pemantulan', 'Sudut datang sama dengan sudut pantul.'],
     ['Pembiasan', 'Cahaya berbelok saat masuk ke zat yang berbeda, karena lajunya berubah.']
+  ],
+  tanah: [
+    ['Humus', 'Sisa makhluk hidup yang sudah terurai. Membuat tanah gelap dan subur.'],
+    ['Porositas', 'V air / V tanah × 100%. Ruang kosong di dalam tanah untuk air dan udara.'],
+    ['Pasir dan liat', 'Pasir cepat meloloskan air, liat lambat.'],
+    ['pH tanah', 'Di bawah 7 asam, 7 netral, di atas 7 basa. Kebanyakan sayur suka 6 sampai 7.'],
+    ['Cacing tanah', 'Membuat lubang, sehingga udara dan air mudah masuk.'],
+    ['Infiltrasi dan limpasan', 'Infiltrasi meresap ke tanah, limpasan mengalir di permukaan.'],
+    ['Jejak karbon', 'Jumlah kegiatan × faktor emisi. Motor 10 km: 10 × 0,1 = 1 kg CO₂.'],
+    ['Persen penurunan', '(awal − akhir) / awal × 100%. Contoh: 200 menjadi 150 berarti turun 25%.'],
+    ['Terasering', 'Lahan bertingkat di lereng supaya air melambat dan tanah tidak hanyut.']
   ],
   unsur: [
     ['Unsur', 'Zat murni yang tidak bisa diurai lagi dengan reaksi kimia biasa. Contoh: Fe, O, Au.'],

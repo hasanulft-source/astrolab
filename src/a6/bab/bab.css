@@ -8,7 +8,7 @@
 .a-gbr-bab .a-gambar-bab .a-ik{width:52px;height:52px}
 .a-atas-bab h1{font-size:1.75rem;line-height:1.08;margin:2px 0 12px}
 .a-atas-bab .a-cap+h1{margin-top:8px}
-@media(max-width:349px){.a-hp:not(.a-lebaran) .a-atas-bab h1{font-size:1.5rem}}
+@media(max-width:349px){.a-hp:not(.a-lebaran) .a-atas-bab{grid-template-columns:92px 1fr;gap:14px}.a-hp:not(.a-lebaran) .a-atas-bab h1{font-size:1.375rem}}
 .a-atas-bab p{font-size:.9375rem;color:var(--tinta-2);margin-top:7px}
 .a-atas-bab .a-lajur{height:10px}
 .a-fokus-bab{min-height:0;padding-bottom:20px}

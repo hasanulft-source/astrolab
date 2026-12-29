@@ -9,7 +9,7 @@ import { Soal } from '../soal/main';
 import { IsiBahas, Uraian } from '../soal/bahas';
 import { benarSoal, catatJawaban, terjawab } from '../../utils/kuis-nilai';
 import { collectLatihanPool, dedupSoal, kunciSoal } from '../../utils/latihan';
-import { LULUS, bukaIsi, soalBab, soalPertemuan, useIsi, wujudSoal } from '../../utils/isi-bab';
+import { LULUS, bukaIsi, soalBab, soalPertemuan, pertanyaanTetap, useIsi, wujudSoal } from '../../utils/isi-bab';
 import { cariBab, namaBab } from '../isi/bab/katalog';
 import { judulBab } from '../../utils/bab';
 import { MuatIsi } from '../bab/muat';
@@ -24,7 +24,7 @@ const acak = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 // Sepuluh soal, yang belum pernah dicoba didahulukan
 function pilihSoal(kolam, sudah) { const K = dedupSoal(kolam).map(tipe), baru = K.filter(s => !sudah.has(kunciSoal(s))); return shuffle([...(baru.length ? baru : K)]).slice(0, 10); }
 // Isi bawaan: selalu sepuluh soal, dari yang mudah ke yang menantang. Kalau yang baru kurang dari sepuluh, ditambah dari yang pernah dicoba.
-const pilihBawaan = (L, sudah) => [...shuffle(L.filter(s => !sudah.has(s.kunci))), ...shuffle(L.filter(s => sudah.has(s.kunci)))].slice(0, 10).sort((a, b) => (a.t || 2) - (b.t || 2)).map(s => tipe(wujudSoal(s, acak)));
+const pilihBawaan = (L, sudah) => [...shuffle(L.filter(s => !sudah.has(s.kunci))), ...shuffle(L.filter(s => sudah.has(s.kunci)))].slice(0, 10).sort((a, b) => (a.t || 2) - (b.t || 2)).map(s => tipe(wujudSoal(s, acak, pertanyaanTetap(L))));
 
 export function Latihan(q) { const { isi, gagal, ulang } = useIsi(q.isi); return q.isi && !isi ? <MuatIsi gagal={gagal} ulang={ulang} judul="Latihan" /> : <Kerjakan {...q} bahan={isi} />; }
 function Kerjakan({ user, store, navigate, mapel, bab, nama, paketId, subId, simulasi, isi: id, p, bahan }) {
@@ -35,7 +35,7 @@ function Kerjakan({ user, store, navigate, mapel, bab, nama, paketId, subId, sim
     if (paket) return simulasi ? (paket.simulasi.length ? shuffle([...paket.simulasi]) : paket.sub.flatMap(x => shuffle([...x.soal]).slice(0, x.jumlahSAS))).map(tipe) : pilihSoal(sub?.soal || [], seen([kunciM, kunciB]));
     if (bawaan) return pilihBawaan(soalPertemuan(bahan, p), seen(['isi', id]));
     const N = nama?.length ? nama : [bab], K = collectLatihanPool(store, user.jenjang, true)[mapel] || {}; // campuran satu bab: soal dari guru, tugas yang sudah lewat, dan soal bawaan
-    return pilihSoal([...N.flatMap(n => K[n] || []), ...soalBab(bahan, boleh).map(s => wujudSoal(s, acak))], seen(...N.map(n => [mapel, n]), ...(id ? [['isi', id]] : [])));
+    return pilihSoal([...N.flatMap(n => K[n] || []), ...soalBab(bahan, boleh).map((s, _, L) => wujudSoal(s, acak, pertanyaanTetap(L)))], seen(...N.map(n => [mapel, n]), ...(id ? [['isi', id]] : [])));
   };
   const [soal, setSoal] = useState(ambil), sebagian = useRef(false), lagi = L => { ronde.current++; sebagian.current = !!L?.length; setSoal(L?.length ? shuffle([...L]) : ambil()); setKe(ronde.current); };
   if (!soal.length) return <Gulir><KepalaPulang judul="Latihan" /><Senyap judul="Belum ada soal latihan" raut="biasa">Soal latihan muncul sesudah ada tugas yang lewat tenggat atau gurumu menambahkannya.</Senyap></Gulir>;

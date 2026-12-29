@@ -26,7 +26,9 @@ export function bacaMaju(d, b) {
   return { P, beres: P.filter(x => x.baca && x.latih).length, awal: m.awal || null, akhir: m.akhir || null, ulang: m.ulang || null, soal: d?.[`isi||${b.id}`] || {}, mulai: !!m.awal || P.some(x => x.baca || x.skor), terakhir: Math.max(0, m.awal?.t || 0, m.akhir?.t || 0, m.ulang?.t || 0, ...P.flatMap(x => [Number(x.baca) || 0, x.skor?.t || 0])) };
 }
 // Pertanyaan tiap soal latihan bawaan. Soal yang angkanya acak diwakili satu contoh.
-export const kamusSoal = isi => new Map(isi.pertemuan.flatMap((p, i) => p.latihan.map(s => [s.kunci, { p: i + 1, tanya: s.pertanyaan || s.buat(a => a).pertanyaan, acak: !!s.buat }])));
+// Contoh satu wujud soal acak. Angkanya harus berubah tiap panggilan, karena pembuat soal bisa menolak pasangan angka tertentu dan mengulang.
+const contohAcak = () => { let i = 7; return (a, b) => { i = (i * 16807) % 2147483647; return a + Math.floor(i / 2147483647 * (b - a + 1)); }; };
+export const kamusSoal = isi => new Map(isi.pertemuan.flatMap((p, i) => p.latihan.map(s => [s.kunci, { p: i + 1, tanya: s.pertanyaan || s.buat(contohAcak()).pertanyaan, acak: !!s.buat }])));
 const cekPer = (S, r, p) => { if (!r) return null; const no = S.map((s, k) => [s, k]).filter(([s]) => s.p === p).map(([, k]) => k); return [no.filter(k => String(r.j || '')[k] === '1').length, no.length]; };
 const saat = t => `${dekat(t)} ${jamTulis(t)}`;
 

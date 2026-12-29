@@ -63,6 +63,11 @@ export const RUMAH = {
     ['Masukkan sedotan ke segelas air. Tanyakan kenapa terlihat patah.', 'Cahaya dibelokkan saat berpindah dari air ke udara. Namanya pembiasan.'],
     ['Tanyakan cermin di tikungan jalan itu cembung atau cekung, dan alasannya.', 'Cembung, supaya bidang pandangnya lebih luas. Bayangannya jadi lebih kecil.']
   ],
+  tanah: [
+    ['Minta {n} memasukkan segenggam tanah halaman ke botol bening berisi air, mengocoknya, lalu mendiamkannya sampai besok. Tanyakan lapisan mana yang turun lebih dulu.', 'Pasir, karena butirnya paling besar. Lalu debu, dan liat paling akhir.'],
+    ['Siram tanah di pot dan di halaman dengan segelas air. Tanyakan mana yang lebih cepat meresap dan kenapa.', 'Tanah yang gembur dan berpori besar lebih cepat meresapkan air.'],
+    ['Pisahkan sampah dapur hari ini bersama {n}. Tanyakan mana yang bisa menjadi kompos.', 'Sisa sayur, kulit buah, ampas teh, dan daun. Plastik dan kaleng tidak bisa.']
+  ],
   unsur: [
     ['Minta {n} membaca label garam atau air mineral, lalu menyebut satu unsur di dalamnya.', 'Contoh: natrium (Na) di garam, kalsium (Ca) dan magnesium (Mg) di air mineral.'],
     ['Tanyakan apakah teh manis termasuk campuran homogen atau heterogen.', 'Homogen, karena gulanya larut merata. Kopi tubruk yang ampasnya mengendap termasuk heterogen.'],

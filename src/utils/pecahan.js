@@ -11,7 +11,7 @@ const ANGKA = /^[−-]?\d+(?:[.,]\d+)*/;
 const BUKAN = new Set('di ke itu ini dan ada per dua nol se si ya pun lah kan lu gw tak oh ia'.split(' '));
 const lambang = k => /^[|]?[\p{L}Δ][\p{L}\d₀-₉ₐ-ₜ′']{0,2}[|]?$/u.test(k) && !BUKAN.has(k.toLowerCase()) && !/^\p{Ll}{3}$/u.test(k);
 // Kata yang boleh menempel di belakang besaran: v akhir, f objektif, w udara
-const PENYERTA = new Set('akhir awal total objektif okuler kuasa beban udara air benda besar kecil lup teleskop pantul bias datang hasil cairan zat baru lama rata-rata depan belakang gabungan bawah atas terlarut larutan pelarut bersih sampel hulu hilir pertama kedua ketiga Bumi Bulan Matahari'.split(' '));
+const PENYERTA = new Set('akhir awal total objektif okuler kuasa beban udara air benda besar kecil lup teleskop pantul bias datang hasil cairan zat baru lama rata-rata depan belakang gabungan bawah atas terlarut larutan pelarut bersih sampel hulu hilir pertama kedua ketiga noda baku tanah Bumi Bulan Matahari'.split(' '));
 // Kata kalimat biasa: pembilang dan penyebut tidak pernah melewatinya
 const KALIMAT = new Set('hitung hitunglah cari tentukan pakai memakai gunakan dengan yaitu adalah ialah menjadi jadi maka lalu kemudian sesudah setelah dan atau tapi tetapi karena supaya agar untuk kalau bila saat dari ke di itu ini rumus rumusnya caranya bentuk tulis bagi yang masih sama dalam pada bahwa bukan sebagai seperti kita kamu baru'.split(' '));
 
@@ -95,7 +95,9 @@ const titikDua = s => s.replace(TITIK2, (m, a, ua, b, ub, sm, c) => { const x = 
 const LEMBAR = /(?:^|[\s"“(])=(?:[A-Z]{1,8}\(|[A-Z]\d)/, RUMUS = /[=≈×÷]/;
 // Tanpa tanda hitung lain, garis miring berspasi hanya pembagian kalau kedua sisinya angka: "120 m / 80 s", bukan "Ya / Tidak" atau "12 / 05 / 2027"
 const ANGKA2 = /\d[\d.,]*(?:[ \u00a0]?[^\s\d/]{1,8})?[ \u00a0]\/[ \u00a0][−-]?\d/, TANGGAL = /\d[ \u00a0]?\/[ \u00a0]?\d+[ \u00a0]?\/[ \u00a0]?\d/;
-export const adaPecahan = s => (/÷|[^\s]\/[^\s]|[ \u00a0][/:][ \u00a0]/.test(s) && RUMUS.test(s)) || (ANGKA2.test(s) && !TANGGAL.test(s));
+// Kebalikan satu besaran di tengah kalimat: "jangan berhenti di 1 / s′"
+const BALIK = /(?:^|[^\p{L}\d.,/])1[ \u00a0]\/[ \u00a0][a-zT]′?(?![\p{L}\d])/u;
+export const adaPecahan = s => (/÷|[^\s]\/[^\s]|[ \u00a0][/:][ \u00a0]/.test(s) && RUMUS.test(s)) || (ANGKA2.test(s) && !TANGGAL.test(s)) || BALIK.test(s);
 const op = c => c !== undefined && ('=≈+−–-×÷()≤≥<>'.includes(c) || lama(c));
 
 function satuBaris(baris) {
@@ -105,7 +107,7 @@ function satuBaris(baris) {
   for (let k = 0; k < 24; k++) {
     const m = cariTanda(s); if (!m) break; const [a0, a1] = mundur(s, m.i), [b0, b1] = maju(s, m.i + m.n, /^[−-]?[\d.,]+$/.test(s.slice(a0, a1)));
     // Garis miring di antara kata ("Ya / Tidak") bukan pembagian, kecuali menempel pada tanda hitung
-    const A = s.slice(a0, a1), Z = s.slice(b0, b1), bagi = m.tegas || (/[\d\uE000-\uF8FF]/.test(A) && /[\d\uE000-\uF8FF]/.test(Z)) || (rumus && ((lambang(A) && lambang(Z) && A.length + Z.length < 5) || op(ujung(s.slice(0, a0).trimEnd())) || op(s.slice(b1).trimStart()[0])));
+    const A = s.slice(a0, a1), Z = s.slice(b0, b1), bagi = m.tegas || (A === '1' && /^[a-zT]′?$/.test(Z)) || (/[\d\uE000-\uF8FF]/.test(A) && /[\d\uE000-\uF8FF]/.test(Z)) || (rumus && ((lambang(A) && lambang(Z) && A.length + Z.length < 5) || op(ujung(s.slice(0, a0).trimEnd())) || op(s.slice(b1).trimStart()[0])));
     if (a1 <= a0 || b1 <= b0 || !bagi) { s = s.slice(0, m.i) + (m.tegas ? 'dibagi' : s.slice(m.i, m.i + m.n).replace('/', '\u2215')) + s.slice(m.i + m.n); continue; }
     const p = simpan(urai(rapatkan(kupas(s.slice(a0, a1)), simpan)), urai(rapatkan(kupas(s.slice(b0, b1)), simpan))); s = s.slice(0, a0) + p + s.slice(b1);
   }

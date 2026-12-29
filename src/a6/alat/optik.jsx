@@ -1,0 +1,106 @@
+// Alat interaktif tentang cahaya dan alat optik: pantulan, pembiasan, dua cermin, cermin lengkung dan lensa, lup dan Matahari,
+// kacamata, mata dan kamera, lup, mikroskop, dan teleskop.
+import { useState } from 'react';
+import { getar } from '../pegas';
+import { MaskotSvg, Sekat } from '../dasar';
+import { Bacaan, Geser, Misi, Panah, Panggung, angka, sat } from './dasar-alat';
+
+const rad = d => d * Math.PI / 180, jepit = (x, a, b) => Math.max(a, Math.min(b, x)), min = x => String(x).replace('-', '−'), plus = x => (x > 0 ? '+' : '') + min(angka(x, 2)), acak = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+const Pilihan = ({ nama, isi, nilai, ubah, tampil }) => <div className="a-sekat-alat">{tampil && <small>{nama}</small>}<Sekat nama={nama} isi={isi} nilai={nilai} ubah={i => { ubah(i); getar(6); }} /></div>;
+const SINAR = '#f2a71b';
+
+// ─── Pemantulan ───
+export function PantulSinar({ misi, onBeres }) {
+  const [a, setA] = useState(30), X = 180, Y = 160, R = 136, s = Math.sin(rad(a)), c = Math.cos(rad(a)), busur = k => `M${X} ${Y - 44}A44 44 0 0 ${k > 0 ? 1 : 0} ${X + k * 44 * s} ${Y - 44 * c}`;
+  return <><Panggung t={188} label={`Sudut datang ${a} derajat, sudut pantul ${a} derajat`}><rect x="30" y={Y} width="300" height="9" fill="#9fc3cf" /><path d={Array.from({ length: 21 }, (_, i) => `M${36 + i * 14.6} ${Y + 9}l-7 9`).join('')} stroke="#7d9199" strokeWidth="2" /><path d={`M${X} ${Y}V16`} stroke="var(--tinta-3)" strokeWidth="2" strokeDasharray="6 5" /><text x={X + 7} y="22" className="a-kecil-alat">garis normal</text>
+    {a > 0 && <><path d={busur(-1)} fill="none" stroke="var(--karang)" strokeWidth="4" /><path d={busur(1)} fill="none" stroke="var(--petrol-4)" strokeWidth="4" /></>}<Panah x1={X - R * s} y1={Y - R * c} x2={X - 66 * s} y2={Y - 66 * c} w={SINAR} t={5} /><path d={`M${X - 66 * s} ${Y - 66 * c}L${X} ${Y}L${X + 70 * s} ${Y - 70 * c}`} fill="none" stroke={SINAR} strokeWidth="5" strokeLinejoin="round" /><Panah x1={X + 66 * s} y1={Y - 66 * c} x2={X + R * s} y2={Y - R * c} w={SINAR} t={5} /></Panggung>
+    <Geser nama="Sudut datang" nilai={a} min={0} maks={80} langkah={5} tulis={x => angka(x) + '°'} w="karang" ubah={setA} /><Bacaan isi={[['Sudut datang', a + '°', 'karang'], ['Sudut pantul', a + '°', 'petrol'], ['Antara keduanya', 2 * a + '°', 'amber']]} />{misi && <Misi {...misi} beres={a === misi.a} onBeres={onBeres} />}</>;
+}
+
+// ─── Pembiasan ───
+const ZAT = [['Air', 1.33, '225.000', '#a9dbef'], ['Kaca', 1.5, '200.000', '#bfe3da'], ['Intan', 2.42, '124.000', '#d9d3f0']];
+export function BiasCahaya({ misi, onBeres }) {
+  const [z, setZ] = useState(0), [a, setA] = useState(40), [n, i, v, w] = ZAT[z], r = Math.asin(Math.sin(rad(a)) / i) * 180 / Math.PI, X = 180, Y = 100;
+  return <><Pilihan nama="Zat" isi={ZAT.map(x => x[0])} nilai={z} ubah={setZ} /><Panggung t={204} label={`${n}, sudut datang ${a} derajat, sudut bias ${Math.round(r)} derajat`}><rect y={Y} width="360" height="104" fill={w} /><path d={`M0 ${Y}H360`} stroke="#7d9199" strokeWidth="2" /><path d={`M${X} 10V196`} stroke="#47626a" strokeWidth="2" strokeDasharray="6 5" /><text x="14" y="24" className="a-tebal">udara</text><text x="14" y={Y + 24} className="a-tebal" fill="#0b2a31">{n.toLowerCase()}</text>
+    <path d={`M${X} ${Y}L${X + 118 * Math.sin(rad(a))} ${Y + 118 * Math.cos(rad(a))}`} stroke="#47626a" strokeOpacity=".55" strokeWidth="2.4" strokeDasharray="3 6" /><Panah x1={X - 100 * Math.sin(rad(a))} y1={Y - 100 * Math.cos(rad(a))} x2={X - 44 * Math.sin(rad(a))} y2={Y - 44 * Math.cos(rad(a))} w={SINAR} t={5} /><path d={`M${X - 46 * Math.sin(rad(a))} ${Y - 46 * Math.cos(rad(a))}L${X} ${Y}L${X + 60 * Math.sin(rad(r))} ${Y + 60 * Math.cos(rad(r))}`} fill="none" stroke={SINAR} strokeWidth="5" strokeLinejoin="round" /><Panah x1={X + 56 * Math.sin(rad(r))} y1={Y + 56 * Math.cos(rad(r))} x2={X + 96 * Math.sin(rad(r))} y2={Y + 96 * Math.cos(rad(r))} w={SINAR} t={5} />
+    <text x="346" y={Y + 24} textAnchor="end" className="a-kecil-alat" fill="#24424b">laju cahaya di sini</text><text x="346" y={Y + 44} textAnchor="end" className="a-tebal" fill="#0b2a31">{v} km/s</text></Panggung>
+    <Geser nama="Sudut datang" nilai={a} min={0} maks={80} langkah={5} tulis={x => angka(x) + '°'} w="karang" ubah={setA} /><Bacaan isi={[['Indeks bias', angka(i, 2), 'petrol'], ['Sudut datang', a + '°', 'karang'], ['Sudut bias', Math.round(r) + '°', 'amber']]} /><p className="a-ket-alat">Garis titik-titik menunjukkan arah cahaya kalau tidak dibelokkan.</p>{misi && <Misi {...misi} beres={z === misi.z && a >= misi.a} onBeres={onBeres} />}</>;
+}
+
+// ─── Dua cermin datar ───
+const SUDUT = [120, 90, 72, 60, 45, 40, 36, 30];
+export function DuaCermin({ misi, onBeres }) {
+  const [k, setK] = useState(1), q = SUDUT[k], N = 360 / q, X = 180, Y = 112, R = 92, P = (d, r) => [X + r * Math.sin(rad(d)), Y - r * Math.cos(rad(d))], garis = (d, r = R) => `M${X} ${Y}L${P(d, r).map(v => v.toFixed(1)).join(' ')}`, l = jepit(70 * Math.sin(rad(q / 2)) * 1.7, 24, 44);
+  return <><Panggung t={222} label={`Dua cermin bersudut ${q} derajat menghasilkan ${N - 1} bayangan`}>{Array.from({ length: N }, (_, i) => { const m = i * q, [x, y] = P(m, 68); return <g key={i}><path d={garis(m + q / 2)} stroke={i === 0 || i === N - 1 ? '#4c8fa3' : 'var(--garis)'} strokeWidth={i === 0 || i === N - 1 ? 7 : 2} strokeDasharray={i === 0 || i === N - 1 ? '' : '5 5'} strokeLinecap="round" /><g opacity={i ? .5 : 1}><MaskotSvg jenis="box_o" raut="senang" x={x - l / 2} y={y - l * .57} l={l} /></g></g>; })}<text x="14" y="24" className="a-kecil-alat">bayangan</text><text x="14" y="52" className="a-besar">{N - 1}</text></Panggung>
+    <Geser nama="Sudut antara cermin" nilai={k} min={0} maks={7} w="petrol" tulis={i => SUDUT[i] + '°'} ubah={setK} /><Bacaan isi={[['360° dibagi sudut', N, 'petrol'], ['Dikurangi 1', (N - 1) + ' bayangan', 'amber']]} /><p className="a-ket-alat">Box yang jelas adalah bendanya. Yang samar adalah bayangannya.</p>{misi && <Misi {...misi} beres={N - 1 === misi.n} onBeres={onBeres} />}</>;
+}
+
+// ─── Cermin cekung, cermin cembung, dan lensa cembung: dua sinar istimewa ───
+const BENTUK = { cekung: { M: 268, k: 4, f: 20, d: -1 }, cembung: { M: 236, k: 3.6, f: -20, d: -1 }, lensa: { M: 180, k: 2.8, f: 20, d: 1 } };
+export function SinarBentuk({ jenis = 'cekung', awal = 50, misi, onBeres }) {
+  const B = BENTUK[jenis], [s, setS] = useState(awal), { M, k, f, d } = B, H = 30, ax = 96, inv = 1 / f - 1 / s, jauh = Math.abs(inv) < 1e-9, b = jauh ? Infinity : 1 / inv, m = Math.abs(b) / s, xo = M - s * k, xi = M + d * b * k, tepi = d < 0 ? M : 360 - M, y1 = u => ax - H + H * u / (f * k), y2 = u => ax + H * u / (s * k), nyata = b > 0, L = (g, a, z, x) => <path d={`M${M + d * a} ${g(a)}L${M + d * z} ${g(z)}`} fill="none" stroke={x ? '#8a8f94' : SINAR} strokeWidth={x ? 2 : 3.4} strokeDasharray={x ? '5 5' : ''} strokeLinecap="round" />, maya = !nyata && !jauh ? b * k : 0;
+  const sifat = jauh ? 'tidak terbentuk' : `${nyata ? 'nyata, terbalik' : 'maya, tegak'}, ${m > 1.004 ? 'diperbesar' : m < .996 ? 'diperkecil' : 'sama besar'}`;
+  return <><Panggung t={192} label={`Benda ${s} sentimeter. Bayangan ${sifat}`}><path d={`M0 ${ax}H360`} stroke="var(--tinta-3)" strokeWidth="1.8" />
+    {jenis === 'lensa' ? <path d={`M${M} 22Q${M + 15} ${ax} ${M} 170Q${M - 15} ${ax} ${M} 22z`} fill="#bfe3f0" fillOpacity=".8" stroke="#5b93a8" strokeWidth="2.4" /> : <><path d={jenis === 'cekung' ? `M${M - 14} 20Q${M + 14} ${ax} ${M - 14} 172` : `M${M + 14} 20Q${M - 14} ${ax} ${M + 14} 172`} fill="none" stroke="#5b93a8" strokeWidth="6" strokeLinecap="round" /></>}
+    {[[-1, 'F'], ...(jenis === 'lensa' ? [[1, 'F']] : [])].map(([q, n]) => <g key={q}><circle cx={M + q * f * k} cy={ax} r="4.6" fill="var(--karang)" /><text x={M + q * f * k} y={ax + 19} textAnchor="middle" className="a-tebal">{n}</text></g>)}
+    <path d={`M${xo} ${ax - H}H${M}`} stroke={SINAR} strokeWidth="3.4" /><path d={`M${xo} ${ax - H}L${M} ${ax}`} stroke={SINAR} strokeWidth="3.4" />{L(y1, 0, tepi)}{L(y2, 0, tepi)}{maya < 0 && <>{L(y1, 0, Math.max(maya, -400), 1)}{L(y2, 0, Math.max(maya, -400), 1)}</>}
+    <Panah x1={xo} y1={ax} x2={xo} y2={ax - H} w="var(--petrol-4)" t={6} />{!jauh && xi > 4 && xi < 356 && <Panah x1={xi} y1={ax} x2={xi} y2={ax + (nyata ? 1 : -1) * H * m} w="var(--karang)" t={6} />}
+    <text x={jepit(xo, 26, 330)} y={ax - H - 9} textAnchor="middle" className="a-kecil-alat" fill="var(--petrol-t)">benda</text>{(jauh || xi <= 4 || xi >= 356) && <text x="12" y="20" className="a-kecil-alat">{jauh ? 'Sinarnya sejajar, tidak pernah bertemu.' : 'Bayangannya di luar gambar.'}</text>}</Panggung>
+    <Geser nama="Jarak benda, s" nilai={s} min={10} maks={60} langkah={2} satuan="cm" w="petrol" ubah={setS} /><Bacaan isi={[['Fokus, f', min(sat(f, 'cm'))], ['Bayangan, s′', jauh ? 'tidak ada' : min(sat(b, 'cm', 1)), 'karang'], ['Perbesaran', jauh ? '…' : angka(m, 2) + ' kali', 'amber']]} /><p className="a-ket-alat" role="status">Bayangannya {sifat}.</p>{misi && <Misi {...misi} beres={s === misi.s} onBeres={onBeres} />}</>;
+}
+
+// ─── Lup dan cahaya Matahari ───
+export function LupMatahari({ misi, onBeres }) {
+  const [d, setD] = useState(4), f = 12, y = 56 + d * 6.4, r = 46 * Math.abs(1 - d / f), panas = d === f;
+  return <><Panggung t={216} label={`Jarak lup ke kertas ${d} sentimeter, lebar titik cahaya ${Math.round(r)}`}>{[-46, -23, 0, 23, 46].map(x => <g key={x}><path d={`M${150 + x} 0V56`} stroke={SINAR} strokeWidth="3" /><path d={`M${150 + x} 56L${150 + x * (1 - d / f)} ${y}`} stroke={SINAR} strokeWidth="3" /></g>)}<ellipse cx="150" cy="56" rx="54" ry="9" fill="#bfe3f0" fillOpacity=".85" stroke="#5b93a8" strokeWidth="3" /><path d="M204 56H258" stroke="#4d626b" strokeWidth="9" strokeLinecap="round" />
+    <path d={`M70 ${y}H230L250 ${y + 14}H50z`} fill="#fff" stroke="#b9c7cb" strokeWidth="2" /><ellipse cx="150" cy={y + 6} rx={Math.max(3, r)} ry={Math.max(1.6, r * .13)} fill={panas ? '#e0563c' : SINAR} opacity={panas ? 1 : .35 + .5 * (1 - r / 46)} />{panas && [0, 1, 2].map(i => <path key={i} d={`M${146 + i * 5} ${y - 2}q-5-8 0-14t0-13`} fill="none" stroke="#8a8f94" strokeWidth="2.4" strokeLinecap="round" opacity=".8" />)}
+    <path d={`M276 56V${y}`} stroke="var(--tinta-2)" strokeWidth="2" /><path d={`M270 56h12M270 ${y}h12`} stroke="var(--tinta-2)" strokeWidth="2" /><text x="288" y={(56 + y) / 2 + 5} className="a-tebal">{d} cm</text></Panggung>
+    <Geser nama="Jarak lup ke kertas" nilai={d} min={2} maks={22} satuan="cm" w="petrol" ubah={setD} /><p className="a-ket-alat" role="status">{panas ? 'Cahayanya berkumpul di satu titik kecil. Kertasnya mulai berasap.' : d < f ? 'Cahayanya belum berkumpul. Titiknya masih lebar.' : 'Cahayanya sudah lewat titik kumpul dan melebar lagi.'}</p>{misi && <Misi {...misi} beres={panas} onBeres={onBeres} />}</>;
+}
+
+// ─── Mata dan kacamata ───
+const MATA = [['Rabun jauh', -2.5, 'Tulisan jauh kabur. Titik jauhnya hanya 40 cm.'], ['Rabun dekat', 2, 'Buku di jarak 25 cm kabur. Titik dekatnya 50 cm.']];
+export function MataKacamata({ misi, onBeres }) {
+  const [k, setK] = useState(0), [P, setP] = useState(0), [L, setL] = useState([]), [, perlu, ket] = MATA[k], beda = P - perlu, xf = 302 - beda * 9, pas = Math.abs(beda) < .01, h = 20, h2 = h - P * 1.8 + (k ? 4 : 0), r = Math.abs((302 - xf) / (xf - 214)) * h2;
+  const ubah = x => { setP(x); if (Math.abs(x - perlu) < .01) setL(A => (A.includes(k) ? A : [...A, k])); };
+  return <><Pilihan nama="Cacat mata" isi={MATA.map(x => x[0])} nilai={k} ubah={i => { setK(i); setP(0); }} /><Panggung t={190} label={pas ? 'Bayangan tepat di retina, penglihatan jelas' : beda > 0 ? 'Bayangan jatuh di depan retina' : 'Bayangan jatuh di belakang retina'}><circle cx="254" cy="96" r="52" fill="#fff" stroke="#c9a68c" strokeWidth="4" /><path d="M296 65A52 52 0 0 1 296 127" fill="none" stroke="#e0563c" strokeWidth="7" strokeLinecap="round" /><path d="M208 72Q190 96 208 120" fill="#dff1fb" stroke="#7d9199" strokeWidth="2.4" /><ellipse cx="216" cy="96" rx="7" ry="22" fill="#bfe3f0" stroke="#5b93a8" strokeWidth="2.4" />
+    {[-1, 1].map(q => <g key={q} stroke={SINAR} strokeWidth="3" fill="none"><path d={`M${k ? 20 : 0} ${96 + (k ? 0 : q * h)}L132 ${96 + q * h}L214 ${96 + q * h2}L${Math.min(xf, 304)} ${96 + (xf > 304 ? q * h2 * (xf - 304) / (xf - 214) : 0)}`} strokeLinejoin="round" />{xf < 302 && <path d={`M${xf} 96L304 ${96 - q * r}`} />}</g>)}
+    {P !== 0 && <path d={P < 0 ? 'M124 54H140Q131 96 140 138H124Q133 96 124 54z' : 'M132 54Q146 96 132 138Q118 96 132 54z'} fill="#bfe3f0" fillOpacity=".85" stroke="#5b93a8" strokeWidth="2.6" strokeLinejoin="round" />}<circle cx={Math.min(xf, 304)} cy="96" r={pas ? 6 : 4} fill={pas ? 'var(--petrol-4)' : 'var(--karang)'} />{k === 1 && <path d="M8 78h16v36H8z" fill="#fff" stroke="#7d9199" strokeWidth="2.4" />}
+    <text x="132" y="160" textAnchor="middle" className="a-tebal">{P ? 'kacamata' : 'tanpa kacamata'}</text><text x="312" y="160" textAnchor="middle" className="a-tebal" fill="var(--karang-t)">retina</text><text x="180" y="24" textAnchor="middle" className="a-tebal" style={{ fontSize: 15 }}>{pas ? 'Terlihat jelas' : 'Masih kabur'}</text></Panggung>
+    <p className="a-ket-alat">{ket}</p><Geser nama="Kekuatan kacamata" nilai={P} min={-4} maks={4} langkah={.5} w="petrol" tulis={x => (x ? plus(x) : '0') + ' dioptri'} ubah={ubah} /><Bacaan isi={[['Lensanya', P < 0 ? 'cekung (−)' : P > 0 ? 'cembung (+)' : 'tidak ada', 'petrol'], ['Bayangan jatuh', pas ? 'tepat di retina' : beda > 0 ? 'di depan retina' : 'di belakang retina', pas ? 'petrol' : 'karang']]} />{misi && <Misi {...misi} beres={L.length === 2} onBeres={onBeres} />}</>;
+}
+
+// ─── Pupil dan bukaan kamera ───
+export function MataKamera({ misi, onBeres }) {
+  const [c, setC] = useState(3), d = 8 - c * .75, r = d * 3.6;
+  return <><Panggung t={186} label={`Lebar pupil ${angka(d, 1)} milimeter`}><rect width="360" height="186" fill="#0b2a31" fillOpacity={.62 - c * .075} />
+    <path d="M22 86Q92 22 162 86Q92 150 22 86z" fill="#fff" stroke="#9c6442" strokeWidth="3" /><circle cx="92" cy="86" r="34" fill="#7a4b26" stroke="#4a2c14" strokeWidth="2" />{Array.from({ length: 24 }, (_, i) => <path key={i} d={`M${92 + 33 * Math.cos(i * .2618)} ${86 + 33 * Math.sin(i * .2618)}L${92 + r * Math.cos(i * .2618)} ${86 + r * Math.sin(i * .2618)}`} stroke="#a8703c" strokeWidth="1.8" />)}<circle cx="92" cy="86" r={r} fill="#0c1416" style={{ transition: 'r .3s' }} /><circle cx="82" cy="74" r="5" fill="#fff" />
+    <rect x="196" y="38" width="142" height="98" rx="16" fill="#33444c" /><rect x="216" y="28" width="38" height="14" rx="5" fill="#22333b" /><circle cx="267" cy="87" r="42" fill="#5f7681" stroke="#22333b" strokeWidth="5" /><circle cx="267" cy="87" r="34" fill="#8fa1a9" />{Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3, b = a + Math.PI / 3; return <path key={i} d={`M${267 + r * Math.cos(a)} ${87 + r * Math.sin(a)}L${267 + 34 * Math.cos(b)} ${87 + 34 * Math.sin(b)}`} stroke="#33444c" strokeWidth="2.4" />; })}<path d={'M' + Array.from({ length: 6 }, (_, i) => `${267 + r * Math.cos(i * Math.PI / 3)} ${87 + r * Math.sin(i * Math.PI / 3)}`).join('L') + 'z'} fill="#0c1416" style={{ transition: 'd .3s' }} />
+    <rect x="42" y="156" width="100" height="22" rx="11" fill="var(--naik)" /><text x="92" y="171" textAnchor="middle" className="a-tebal">pupil {sat(d, 'mm', 1)}</text><rect x="203" y="156" width="128" height="22" rx="11" fill="var(--naik)" /><text x="267" y="171" textAnchor="middle" className="a-tebal">bukaan kamera</text></Panggung>
+    <Geser nama="Terangnya cahaya" nilai={c} min={0} maks={8} tulis={x => (x < 3 ? 'gelap' : x < 6 ? 'sedang' : 'silau')} ubah={setC} /><p className="a-ket-alat" role="status">{c >= 6 ? 'Cahayanya terlalu banyak, jadi lubangnya mengecil.' : c < 3 ? 'Cahayanya sedikit, jadi lubangnya melebar.' : 'Iris mengatur lebar pupil, diafragma mengatur bukaan kamera.'}</p>{misi && <Misi {...misi} beres={c === 8} onBeres={onBeres} />}</>;
+}
+
+// ─── Lup ───
+const Semut = ({ s = 1 }) => <g transform={`scale(${s})`}><path d="M-4 0L-8 9M0 0L0 9M4 0L8 9M-4 0L-9-7M4 0L9-7" stroke="#22333b" strokeWidth="1.3" strokeLinecap="round" /><ellipse cx="-9" rx="5.4" ry="4" fill="#33262a" /><ellipse rx="3.6" ry="2.6" fill="#4a363b" /><circle cx="7.4" r="3.6" fill="#33262a" /><path d="M10-2L14-6M10.4-.6L15-2.6" stroke="#22333b" strokeWidth="1" /></g>;
+const LUP = [25, 12.5, 10, 6.25, 5, 2.5];
+export function LupBesar({ misi, onBeres }) {
+  const [k, setK] = useState(0), f = LUP[k], M = 25 / f;
+  return <><Panggung t={196} label={`Lup dengan fokus ${angka(f, 2)} sentimeter memperbesar ${angka(M)} kali`}><defs><clipPath id="a-lup"><circle cx="216" cy="88" r="66" /></clipPath></defs><g transform="translate(62 96)"><Semut s={1} /></g><text x="62" y="126" textAnchor="middle" className="a-kecil-alat">ukuran asli</text><text x="62" y="142" textAnchor="middle" className="a-tebal">3 mm</text><path d="M264 136L312 180" stroke="#4d626b" strokeWidth="15" strokeLinecap="round" /><circle cx="216" cy="88" r="66" fill="#eef7fa" /><g clipPath="url(#a-lup)"><g style={{ transform: `translate(216px,88px) scale(${M})`, transition: 'transform .4s' }}><Semut /></g></g><circle cx="216" cy="88" r="66" fill="none" stroke="#7d9199" strokeWidth="7" /></Panggung>
+    <Geser nama="Jarak fokus lup" nilai={k} min={0} maks={5} w="petrol" tulis={i => sat(LUP[i], 'cm', 2)} ubah={setK} /><Bacaan isi={[['Perbesaran', angka(M) + ' kali', 'amber'], ['Semut terlihat', sat(3 * M, 'mm'), 'karang']]} />{misi && <Misi {...misi} beres={M === misi.M} onBeres={onBeres} />}</>;
+}
+
+// ─── Mikroskop: objektif kali okuler ───
+const OB = [4, 10, 40], OK = [10, 15];
+export function SusunLensa({ misi, onBeres }) {
+  const [a, setA] = useState(0), [b, setB] = useState(0), M = OB[a] * OK[b], s = 3.1 * M / 40, lb = s * 5.2, tg = s * 2.7, X = 180, Y = 94, R = 84, N = Math.ceil(R / lb) + 1, B = Math.ceil(R / tg) + 1, sel = []; for (let j = -B; j <= B; j++) for (let i = -N; i <= N; i++) sel.push([X + (i + (j % 2 ? .5 : 0)) * lb, Y + j * tg, i, j]);
+  return <><Pilihan nama="Lensa objektif" tampil isi={OB.map(x => x + '×')} nilai={a} ubah={setA} /><Pilihan nama="Lensa okuler" tampil isi={OK.map(x => x + '×')} nilai={b} ubah={setB} /><Panggung t={188} label={`Perbesaran total ${M} kali`}><defs><clipPath id="a-okuler"><circle cx={X} cy={Y} r={R} /></clipPath></defs><rect x="82" width="196" height="188" fill="#141d20" /><rect width="360" height="188" fill="#141d20" /><circle cx={X} cy={Y} r={R} fill="#f7efe2" /><g clipPath="url(#a-okuler)">{sel.map(([x, y, i, j]) => <g key={i + ',' + j}><rect x={x - lb / 2} y={y - tg / 2} width={lb} height={tg} rx={Math.min(6, tg * .18)} fill="#f3dff0" stroke="#b06aa8" strokeWidth={jepit(M / 90, .7, 4)} />{M >= 60 && <circle cx={x + (acak(i + 9, j + 9) - .5) * lb * .5} cy={y + (acak(i + 3, j + 5) - .5) * tg * .4} r={tg * .13} fill="#8a3f86" />}</g>)}</g></Panggung>
+    <Bacaan isi={[['Perbesaran total', angka(M) + ' kali', 'amber'], ['Sel 0,2 mm terlihat', sat(.2 * M, 'mm'), 'karang']]} />{misi && <Misi {...misi} beres={M === misi.M} onBeres={onBeres} />}</>;
+}
+
+// ─── Teleskop ───
+export function RakitTeleskop({ misi, onBeres }) {
+  const [a, setA] = useState(60), [b, setB] = useState(4), M = a / b, d = a + b, L = 60 + d * 1.35, r = jepit(M * 1.5, 14, 96);
+  return <><Panggung t={196} label={`Perbesaran ${angka(M, 1)} kali, panjang ${d} sentimeter`}><defs><clipPath id="a-langit"><rect width="360" height="112" /></clipPath></defs><rect width="360" height="112" fill="#0d1c2b" />{Array.from({ length: 22 }, (_, i) => <circle key={i} cx={acak(i, 1) * 360} cy={acak(i, 2) * 108} r={.7 + acak(i, 3)} fill="#fff" opacity=".8" />)}<g clipPath="url(#a-langit)"><g style={{ transform: `translate(262px,56px) scale(${r / 40})`, transition: 'transform .3s' }}><circle r="40" fill="#e9e2cf" />{[[-14, -12, 9], [12, 6, 12], [-8, 18, 6], [20, -18, 5], [-24, 6, 5], [4, -26, 4]].map(([x, y, q]) => <circle key={x} cx={x} cy={y} r={q} fill="#cfc5ab" />)}</g></g><text x="14" y="24" className="a-kecil-alat" fill="#c9dbe6">Bulan di okuler</text><text x="14" y="52" className="a-besar" fill="#fff">{angka(M, 1)} kali</text>
+    <rect x="18" y="132" width={L} height="30" rx="5" fill="#33566a" style={{ transition: 'width .25s' }} /><rect x="18" y="128" width="13" height="38" rx="4" fill="#bfe3f0" stroke="#5b93a8" strokeWidth="2" /><rect x={18 + L} y="138" width="16" height="18" rx="4" fill="#22333b" style={{ transition: 'x .25s' }} /><path d={`M24 176H${22 + L}`} stroke="var(--tinta-2)" strokeWidth="2" /><path d={`M24 171v10M${22 + L} 171v10`} stroke="var(--tinta-2)" strokeWidth="2" /><text x={24 + L / 2} y="191" textAnchor="middle" className="a-tebal" stroke="var(--naik)" strokeWidth="4" paintOrder="stroke">{d} cm</text></Panggung>
+    <Geser nama="Fokus lensa objektif" nilai={a} min={40} maks={160} langkah={10} satuan="cm" w="petrol" ubah={setA} /><Geser nama="Fokus lensa okuler" nilai={b} min={2} maks={8} satuan="cm" ubah={setB} /><Bacaan isi={[['Perbesaran', angka(M, 1) + ' kali', 'amber'], ['Panjang', sat(d, 'cm'), 'petrol']]} />{misi && <Misi {...misi} beres={M >= misi.M && d <= misi.d} onBeres={onBeres} />}</>;
+}
