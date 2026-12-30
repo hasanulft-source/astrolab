@@ -15,7 +15,7 @@ const LANGKAH = {
   sungai: ['Ukur pH, oksigen, dan jenis ikan di empat titik', 'Cari yang menghabiskan oksigennya', 'Pilih solusi yang masuk anggaran'], waktu: ['Putar bola dunia, ukur berapa derajat tiap jam', 'Isi tabel jam empat kota', 'Atur jam rapat empat kota'],
   musim: ['Ukur lama siang di Oslo dan Banda Aceh', 'Uji dugaan jarak dan kemiringan sumbu', 'Tebak kota misterius dari lama siangnya'], bulan: ['Buat empat fase Bulan', 'Buat gerhana, lalu hitung siklusnya', 'Baca pasang surut di dermaga Lampulo'],
   sorong: ['Kenali empat bagian jangka sorong', 'Ukur kelereng, baut, cincin, dan tutup botol', 'Cari pasak yang pas untuk pipanya'], es: ['Panaskan es, baca suhunya tiap menit', 'Cari dua bagian datar di grafiknya', 'Kenali tiga bubuk putih dari titik lelehnya'],
-  kalor: ['Panaskan dua gelas, bandingkan waktunya', 'Susun rumus Q = m × c × ΔT', 'Ramal lama pemanasan, lalu uji'], mikroskop: ['Cari gambar yang jelas dari lensa 4× sampai 100×', 'Ukur sel pipi dan bakteri', 'Kelompokkan lima preparat dengan kunci dikotomi']
+  kalor: ['Panaskan dua gelas, bandingkan waktunya', 'Susun rumus Q = m × c × ΔT', 'Ramal lama pemanasan, lalu uji'], apung: ['Timbang batu, aluminium, dan besi di udara dan di air', 'Ukur air yang tumpah, temukan FA\u00a0=\u00a0ρ\u00a0×\u00a0g\u00a0×\u00a0V', 'Buat telur melayang, lalu uji tiga ramalanmu'], mikroskop: ['Cari gambar yang jelas dari lensa 4× sampai 100×', 'Ukur sel pipi dan bakteri', 'Kelompokkan lima preparat dengan kunci dikotomi']
 };
 // Lab bawaan BAB dibuka lewat labId, tanpa menunggu guru memasangnya sebagai materi
 export function Lab({ store, user, materiId, labId }) {

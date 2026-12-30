@@ -2,7 +2,7 @@
 // Angkanya sengaja berbeda dari tugas T1 sampai T3 dan dari ulangan. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya.
 import { BataTiga, BentukWadah, BotolBocor, CelupPegas, Dongkrak, KeripikGunung, PasirTekan, PerahuPlastisin, Sedotan, SelamDalam, SelangU, SuntikBoyle, TelurGaram } from '../../alat/tekanan';
 import { Pilah } from '../../alat/ukur';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, gambar, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, gambar, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const ANAK = ['Nisa', 'Haikal', 'Zahra', 'Fahri', 'Aulia', 'Rizki', 'Cut Meurah', 'Ilham'], bukan = (r, buat, tolak) => { let x; do x = buat(r); while (tolak(x)); return x; }, b = x => +x.toFixed(6);
 
@@ -230,6 +230,7 @@ const P4 = {
       ], '0,0005 m³, sama dengan 500 mL'),
       cekAngka('Gaya apung pada sebuah bola logam yang tercelup penuh di air 12 N. Berapa volumenya?', .0012, 'm³', '12 / 10.000 = 0,0012.', 'Bagi 12 dengan 1.000 × 10.', 'V = FA / (ρ × g)\nV = 12 / (1.000 × 10) = 0,0012 m³')),
     langkah('Ringkasan',
+      lab('Timbang tiga benda di udara dan di air, ukur air yang tumpah, lalu buat telurnya melayang.'),
       catat('**FA = w udara − w air**', '**FA = ρ × g × V**. ρ milik zat cair, V bagian yang tercelup.', 'Massa benda tetap, hanya terasa lebih ringan.', 'ρ benda lebih kecil: **terapung**. Sama: **melayang**. Lebih besar: **tenggelam**.'))
   ],
   latihan: [

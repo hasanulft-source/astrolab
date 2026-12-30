@@ -221,6 +221,28 @@ const LAB_BAB_1_5 = [
     tantangan: { judul: "Preparat misteri yang dikenali", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 4`, asli: () => "" },
   },
 ];
+const LAB_VIII = [
+  {
+    id: "apung", judul: "Lab Archimedes", topik: "Gaya apung, terapung, dan tenggelam", lkpd: "LKPD 4.4 versi Lab",
+    mapel: "IPA", jenjang: "VIII", nomorBab: 4, bab: "Bab 4 — Tekanan pada Zat",
+    url: "/lab/archimedes.html", mb: 1, data: 16, sela: 5, temuan: "apa yang menentukan gaya apung", isi: "berat di udara dan di air, volume air tumpah, gaya apung, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", ukur: r => `Menimbang dan mencelupkan ${["batu", "aluminium", "besi"][r.baris || 0] || "benda"}`, banding: "Membandingkan gaya apung tiga benda", dalam: "Mencelupkan besi makin dalam", hukum: "Membaca hukum Archimedes",
+      dugaan2: "Menebak nasib telur", garam: r => ["Menambah garam sampai telurnya melayang", "Menambah garam sekali lagi", "Mencari apa yang berubah"][r.baris || 0] || "Menambah garam", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { ukur: 7, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Batu yang digantung di neraca pegas dicelupkan ke air. Angkanya…", opsi: ["Tetap", "Berkurang", "Bertambah"], benar: 1 },
+      { kunci: "d2", tanya: "Telur tenggelam di air tawar. Kalau airnya diberi garam, telurnya…", opsi: ["Tetap tenggelam", "Naik dan terapung"], benar: 1 },
+    ],
+    salah: {
+      penentu: "Mengira gaya apung ditentukan berat atau bahan benda", kedalaman: "Mengira gaya apung terus berubah kalau makin dalam", telur: "Mengira telurnya yang berubah, bukan airnya", satuan: "Mengubah mL ke m³ belum tepat",
+      neraca: "Salah membaca neraca pegas", volume: "Salah membaca gelas ukur", ...HITUNG, tukar: "Berat di udara dan di air tertukar", baca: "Salah mengambil angka", balik: "Dikali, seharusnya dibagi",
+      ramalfa: "Gaya apung di ramalan salah hitung", ramalw: "FA benar, tetapi belum dikurangkan dari berat di udara", ramalrho: "Massa jenis di ramalan salah hitung", ramalkeadaan: "Massa jenis benar, keadaannya salah tebak",
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+];
 export const DAFTAR_LAB = [
   {
     id: "labi", judul: "Lab Labi-labi", topik: "Percepatan dan grafik v–t", lkpd: "LKPD 4.3 versi Lab",
@@ -266,6 +288,7 @@ export const DAFTAR_LAB = [
   },
   ...LAB_BAB_6_7,
   ...LAB_BAB_1_5,
+  ...LAB_VIII,
 ];
 export const cariLab = id => DAFTAR_LAB.find(l => l.id === id) || null;
 // Selama sesi, kartu lab tampil di Beranda siswa. Tertutup sendiri setelah 12 jam kalau guru lupa menutupnya.
