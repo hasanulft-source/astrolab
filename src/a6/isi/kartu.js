@@ -117,6 +117,40 @@ export const KARTU = {
     ['Katrol bebas', 'KM = 2. Gayanya separuh, talinya ditarik dua kali lebih panjang.'],
     ['Bidang miring', 'KM = s / h. Makin landai, makin ringan.']
   ],
+  saraf: [
+    ['Neuron', 'Sel saraf. Dendrit menerima, akson meneruskan.'],
+    ['Gerak refleks', 'Reseptor, saraf sensorik, sumsum tulang belakang, saraf motorik, otot.'],
+    ['Insulin', 'Hormon pankreas yang menurunkan gula darah.'],
+    ['Homeostasis', 'Menjaga keadaan dalam tubuh tetap seimbang.']
+  ],
+  aditif: [
+    ['Zat aditif', 'Ditambahkan ke makanan dengan tujuan tertentu, dalam takaran yang diatur.'],
+    ['Zat adiktif', 'Membuat ketergantungan. Contohnya nikotin.'],
+    ['Batas asupan', 'B = a × m. Contoh: 5 mg/kg × 40 kg = 200 mg sehari.']
+  ],
+  reproduksi: [
+    ['Fertilisasi', 'Bertemunya sel sperma dan sel telur, terjadi di tuba falopi.'],
+    ['Ovulasi', 'Lepasnya sel telur dari ovarium.'],
+    ['Plasenta', 'Tempat pertukaran makanan, O₂, dan sisa antara ibu dan janin.']
+  ],
+  warisan: [
+    ['Genotipe', 'Susunan gen, misalnya Kk.'],
+    ['Fenotipe', 'Sifat yang tampak, misalnya biji kuning.'],
+    ['Kk × Kk', 'Fenotipe 3 : 1, genotipe 1 : 2 : 1.'],
+    ['Fermentasi', 'Mikroba mengubah gula tanpa oksigen. Contoh: tape, roti, yoghurt.']
+  ],
+  listrik: [
+    ['Hukum Ohm', 'V = I × R. Contoh: 0,5 A × 12 Ω = 6 V.'],
+    ['Rangkaian seri', 'Arusnya sama, tegangannya terbagi.'],
+    ['Rangkaian paralel', 'Tegangannya sama, arusnya terbagi.'],
+    ['Daya listrik', 'P = V × I. Contoh: 220 V × 2 A = 440 W.'],
+    ['Energi listrik', 'W = P × t. Contoh: 0,5 kW × 4 jam = 2 kWh.']
+  ],
+  isu: [
+    ['Gas rumah kaca', 'CO₂, metana, dan uap air. Menahan panas di atmosfer.'],
+    ['Energi terbarukan', 'Tidak habis dipakai: matahari, angin, air, panas bumi.'],
+    ['3M', 'Menguras, menutup, dan mendaur ulang tempat yang bisa menampung air.']
+  ],
   tekanan: [
     ['Tekanan', 'P = F / A. Contoh: 60 N / 0,2 m² = 300 Pa.'],
     ['Runcing dan lebar', 'Paku runcing supaya tekanannya besar. Ban traktor lebar supaya tekanannya kecil.'],

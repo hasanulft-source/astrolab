@@ -16,7 +16,7 @@ export function topikBot(jenjang, mapels, bab, mapel) {
   const T = new Set(); for (const m of mapels) for (const r of RUMUS) if (cariTopikJenjang(jenjang, m, r.topik)) T.add(r.id); const kini = bab ? cariTopik(mapel, jenjang, bab)?.[0] : null;
   return RUMUS.filter(r => T.has(r.id)).sort((a, b) => (b.topik === kini) - (a.topik === kini)).concat(KHUSUS.filter(k => mapels.includes(k.mapel) && k.jenjang === tingkat(jenjang)));
 }
-const PUNYA = { 'IPA|VII': ['zat', 'kalor', 'gerak'], 'IPA|VIII': ['sel', 'tubuh', 'usaha', 'tekanan', 'gelombang', 'unsur', 'tanah'], 'Informatika|VII': ['data', 'algoritma'] };
+const PUNYA = { 'IPA|VII': ['zat', 'kalor', 'gerak'], 'IPA|VIII': ['sel', 'tubuh', 'usaha', 'tekanan', 'gelombang', 'unsur', 'tanah'], 'IPA|IX': ['saraf', 'aditif', 'listrik'], 'Informatika|VII': ['data', 'algoritma'] };
 const cariTopikJenjang = (j, m, t) => (PUNYA[`${m}|${tingkat(j)}`] || []).includes(t);
 
 // ─── Alur untuk soal rumus ───

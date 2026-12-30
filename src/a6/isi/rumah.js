@@ -53,6 +53,30 @@ export const RUMAH = {
     ['Tanyakan kenapa gagang pintu dipasang jauh dari engselnya.', 'Lengan gayanya lebih panjang, jadi mendorongnya lebih ringan.'],
     ['Nyalakan kipas angin. Tanyakan energi apa berubah menjadi energi apa.', 'Energi listrik menjadi energi gerak, ditambah sedikit panas dan bunyi.']
   ],
+  saraf: [
+    ['Jepit penggaris di antara jari {n}, lalu lepaskan tiba-tiba. Lihat di angka berapa ia menangkapnya.', 'Makin kecil angkanya, makin cepat waktu reaksinya. Ulangi lima kali lalu rata-rata.'],
+    ['Tanyakan kenapa tangan langsung tertarik saat menyentuh panci panas.', 'Itu gerak refleks. Perintahnya dari sumsum tulang belakang, belum menunggu otak.']
+  ],
+  aditif: [
+    ['Ajak {n} membaca bungkus dua jajanan. Cari nama pewarna, pemanis, dan pengawetnya.', 'Biasanya ditulis di bagian komposisi, misalnya tartrazin, sakarin, atau natrium benzoat.'],
+    ['Tanyakan kenapa berhenti merokok itu sulit.', 'Nikotin membuat tubuh ketergantungan, jadi muncul rasa gelisah saat tidak merokok.']
+  ],
+  reproduksi: [
+    ['Tanyakan kepada {n}, siapa orang dewasa yang bisa ia tanyai soal perubahan tubuhnya.', 'Yang penting ia punya sedikitnya satu orang yang dipercaya. Beri tahu bahwa Ibu atau Bapak siap ditanya.'],
+    ['Tanyakan kenapa remaja perlu makanan yang mengandung zat besi.', 'Untuk membuat hemoglobin. Remaja perempuan lebih mudah kekurangan karena menstruasi.']
+  ],
+  warisan: [
+    ['Tanyakan ciri apa pada {n} yang mirip ayah, ibu, atau neneknya.', 'Setengah gennya dari ibu dan setengah dari ayah. Ciri kakek dan nenek juga bisa muncul lagi.'],
+    ['Buat tempe atau roti bersama. Tanyakan kenapa raginya tidak boleh diberi air mendidih.', 'Raginya mati, jadi adonannya tidak mengembang.']
+  ],
+  listrik: [
+    ['Ajak {n} membaca daya tiga alat di rumah, lalu hitung energinya kalau dipakai 2 jam.', 'Energi (kWh) = daya (kW) × lama (jam). Contoh: 0,3 kW × 2 jam = 0,6 kWh.'],
+    ['Tanyakan kenapa lampu lain tetap menyala saat satu lampu di rumah mati.', 'Rangkaian di rumah dipasang paralel, jadi tiap lampu punya jalurnya sendiri.']
+  ],
+  isu: [
+    ['Ajak {n} memeriksa tempat yang menampung air di sekitar rumah.', 'Cari jentik di bak, pot, dan talang. Kuras atau tutup kalau ada.'],
+    ['Tanyakan dua cara menghemat listrik di rumah.', 'Contohnya mematikan lampu siang hari dan mencabut pengisi daya yang tidak dipakai.']
+  ],
   tekanan: [
     ['Minta {n} menekan plastisin atau adonan dengan telapak tangan, lalu dengan ujung jari. Tanyakan mana yang lebih dalam.', 'Ujung jari. Gayanya sama, luasnya lebih kecil, jadi tekanannya lebih besar.'],
     ['Masukkan telur ke segelas air, lalu tambahkan garam sedikit demi sedikit. Tanyakan kenapa telurnya naik.', 'Garam membuat massa jenis air bertambah sampai lebih besar daripada massa jenis telur.'],

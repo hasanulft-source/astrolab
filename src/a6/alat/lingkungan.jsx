@@ -1,0 +1,47 @@
+// Alat interaktif Bab Isu-Isu Lingkungan: rumah bebas jentik, selimut gas rumah kaca, cadangan energi, lumbung pangan, dan jejak karbon perjalanan.
+import { useState } from 'react';
+import { getar } from '../pegas';
+import { Sekat } from '../dasar';
+import { Bacaan, Geser, Misi, Panah, Panggung, angka, sat } from './dasar-alat';
+
+const Pilihan = ({ nama, isi, nilai, ubah }) => <div className="a-sekat-alat"><small>{nama}</small><Sekat nama={nama} isi={isi} nilai={nilai} ubah={i => { ubah(i); getar(6); }} /></div>;
+const Rumah = ({ x, y, w }) => <g transform={`translate(${x} ${y})`}><path d="M-13 0V16H13V0" fill="#f6eedd" stroke="#8a7a5c" strokeWidth="1.5" /><path d="M-18 2L0 -13L18 2z" fill={w} /><rect x="-4" y="5" width="8" height="11" fill="#8a5a3a" /></g>;
+
+// ─── Angka bebas jentik di 20 rumah ───
+const URUT = [7, 2, 15, 11, 18, 4, 9, 0, 13, 6, 16, 1, 10, 19, 5, 14, 3, 8, 17, 12];
+export function RumahJentik({ misi, onBeres }) {
+  const [n, setN] = useState(8), bebas = new Set(URUT.slice(0, n)), p = n / 20 * 100;
+  return <><Panggung t={196} label={`${n} dari 20 rumah bebas jentik, ${p} persen`}><rect width="360" height="196" fill="#dcedd0" />{Array.from({ length: 20 }, (_, i) => { const x = 44 + (i % 5) * 68, y = 26 + Math.floor(i / 5) * 46, b = bebas.has(i); return <g key={i}><Rumah x={x} y={y} w={b ? '#3f8f5f' : '#d2483a'} />{!b && <g><rect x={x + 17} y={y + 3} width="12" height="13" rx="2" fill="#7fb8d6" stroke="#4e7f96" strokeWidth="1.4" /><path d={`M${x + 20} ${y + 8}q2 3 1 5M${x + 25} ${y + 7}q-2 3 0 6`} stroke="#17323a" strokeWidth="1.4" fill="none" /></g>}</g>; })}</Panggung>
+    <Geser nama="Rumah yang sudah 3M" nilai={n} min={0} maks={20} satuan="rumah" w="petrol" ubah={setN} /><Bacaan isi={[['Berjentik', sat(20 - n, 'rumah'), 'karang'], ['Angka bebas jentik', `${angka(p)}%`, 'petrol']]} />{misi && <Misi {...misi} beres={p >= misi.p} onBeres={onBeres} />}</>;
+}
+
+// ─── Gas rumah kaca. Model sederhana: suhu naik 3 °C tiap CO₂ menjadi dua kali 280 ppm ───
+export function SelimutBumi({ misi, onBeres }) {
+  const [C, setC] = useState(280), d = 3 * Math.log2(C / 280), T = 14 + d, k = (C - 280) / 280, n = Math.round(1 + k * 3);
+  return <><Panggung t={200} label={`Karbon dioksida ${C} ppm, suhu rata-rata ${angka(T, 1)} derajat Celsius`}><rect width="360" height="200" fill="#16314a" /><circle cx="26" cy="20" r="40" fill="#f7c948" /><ellipse cx="180" cy="232" rx="260" ry="78" fill="#3f8f5f" /><path d="M0 196Q90 150 180 156T360 178V200H0z" fill="#4fa36e" /><ellipse cx="180" cy="236" rx="290" ry="138" fill="none" stroke={`rgba(244,190,120,${.28 + k * .5})`} strokeWidth={12 + k * 26} />
+    <Panah x1={58} y1={42} x2={126} y2={146} w="#f7c948" t={6} />{[0, 1, 2, 3, 4].map(i => { const x = 172 + i * 38, balik = i < n; return balik ? <path key={i} d={`M${x} 152V${108}q9 -9 18 0V${138}m-6 -8l6 8l6 -8`} fill="none" stroke="#ff8a5c" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /> : <Panah key={i} x1={x} y1={152} x2={x} y2={34} w="#ff8a5c" t={4} />; })}<text x="110" y="24" fill="#fff" className="a-kecil-alat">cahaya masuk</text><text x="350" y="24" textAnchor="end" fill="#fff" className="a-kecil-alat">panas keluar</text></Panggung>
+    <Geser nama="CO₂ di udara" nilai={C} min={280} maks={560} langkah={20} satuan="ppm" w="karang" ubah={setC} /><Bacaan isi={[['Suhu rata-rata', sat(T, '°C', 1), 'karang'], ['Kenaikan', sat(d, '°C', 1), 'amber']]} />{misi && <Misi {...misi} beres={C === misi.C} onBeres={onBeres} />}</>;
+}
+
+// ─── Cadangan 600 juta ton, dipakai tiap tahun ───
+export function CadanganEnergi({ misi, onBeres }) {
+  const [P, setP] = useState(30), [r, setR] = useState(0), F = P * (1 - r / 100), t = 600 / F, m = Math.min(1, t / 100);
+  return <><Panggung t={170} label={`Pemakaian batu bara ${angka(F, 1)} juta ton setahun, cadangan cukup ${angka(t)} tahun`}><path d="M20 40H150V150H20z" fill="#b98f5a" /><path d="M20 40H150V56H20z" fill="#6fae4a" />{Array.from({ length: 24 }, (_, i) => <rect key={i} x={28 + (i % 6) * 20} y={68 + Math.floor(i / 6) * 19} width="15" height="13" rx="3" fill="#2b3237" />)}<text x="85" y="30" textAnchor="middle" className="a-kecil-alat">cadangan 600 juta ton</text><text x="180" y="42" className="a-kecil-alat">cukup untuk</text><text x="180" y="72" className="a-besar">{sat(t, 'tahun', 0)}</text><rect x="180" y="92" width="160" height="16" rx="8" fill="var(--alur)" /><rect x="180" y="92" width={160 * m} height="16" rx="8" fill={t < 30 ? '#d2483a' : t < 60 ? '#e0a21a' : '#3f8f5f'} style={{ transition: 'width .3s' }} /><text x="180" y="126" className="a-kecil-alat">0</text><text x="340" y="126" textAnchor="end" className="a-kecil-alat">100 tahun</text></Panggung>
+    <Geser nama="Kebutuhan energi" nilai={P} min={10} maks={40} langkah={5} satuan="juta ton" w="karang" ubah={setP} /><Geser nama="Diganti energi terbarukan" nilai={r} min={0} maks={80} langkah={10} tulis={x => `${x}%`} w="petrol" ubah={setR} /><Bacaan isi={[['Batu bara setahun', sat(F, 'juta ton', 1), 'karang'], ['Cukup untuk', sat(t, 'tahun', 0), 'petrol']]} />{misi && <Misi {...misi} beres={P === misi.P && t >= misi.t - 1e-9} onBeres={onBeres} />}</>;
+}
+
+// ─── Lumbung: 3 ton beras tiap hektare setahun, 100 kg tiap orang setahun ───
+export function LumbungPangan({ misi, onBeres }) {
+  const [L, setL] = useState(60), [N, setN] = useState(2400), [b, setB] = useState(20), ada = L * 3 * (1 - b / 100), perlu = N * .1, k = 116 / 300, cukup = ada >= perlu - 1e-9;
+  return <><Panggung t={176} label={`Beras tersedia ${angka(ada)} ton, diperlukan ${angka(perlu)} ton`}><path d="M96 146H350M96 146V20" stroke="var(--tinta)" strokeWidth="2" />{[0, 100, 200, 300].map(v => <g key={v}><path d={`M96 ${146 - v * k}H350`} stroke="var(--garis)" strokeWidth="1.2" /><text x="90" y={150 - v * k} textAnchor="end" className="a-kecil-alat">{v}</text></g>)}<text x="96" y="13" className="a-kecil-alat">beras (ton)</text><rect x="132" y={146 - ada * k} width="70" height={ada * k} rx="6" fill={cukup ? '#3f8f5f' : '#d2483a'} style={{ transition: 'all .3s' }} /><rect x="248" y={146 - perlu * k} width="70" height={perlu * k} rx="6" fill="#e0a21a" style={{ transition: 'all .3s' }} /><text x="167" y="164" textAnchor="middle">tersedia</text><text x="283" y="164" textAnchor="middle">diperlukan</text><g transform="translate(36 96)"><path d="M-20 0L0 -26L20 0z" fill="#b3583a" /><rect x="-16" y="0" width="32" height="34" fill="#e8d3a6" stroke="#8a7a5c" strokeWidth="1.5" /><path d="M-24 34H24" stroke="#5a6a70" strokeWidth="4" /></g></Panggung>
+    <Geser nama="Luas sawah" nilai={L} min={40} maks={100} langkah={10} satuan="ha" w="petrol" ubah={setL} /><Geser nama="Penduduk" nilai={N} min={1200} maks={3000} langkah={200} satuan="orang" w="karang" ubah={setN} /><Geser nama="Beras terbuang" nilai={b} min={0} maks={30} langkah={5} tulis={x => `${x}%`} ubah={setB} /><Bacaan isi={[['Tersedia', sat(ada, 'ton', 1), 'petrol'], ['Diperlukan', sat(perlu, 'ton', 1), 'amber'], [cukup ? 'Lebih' : 'Kurang', sat(Math.abs(ada - perlu), 'ton', 1), 'karang']]} />{misi && <Misi {...misi} beres={cukup && L === misi.L && N === misi.N} onBeres={onBeres} />}</>;
+}
+
+// ─── Jejak karbon perjalanan ke sekolah. Angkanya pengandaian: gram CO₂ tiap km untuk satu orang ───
+const KENDARAAN = [['Sepeda', 0], ['Angkot', 40], ['Motor', 90], ['Mobil', 200]];
+export function JejakJalan({ misi, onBeres }) {
+  const [k, setK] = useState(3), [s, setS] = useState(6), [n, e] = KENDARAAN[k], g = e * s, m = g * 25 / 1000, w = Math.min(12, Math.round(g / 100));
+  return <><Pilihan nama="Kendaraan" isi={KENDARAAN.map(x => x[0])} nilai={k} ubah={setK} /><Panggung t={156} label={`${n}, ${s} kilometer sehari, ${angka(m, 2)} kilogram karbon dioksida sebulan`}><rect width="360" height="112" fill="#cfe8f3" /><path d="M0 112H360V156H0z" fill="#7d8a90" /><path d="M0 134H360" stroke="#fff" strokeWidth="3" strokeDasharray="18 14" />{Array.from({ length: w }, (_, i) => <circle key={i} cx={92 - (i % 4) * 21} cy={94 - Math.floor(i / 4) * 25 - (i % 2) * 7} r={13 - (i % 3)} fill="#8a9399" opacity=".75" />)}
+    <g transform="translate(180 118)">{k === 3 && <><path d="M-62 -6V-26L-34 -30L-20 -50H26L44 -30L62 -24V-6z" fill="#d2483a" /><path d="M-14 -45H4V-31H-26zM10 -45H24L36 -31H10z" fill="#dff1f7" /></>}{k === 1 && <><rect x="-66" y="-60" width="132" height="54" rx="9" fill="#3b7fd0" /><path d="M-56 -50H-30V-32H-56zM-24 -50H2V-32H-24zM8 -50H34V-32H8zM40 -50H60V-32H40z" fill="#dff1f7" /></>}{k === 2 && <><path d="M-30 -8L-14 -30H14L22 -46H34M22 -44L36 -8" stroke="#d2483a" strokeWidth="9" fill="none" strokeLinecap="round" strokeLinejoin="round" /><path d="M-26 -34H8" stroke="#17323a" strokeWidth="8" strokeLinecap="round" /></>}{k === 0 && <path d="M-34 -8L-14 -40H22L0 -8L-14 -40M-34 -8H0M22 -40L36 -8M22 -40L18 -52H30M-20 -46H-6" stroke="#0f7f88" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />}{(k === 0 || k === 2 ? [-34, 36] : [-38, 40]).map(x => <circle key={x} cx={x} cy="-6" r={k === 0 ? 19 : 13} fill={k === 0 ? 'none' : '#2b3237'} stroke={k === 0 ? '#2b3237' : '#aab4b8'} strokeWidth="4" />)}</g></Panggung>
+    <Geser nama="Jarak pergi pulang" nilai={s} min={1} maks={12} satuan="km" w="petrol" ubah={setS} /><Bacaan isi={[['Tiap hari', sat(g, 'g CO₂'), 'amber'], ['Sebulan, 25 hari', sat(m, 'kg CO₂', 2), 'karang']]} />{misi && <Misi {...misi} beres={s === misi.s && g > 0 && m <= misi.m} onBeres={onBeres} />}</>;
+}

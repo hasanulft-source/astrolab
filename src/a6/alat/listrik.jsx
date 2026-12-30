@@ -1,0 +1,91 @@
+// Alat interaktif Bab Listrik, Magnet, dan Energi Alternatif: balon digosok, dua muatan, aliran arus, hukum Ohm, rangkaian lampu,
+// tagihan listrik, kompas di sekitar magnet, elektromagnet, trafo, dan panel surya.
+import { useState } from 'react';
+import { getar } from '../pegas';
+import { Sekat } from '../dasar';
+import { Bacaan, Geser, Misi, Panah, Panggung, angka, sat } from './dasar-alat';
+import { useWaktu } from './gelombang';
+
+const Pilihan = ({ nama, isi, nilai, ubah }) => <div className="a-sekat-alat"><small>{nama}</small><Sekat nama={nama} isi={isi} nilai={nilai} ubah={i => { ubah(i); getar(6); }} /></div>;
+const MERAH = '#d2483a', BIRU = '#3b7fd0', KUNING = '#f7c948', KAWAT = '#5a6a70';
+const Tanda = ({ x, y, p, r = 9 }) => <g><circle cx={x} cy={y} r={r} fill={p ? MERAH : BIRU} /><path d={p ? `M${x - r * .5} ${y}H${x + r * .5}M${x} ${y - r * .5}V${y + r * .5}` : `M${x - r * .5} ${y}H${x + r * .5}`} stroke="#fff" strokeWidth={r * .28} strokeLinecap="round" /></g>;
+const Lampu = ({ x, y, t = 0, r = 17, mati }) => <g opacity={mati ? .35 : 1}>{t > .02 && <circle cx={x} cy={y} r={r + 7 + t * 15} fill={KUNING} opacity={.16 + t * .3} />}<circle cx={x} cy={y} r={r} fill={mati ? 'none' : t > .02 ? `rgb(${247},${Math.round(225 - t * 18)},${Math.round(190 - t * 120)})` : '#e4eaec'} stroke={KAWAT} strokeWidth="3" strokeDasharray={mati ? '5 5' : undefined} />{!mati && <path d={`M${x - r * .5} ${y + r * .3}l${r * .25} ${-r * .6}l${r * .25} ${r * .6}l${r * .25} ${-r * .6}l${r * .25} ${r * .6}`} fill="none" stroke={t > .02 ? '#a8521f' : KAWAT} strokeWidth="2" />}</g>;
+const Baterai = ({ x, y, teks }) => <g><rect x={x - 32} y={y - 13} width="60" height="26" rx="5" fill="#2e4a52" /><rect x={x + 28} y={y - 6} width="6" height="12" rx="2" fill="#8a9ba1" /><rect x={x + 10} y={y - 13} width="18" height="26" rx="5" fill="#e0a21a" /><text x={x - 10} y={y + 5} textAnchor="middle" className="a-tebal" fill="#fff">{teks}</text></g>;
+
+// ─── Balon digosok ke rambut ───
+export function GosokBalon({ misi, onBeres }) {
+  const [n, setN] = useState(0), P = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]];
+  return <><Panggung t={176} label={`Sesudah ${n} kali gosok, balon bermuatan minus ${n} dan rambut plus ${n}`}><circle cx="96" cy="112" r="50" fill="#e9b98c" /><path d="M46 108Q44 52 96 52T146 108Q132 78 96 78T46 108z" fill="#4a3428" />{n > 1 && [-34, -17, 0, 17, 34].map((d, i) => <path key={i} d={`M${96 + d} 56q${n * 1.4} ${-n * 2.6} ${n * 3.4} ${-n * 4.2 + Math.abs(d) * .3}`} stroke="#4a3428" strokeWidth="3.4" fill="none" strokeLinecap="round" />)}<circle cx="80" cy="110" r="4" fill="#33251c" /><circle cx="112" cy="110" r="4" fill="#33251c" /><path d="M84 132q12 9 24 0" stroke="#33251c" strokeWidth="3" fill="none" strokeLinecap="round" />
+    <ellipse cx="258" cy="74" rx="56" ry="62" fill="#ee8d9c" /><path d="M258 136l-7 11h14z" fill="#d86b7c" /><path d="M258 147q-10 12 0 24" stroke="#8a9ba1" strokeWidth="2" fill="none" />
+    {P.map(([a, b], i) => <g key={i}><Tanda x={228 + a * 30} y={52 + b * 38} p />{<Tanda x={239 + a * 30} y={64 + b * 38} />}{i < 6 - n && <Tanda x={65 + a * 31 + 11} y={148 - (1 - b) * 88 + 4} r={8} />}<Tanda x={65 + a * 31} y={148 - (1 - b) * 88} p r={8} /></g>)}{P.slice(0, n).map((_, i) => <g key={'b' + i}><Tanda x={218 + i * 16} y={118 - Math.abs(i - 2.5) * 2} /></g>)}</Panggung>
+    <Geser nama="Gosokan" nilai={n} min={0} maks={6} satuan="kali" w="karang" ubah={setN} /><Bacaan isi={[['Muatan balon', n ? `−${n}` : 'netral', 'petrol'], ['Muatan rambut', n ? `+${n}` : 'netral', 'karang']]} />{misi && <Misi {...misi} beres={n === 6} onBeres={onBeres} />}</>;
+}
+
+// ─── Dua muatan: jenis dan jarak ───
+export function DuaMuatan({ misi, onBeres }) {
+  const [a, setA] = useState(0), [b, setB] = useState(1), [d, setD] = useState(4), F = 144 / (d * d), tolak = a === b, s = d * 22, x1 = 180 - s, x2 = 180 + s, p = 14 + Math.sqrt(F) * 4;
+  return <><Pilihan nama="Bola kiri" isi={['Positif', 'Negatif']} nilai={a} ubah={setA} /><Pilihan nama="Bola kanan" isi={['Positif', 'Negatif']} nilai={b} ubah={setB} /><Panggung t={150} label={`${tolak ? 'Tolak-menolak' : 'Tarik-menarik'}, gaya ${angka(F)} satuan`}><path d={`M${x1} 14V50M${x2} 14V50M10 14H350`} stroke={KAWAT} strokeWidth="2.4" /><Tanda x={x1} y={64} p={!a} r={17} /><Tanda x={x2} y={64} p={!b} r={17} />
+    <Panah x1={x1} y1={100} x2={x1 + (tolak ? -p : Math.min(p, s - 3))} y2={100} w="var(--amber)" t={6} /><Panah x1={x2} y1={100} x2={x2 + (tolak ? p : -Math.min(p, s - 3))} y2={100} w="var(--amber)" t={6} /><path d={`M${x1} 122H${x2}M${x1} 117v10M${x2} 117v10`} stroke="var(--tinta)" strokeWidth="1.8" /><text x="180" y="142" textAnchor="middle">{sat(d, 'cm')}</text></Panggung>
+    <Geser nama="Jarak" nilai={d} min={2} maks={6} satuan="cm" w="petrol" ubah={setD} /><Bacaan isi={[['Yang terjadi', tolak ? 'saling menolak' : 'saling menarik', 'karang'], ['Besar gaya', sat(F, 'mN', 1), 'amber']]} />{misi && <Misi {...misi} beres={tolak === misi.tolak && d === misi.d} onBeres={onBeres} />}</>;
+}
+
+// ─── Aliran muatan dalam kawat ───
+export function AliranArus({ misi, onBeres }) {
+  const [Q, setQ] = useState(6), [t, setT] = useState(6), I = Q / t, w = useWaktu(), J = 14;
+  return <><Panggung t={140} label={`${Q} coulomb dalam ${t} detik, arusnya ${angka(I, 2)} ampere`}><rect x="0" y="36" width="360" height="62" fill="#e7a35c" /><rect x="0" y="36" width="360" height="9" fill="#f3c48d" /><rect x="0" y="89" width="360" height="9" fill="#c07d38" />{Array.from({ length: J }, (_, i) => { const x = 372 - ((w * I * 46 + i * 27) % 384); return <Tanda key={i} x={x} y={i % 2 ? 57 : 78} r={8} />; })}<path d="M180 26V108" stroke="var(--karang)" strokeWidth="3" strokeDasharray="6 5" /><Panah x1={246} y1={18} x2={318} y2={18} w="var(--karang)" /><text x="240" y="22" textAnchor="end">arah arus</text><Panah x1={114} y1={124} x2={42} y2={124} w={BIRU} /><text x="122" y="128">arah elektron</text></Panggung>
+    <Geser nama="Muatan yang lewat" nilai={Q} min={2} maks={24} langkah={2} satuan="C" w="petrol" ubah={setQ} /><Geser nama="Waktu" nilai={t} min={2} maks={12} langkah={2} satuan="s" ubah={setT} /><Bacaan isi={[['Kuat arus', sat(I, 'A', 2), 'karang']]} />{misi && <Misi {...misi} beres={Math.abs(I - misi.I) < 1e-9} onBeres={onBeres} />}</>;
+}
+
+// ─── Hukum Ohm ───
+export function OhmLampu({ misi, onBeres }) {
+  const [V, setV] = useState(3), [R, setR] = useState(12), I = V / R, w = useWaktu(), P = s => { s %= 760; return s < 260 ? [50 + s, 30] : s < 380 ? [310, 30 + s - 260] : s < 640 ? [310 - (s - 380), 150] : [50, 150 - (s - 640)]; };
+  return <><Panggung t={184} label={`Tegangan ${V} volt, hambatan ${R} ohm, arus ${angka(I, 2)} ampere`}><rect x="50" y="30" width="260" height="120" rx="4" fill="none" stroke={KAWAT} strokeWidth="5" />{Array.from({ length: 12 }, (_, i) => { const [x, y] = P(w * I * 130 + i * 63.33); return <circle key={i} cx={x} cy={y} r="4.6" fill="var(--amber)" />; })}<Baterai x={180} y={150} teks={sat(V, 'V')} /><circle cx="110" cy="30" r="19" fill="#fff" stroke={KAWAT} strokeWidth="3" /><text x="110" y="36" textAnchor="middle" className="a-tebal" fill="#17323a">A</text><Lampu x={226} y={30} t={Math.min(1, I)} /><text x="180" y="86" textAnchor="middle" className="a-besar">{sat(I, 'A', 2)}</text><text x="180" y="106" textAnchor="middle" className="a-kecil-alat">lampu {sat(R, 'Ω')}</text></Panggung>
+    <Geser nama="Tegangan" nilai={V} min={1.5} maks={12} langkah={1.5} satuan="V" w="karang" ubah={setV} /><Geser nama="Hambatan" nilai={R} min={6} maks={24} langkah={3} satuan="Ω" w="petrol" ubah={setR} /><Bacaan isi={[['Tegangan', sat(V, 'V'), 'karang'], ['Hambatan', sat(R, 'Ω'), 'petrol'], ['Arus', sat(I, 'A', 2), 'amber']]} />{misi && <Misi {...misi} beres={Math.abs(I - misi.I) < 1e-9 && (misi.V == null || V === misi.V)} onBeres={onBeres} />}</>;
+}
+
+// ─── Lampu seri atau paralel: baterai 6 V, tiap lampu 10 Ω ───
+export function LampuRangkai({ jenis = 'seri', misi, onBeres }) {
+  const seri = jenis === 'seri', [n, setN] = useState(1), [lepas, setLepas] = useState(false), nyala = seri ? (lepas ? 0 : n) : n - (lepas ? 1 : 0), Vl = seri ? (lepas ? 0 : 6 / n) : 6, It = seri ? (lepas ? 0 : 6 / (10 * n)) : .6 * nyala, t = (Vl / 6) ** 2, X = n === 1 ? [180] : n === 2 ? [120, 240] : [90, 180, 270], Y = [30, 76, 122].slice(0, n);
+  return <><Panggung t={seri ? 164 : 208} label={`${n} lampu ${jenis}${lepas ? ', satu dilepas' : ''}. Arus baterai ${angka(It, 2)} ampere`}>{seri ? <><path d="M34 40H326V130H34z" fill="none" stroke={KAWAT} strokeWidth="5" />{X.map((x, i) => { const m = lepas && i === n - 1; return <g key={i}>{m && <rect x={x - 17} y="34" width="34" height="12" fill="var(--naik)" />}<Lampu x={x} y={40} t={m ? 0 : t} mati={m} /><text x={x} y="78" textAnchor="middle" className="a-kecil-alat">{m ? 'dilepas' : sat(Vl, 'V', 1)}</text></g>; })}<Baterai x={180} y={130} teks="6 V" /></> : <><path d={`M60 30V180H300V30M60 30H300${Y.slice(1).map(y => `M60 ${y}H300`).join('')}`} fill="none" stroke={KAWAT} strokeWidth="5" />{Y.map((y, i) => { const m = lepas && i === n - 1; return <g key={i}>{m && <rect x="163" y={y - 6} width="34" height="12" fill="var(--naik)" />}<Lampu x={180} y={y} t={m ? 0 : 1} mati={m} r={15} /><text x="228" y={y - 7} className="a-kecil-alat">{m ? 'dilepas' : sat(.6, 'A')}</text></g>; })}<Baterai x={180} y={180} teks="6 V" /></>}</Panggung>
+    <Geser nama="Banyak lampu" nilai={n} min={1} maks={3} satuan="lampu" w="amber" ubah={setN} /><Pilihan nama="Lampu terakhir" isi={['Terpasang', 'Dilepas']} nilai={+lepas} ubah={i => setLepas(!!i)} /><Bacaan isi={[['Lampu menyala', `${nyala}`, 'amber'], ['Tegangan tiap lampu', nyala ? sat(Vl, 'V', 1) : '-', 'karang'], ['Arus dari baterai', sat(It, 'A', 2), 'petrol']]} />{misi && <Misi {...misi} beres={n === misi.n && lepas === !!misi.lepas} onBeres={onBeres} />}</>;
+}
+
+// ─── Tagihan listrik. Tarifnya pengandaian ───
+const ALAT = [['Lampu', 10], ['Kipas', 50], ['Setrika', 300], ['AC', 800]];
+export function TagihanListrik({ misi, onBeres }) {
+  const [k, setK] = useState(3), [t, setT] = useState(8), [n, P] = ALAT[k], W = P * t / 1000, B = W * 30, Rp = B * 1500, m = Math.min(1, B / 240);
+  return <><Pilihan nama="Alat" isi={ALAT.map(x => x[0])} nilai={k} ubah={setK} /><Panggung t={150} label={`${n} ${P} watt dipakai ${t} jam sehari, ${angka(B, 1)} kilowatt jam sebulan`}><rect x="98" y="10" width="164" height="130" rx="18" fill="#e8eef0" stroke={KAWAT} strokeWidth="4" /><rect x="116" y="26" width="128" height="40" rx="7" fill="#1e3a42" /><text x="180" y="53" textAnchor="middle" className="a-besar" fill="#9fe0b8" style={{ fontSize: 20 }}>{angka(B, 1)} kWh</text><rect x="116" y="80" width="128" height="14" rx="7" fill="#c9d4d8" /><rect x="116" y="80" width={128 * m} height="14" rx="7" fill={m > .5 ? MERAH : m > .2 ? '#e0a21a' : '#3f8f5f'} style={{ transition: 'width .3s' }} /><text x="180" y="116" textAnchor="middle" className="a-kecil-alat" fill="#17323a">meteran, 30 hari</text><text x="180" y="131" textAnchor="middle" className="a-kecil-alat" fill="#17323a">{n} {sat(P, 'W')}</text></Panggung>
+    <Geser nama="Lama tiap hari" nilai={t} min={1} maks={12} satuan="jam" w="karang" ubah={setT} /><Bacaan isi={[['Energi sehari', sat(W, 'kWh', 2), 'amber'], ['Biaya 30 hari', `Rp${angka(Rp)}`, 'karang']]} />{misi && <Misi {...misi} beres={k === misi.k && Rp <= misi.rp} onBeres={onBeres} />}</>;
+}
+
+// ─── Kompas di sekitar magnet batang ───
+const ARAH = ['kanan', 'kanan bawah', 'bawah', 'kiri bawah', 'kiri', 'kiri atas', 'atas', 'kanan atas'];
+const medan = (x, y) => { const f = (px, s) => { const dx = x - px, dy = y - 104, r = Math.hypot(dx, dy) ** 3; return [s * dx / r, s * dy / r]; }, a = f(228, 1), b = f(132, -1); return Math.atan2(a[1] + b[1], a[0] + b[0]) * 180 / Math.PI; }; // keluar dari U (kanan), masuk ke S (kiri)
+export function MedanKompas({ misi, onBeres }) {
+  const [i, setI] = useState(0), [L, setL] = useState([0]), pos = k => [180 + Math.cos(k * Math.PI / 4) * 136, 104 + Math.sin(k * Math.PI / 4) * 76], [x, y] = pos(i), ubah = k => { setI(k); setL(A => (A.includes(k) ? A : [...A, k])); };
+  return <><Panggung t={208} label={`Kompas di ${ARAH[i]} magnet`}>{[34, 66].map(h => <g key={h} fill="none" stroke="var(--garis)" strokeWidth="2.4"><path d={`M228 104C${228 + h} ${104 - h * 1.7} ${132 - h} ${104 - h * 1.7} 132 104`} /><path d={`M228 104C${228 + h} ${104 + h * 1.7} ${132 - h} ${104 + h * 1.7} 132 104`} /></g>)}<rect x="124" y="86" width="56" height="36" rx="5" fill={BIRU} /><rect x="180" y="86" width="56" height="36" rx="5" fill={MERAH} /><text x="150" y="111" textAnchor="middle" className="a-besar" fill="#fff" style={{ fontSize: 19 }}>S</text><text x="210" y="111" textAnchor="middle" className="a-besar" fill="#fff" style={{ fontSize: 19 }}>U</text>
+    {L.filter(k => k !== i).map(k => { const [a, b] = pos(k), s = medan(a, b); return <g key={k} opacity=".55" transform={`translate(${a} ${b}) rotate(${s})`}><path d="M-13 0L0 -4V4z" fill={BIRU} /><path d="M13 0L0 -4V4z" fill={MERAH} /></g>; })}<g transform={`translate(${x} ${y})`}><circle r="24" fill="#fff" stroke={KAWAT} strokeWidth="4" /><g transform={`rotate(${medan(x, y)})`}><path d="M-18 0L0 -6V6z" fill={BIRU} /><path d="M18 0L0 -6V6z" fill={MERAH} /></g><circle r="2.6" fill="#17323a" /></g></Panggung>
+    <Geser nama="Letak kompas" nilai={i} min={0} maks={7} w="petrol" tulis={k => ARAH[k]} ubah={ubah} /><Bacaan isi={[['Titik yang dicoba', `${L.length} dari 8`, 'petrol']]} />{misi && <Misi {...misi} beres={L.length === 8} onBeres={onBeres} />}</>;
+}
+
+// ─── Elektromagnet: klip = lilitan × baterai × 0,02 (kosong) atau × 0,2 (paku besi) ───
+export function Elektromagnet({ misi, onBeres }) {
+  const [N, setN] = useState(20), [b, setB] = useState(1), [besi, setBesi] = useState(0), k = Math.round(N * b * (besi ? .2 : .02)), J = N / 10;
+  return <><Pilihan nama="Inti kumparan" isi={['Kosong', 'Paku besi']} nilai={besi} ubah={setBesi} /><Panggung t={196} label={`${N} lilitan, ${b} baterai, mengangkat ${k} klip`}>{besi ? <path d="M96 38H110V60H250L272 67L250 74H110V96H96z" fill="#8a9ba1" stroke="#5a6a70" strokeWidth="2" /> : null}{Array.from({ length: J * 2 }, (_, i) => <path key={i} d={`M${128 + i * 11} 48q9 19 0 38`} stroke="#c9702a" strokeWidth="4.4" fill="none" />)}<path d={`M128 48V22H40V120M${128 + (J * 2 - 1) * 11} 86V104H66V120`} stroke="#c9702a" strokeWidth="3.4" fill="none" />{Array.from({ length: b }, (_, i) => <rect key={i} x={26 + i * 20} y="120" width="17" height="38" rx="4" fill={i % 2 ? '#e0a21a' : '#2e4a52'} />)}
+    {Array.from({ length: Math.min(30, k) }, (_, i) => <rect key={i} x={248 + (i % 5) * 13 - 14} y={78 + Math.floor(i / 5) * 17} width="7" height="14" rx="3.5" fill="none" stroke="#4e6066" strokeWidth="2" />)}<text x="150" y="150" className="a-kecil-alat">klip terangkat</text><text x="150" y="176" className="a-besar">{k}</text></Panggung>
+    <Geser nama="Lilitan" nilai={N} min={10} maks={50} langkah={10} satuan="lilitan" w="karang" ubah={setN} /><Geser nama="Baterai" nilai={b} min={1} maks={3} satuan="buah" ubah={setB} /><Bacaan isi={[['Klip terangkat', angka(k), 'petrol']]} />{misi && <Misi {...misi} beres={k >= misi.k} onBeres={onBeres} />}</>;
+}
+
+// ─── Trafo ───
+export function Trafo({ misi, onBeres }) {
+  const [p, setP] = useState(400), [s, setS] = useState(400), V = 220 * s / p, G = (x, n, w, k) => Array.from({ length: Math.max(1, Math.round(n / 100)) }, (_, i) => <path key={i} d={`M${x} ${50 + i * 10}q${k * 30} 5 0 7`} transform={`translate(${-k * 15} 0)`} stroke={w} strokeWidth="4" fill="none" />);
+  return <><Panggung t={176} label={`Primer ${p} lilitan, sekunder ${s} lilitan, tegangan keluar ${angka(V, 1)} volt`}><path d="M116 26H244V154H116zM150 58V122H210V58z" fill="#8a9ba1" fillRule="evenodd" stroke="#5a6a70" strokeWidth="2" />{G(133, p, '#c9702a', 1)}{G(227, s, '#3b7fd0', 1)}<path d="M20 50H116M20 134H116" stroke="#c9702a" strokeWidth="3" /><path d="M244 50H340M244 134H340" stroke="#3b7fd0" strokeWidth="3" /><text x="52" y="90" textAnchor="middle" className="a-kecil-alat">masuk</text><text x="52" y="110" textAnchor="middle" className="a-tebal">220 V</text><text x="306" y="90" textAnchor="middle" className="a-kecil-alat">keluar</text><text x="306" y="110" textAnchor="middle" className="a-tebal">{sat(V, 'V', 1)}</text></Panggung>
+    <Geser nama="Lilitan primer" nilai={p} min={200} maks={1000} langkah={200} w="karang" ubah={setP} /><Geser nama="Lilitan sekunder" nilai={s} min={50} maks={1000} langkah={50} w="petrol" ubah={setS} /><Bacaan isi={[['Tegangan keluar', sat(V, 'V', 1), 'petrol'], ['Jenisnya', V > 220.01 ? 'step-up' : V < 219.99 ? 'step-down' : 'sama besar', 'amber']]} />{misi && <Misi {...misi} beres={Math.abs(V - misi.V) < .01} onBeres={onBeres} />}</>;
+}
+
+// ─── Panel surya: 200 W tiap m² saat Matahari tegak ───
+export function PanelSurya({ misi, onBeres }) {
+  const [j, setJ] = useState(8), [A, setA] = useState(2), s = Math.sin((j - 6) / 12 * Math.PI), P = Math.max(0, Math.round(200 * A * s)), a = Math.PI * (1 - (j - 6) / 12), x = 180 + Math.cos(a) * 150, y = 132 - Math.sin(a) * 104;
+  return <><Panggung t={196} label={`Pukul ${j}, panel ${A} meter persegi, daya ${P} watt`}><rect width="360" height="150" fill={s < .3 ? '#f4c79a' : '#bfe4f2'} style={{ transition: 'fill .4s' }} /><circle cx={x} cy={y} r="17" fill={KUNING} /><path d="M0 150H360V196H0z" fill="#8bbf6a" /><path d="M96 150V112L180 82L264 112V150z" fill="#f3ead8" stroke="#b9a886" strokeWidth="2" /><path d="M84 116L180 78L276 116" fill="none" stroke="#b3583a" strokeWidth="9" strokeLinejoin="round" /><rect x="168" y="118" width="24" height="32" fill="#9c6b45" />{Array.from({ length: A }, (_, i) => <g key={i} transform={`translate(${30 + i * 52} 158)`}><path d="M6 0H46L40 26H0z" fill="#1f4e79" stroke="#dfe8ec" strokeWidth="2" /><path d="M26 0L20 26M3 13H43" stroke="#7fb0d6" strokeWidth="1.4" /></g>)}</Panggung>
+    <Geser nama="Pukul" nilai={j} min={6} maks={18} w="amber" tulis={k => `${String(k).padStart(2, '0')}.00`} ubah={setJ} /><Geser nama="Luas panel" nilai={A} min={1} maks={6} satuan="m²" w="petrol" ubah={setA} /><Bacaan isi={[['Daya panel', sat(P, 'W'), 'karang']]} />{misi && <Misi {...misi} beres={P >= misi.P} onBeres={onBeres} />}</>;
+}
