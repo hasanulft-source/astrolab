@@ -2,7 +2,7 @@
 // Angkanya sengaja berbeda dari asesmen. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya. g = 10 m/s², gesekan diabaikan kecuali disebut.
 import { DorongUsaha, GigiSepeda, KatrolTali, KelapaJatuh, PapanMiring, TuasBatu } from '../../alat/usaha';
 import { Pilah } from '../../alat/ukur';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const bukan = (r, buat, tolak) => { let x; do x = buat(r); while (tolak(x)); return x; }, b = x => +x.toFixed(6);
 
@@ -134,6 +134,7 @@ const P3 = {
     langkah('Kalau KM kurang dari 1',
       cek('Penjepit roti gayanya justru lebih besar daripada beban. Kenapa tetap dipakai?', ['Ujungnya bergerak lebih jauh dan lebih cepat', 'Usahanya menjadi lebih kecil', 'Rotinya menjadi lebih ringan'], 'Lengan bawahmu juga tuas jenis 3: ototnya bergerak sedikit, tanganmu bergerak jauh.', 'Kalau gayanya rugi, apa yang untung?')),
     langkah('Ringkasan',
+      lab('Tarik beban dari tiga jarak, baca neracanya, lalu buktikan usahanya tetap sama.'),
       catat('**KM = lk / lb = w / F**', 'Lengan kuasa lebih panjang: gayanya lebih kecil.', 'Yang di tengah: jenis 1 **tumpu**, jenis 2 **beban**, jenis 3 **kuasa**.', 'Gaya lebih kecil dibayar dengan gerakan lebih jauh.'))
   ],
   latihan: [
@@ -180,6 +181,7 @@ const P4 = {
       banding(['Diangkat langsung', 'amber', '600 N sejauh 1,5 m', 'Usaha 900 J'], ['Lewat papan 6 m', 'petrol', '150 N sejauh 6 m', 'Usaha 900 J']),
       cek('Pesawat sederhana tidak bisa memperkecil…', ['Usaha', 'Gaya', 'Rasa lelah saat mengangkat'], 'Kenyataannya usahanya malah sedikit lebih besar karena ada gesekan.', 'Bandingkan angka terakhir di kedua kotak.')),
     langkah('Ringkasan',
+      lab('Coba katrol tetap, bebas, dan majemuk, lalu tarik beban di papan miring.'),
       catat('Katrol tetap **KM 1**, katrol bebas **KM 2**, majemuk **KM = n**.', '**F = w / n**', 'Bidang miring: **KM = s / h**, lalu **F = w / KM**.', 'Gayanya berkurang, jaraknya bertambah, **usahanya tetap**.'))
   ],
   latihan: [

@@ -2,7 +2,7 @@
 // Angkanya sengaja berbeda dari asesmen. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya.
 import { BacaTensi, CocokDarah, CurahJantung, EnergiPiring, JalanMakanan, PutarJantung } from '../../alat/tubuh';
 import { Pilah } from '../../alat/ukur';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const bukan = (r, buat, tolak) => { let x; do x = buat(r); while (tolak(x)); return x; }, b = x => +x.toFixed(6);
 
@@ -132,6 +132,7 @@ const P3 = {
     langkah('Plasma dalam mL',
       cekAngka('Volume darah Ilham 4.200 mL dan 55% di antaranya plasma. Berapa volume plasmanya?', 2310, 'mL', '0,55 × 4.200 = 2.310.', 'Ubah 55% menjadi 0,55.', 'volume plasma = 0,55 × 4.200 mL = 2.310 mL')),
     langkah('Ringkasan',
+      lab('Ikuti setetes darah melewati empat ruang jantung, lalu hitung berapa liter yang dipompa tiap menit.'),
       catat('Darah: **plasma, sel darah merah, sel darah putih, keping darah**.', 'Kanan miskin O₂, kiri kaya O₂. **Serambi** menerima, **bilik** memompa.', 'Peredaran **kecil** ke paru-paru, **besar** ke seluruh tubuh.', '**C = d × V**'))
   ],
   latihan: [

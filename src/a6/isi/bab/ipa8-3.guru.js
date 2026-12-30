@@ -22,7 +22,7 @@ const bekal = [
   {
     perangkat: 'Anchor Sheet 3.3 dan LKPD 3.3', video: '', siapkan: 'Penggaris 30 cm, penghapus sebagai tumpuan, koin yang sama, gunting, pinset, pembuka botol',
     inti: 'KM = lk / lb. Lengan kuasa yang lebih panjang membuat gayanya lebih kecil.',
-    alur: [['Fenomena', '10 menit', 'Satu koin mengangkat tiga koin. Bagaimana caranya?'], ['Percobaan', '35 menit', 'Geser tumpuan, catat lk, lb, dan banyak koin.'], ['Temukan pola', '25 menit', 'Bandingkan lk / lb dengan w / F.'], ['Tiga jenis', '25 menit', 'Kelompokkan alat nyata di meja.'], ['Penutup', '15 menit', 'Hitung dua soal linggis.']],
+    alur: [['Fenomena', '10 menit', 'Satu koin mengangkat tiga koin. Bagaimana caranya?'], ['Percobaan', '35 menit', 'Geser tumpuan, catat lk, lb, dan banyak koin. Bisa juga di Lab Pesawat Sederhana dengan LKPD 3.3 versi Lab.'], ['Temukan pola', '25 menit', 'Bandingkan lk / lb dengan w / F.'], ['Tiga jenis', '25 menit', 'Kelompokkan alat nyata di meja.'], ['Penutup', '15 menit', 'Hitung dua soal linggis.']],
     miskonsepsi: [['Tuas memperkecil usaha.', 'Ukur jarak turun tangan dan naiknya beban.'], ['Tuas jenis 3 tidak berguna.', 'Gerakannya lebih jauh dan lebih cepat.'], ['Lengan diukur dari ujung ke ujung.', 'Selalu dari titik tumpu.']],
     tanya: [['Berat tongkatnya dihitung?', 'Di SMP diabaikan supaya sederhana.'], ['Lengan kita tuas jenis berapa?', 'Jenis 3. Siku tumpuannya, otot bisep kuasanya, telapak tangan bebannya.'], ['Benarkah Archimedes bisa mengangkat bumi?', 'Itu ungkapan. Tuasnya harus sangat panjang dan perlu tumpuan di luar bumi.']],
     atas: 'Hitung letak tumpuan supaya tongkat 210 cm punya KM 6.', bawah: 'Tandai tumpu, beban, dan kuasa dengan tiga warna stiker pada alat nyata.'
@@ -30,7 +30,7 @@ const bekal = [
   {
     perangkat: 'Anchor Sheet 3.4 dan LKPD 3.4', video: '', siapkan: 'Katrol tetap dan bebas, neraca pegas, beban 200 g, papan, buku sebagai ganjal',
     inti: 'Gaya diperkecil dengan memperpanjang jarak. Usahanya tetap.',
-    alur: [['Fenomena', '10 menit', 'Timba sumur: beratnya sama, kenapa terasa lebih mudah?'], ['Katrol', '30 menit', 'Ukur gaya tanpa katrol, katrol tetap, katrol bebas.'], ['Bidang miring', '30 menit', 'Ukur gaya tarik pada tiga panjang papan.'], ['Hitung', '25 menit', 'F = w / n dan KM = s / h.'], ['Penutup', '15 menit', 'Bandingkan F × s. Terbitkan T2.']],
+    alur: [['Fenomena', '10 menit', 'Timba sumur: beratnya sama, kenapa terasa lebih mudah?'], ['Katrol', '30 menit', 'Ukur gaya tanpa katrol, katrol tetap, katrol bebas.'], ['Bidang miring', '30 menit', 'Ukur gaya tarik pada tiga panjang papan. Kalau katrolnya kurang, pakai Lab Pesawat Sederhana dengan LKPD 3.4 versi Lab.'], ['Hitung', '25 menit', 'F = w / n dan KM = s / h.'], ['Penutup', '15 menit', 'Bandingkan F × s. Terbitkan T2.']],
     miskonsepsi: [['Katrol tetap meringankan beban.', 'Baca neraca pegasnya. Angkanya hampir sama.'], ['Semua tali dihitung.', 'Hanya yang menopang beban.'], ['Papan panjang menghemat usaha.', 'Hitung gaya kali jaraknya.']],
     tanya: [['Kenapa hasil ukur lebih besar dari hitungan?', 'Ada gesekan dan berat katrolnya.'], ['Sekrup kenapa bidang miring?', 'Potong kertas segitiga, lilitkan pada pensil. Terbentuk ulirnya.'], ['Derek proyek memakai apa?', 'Katrol majemuk dan lengan besar sebagai tuas.']],
     atas: 'Hitung efisiensi papan dari gaya yang terukur dan gaya hasil hitungan.', bawah: 'Warnai tali penopang di gambar sebelum menghitungnya.'

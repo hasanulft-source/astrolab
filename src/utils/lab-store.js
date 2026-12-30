@@ -242,6 +242,116 @@ const LAB_VIII = [
     },
     tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
   },
+  {
+    id: "jantung", judul: "Lab Jantung", topik: "Ruang jantung, peredaran darah, dan curah jantung", lkpd: "LKPD 1.3 versi Lab",
+    mapel: "IPA", jenjang: "VIII", nomorBab: 1, bab: "Bab 1 — Sistem Pencernaan dan Peredaran Darah pada Manusia",
+    url: "/lab/jantung.html", mb: 3, data: 22, sela: 5, temuan: "ke mana tiap bilik memompa darah", isi: "nama ruang, jalur darah, tebal dinding, denyut, curah jantung, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", kenali: "Mengenali empat ruang jantung", ikuti: r => `Mengikuti setetes darah, ${Math.min(5, (r.baris || 0) + 1)} dari 5`, dinding: "Mengukur tebal dinding bilik", dugaan2: "Menebak jantung saat berlari",
+      denyut: r => `Menghitung denyut saat ${["istirahat", "olahraga ringan", "olahraga berat"][r.baris || 0] || "istirahat"}`, banding: "Membandingkan tiga kondisi", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { denyut: 6, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Bilik kanan memompa darah ke…", opsi: ["Seluruh tubuh", "Paru-paru", "Serambi kiri"], benar: 1 },
+      { kunci: "d2", tanya: "Saat kamu berolahraga, yang bertambah dari jantungmu…", opsi: ["Denyutnya saja", "Volume tiap detaknya saja", "Denyut dan volume tiap detaknya"], benar: 2 },
+    ],
+    salah: {
+      sisi: "Kanan dan kiri jantung tertukar", ruang: "Serambi dan bilik tertukar", jalur: "Urutan peredaran darahnya belum tepat", dinding: "Tebal dinding belum dihubungkan dengan jauhnya jalan darah", mistar: "Salah membaca mistar", balik: "Pembagian terbalik",
+      lupdup: "Satu detak dihitung dua (lub dan dub)", denyut: "Jumlah detaknya salah hitung", pengali: "60 detik belum dibagi 10 detik", nol: "Banyak nol atau satuan mL dan liter keliru", ...HITUNG, tukar: "Bilik kanan dan kiri tertukar",
+      ramalcurah: "Curah jantung di ramalan salah hitung", ramalliter: "mL belum tepat diubah ke liter", ramaldenyut: "Denyut di ramalan salah hitung", ramalkonsep: "Arteri dan vena pulmonalis, atau tugas katup, belum paham",
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "tuas", judul: "Lab Pesawat Sederhana: Tuas", topik: "Keuntungan mekanis dan tiga jenis tuas", lkpd: "LKPD 3.3 versi Lab",
+    mapel: "IPA", jenjang: "VIII", nomorBab: 3, bab: "Bab 3 — Usaha, Energi, dan Pesawat Sederhana",
+    url: "/lab/pesawat.html?bagian=1", mb: 2, data: 13, sela: 5, temuan: "gaya kecil dibayar dengan jarak", isi: "gaya di neraca, jarak tarikan, keuntungan mekanis, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", ukur: r => `Mengukur gaya, lengan kuasa ${[10, 20, 40][r.baris || 0] || 10} cm`, banding: "Mencari pola lengan dan gaya", usaha: "Membandingkan usaha", dugaan2: "Menebak penjepit roti", jenis: r => `Mengenali jenis tuas, alat ${Math.min(3, (r.baris || 0) + 1)} dari 3`, tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { ukur: 7, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Tarikan makin jauh dari titik tumpu, gayanya…", opsi: ["Makin besar", "Makin kecil", "Tetap"], benar: 1 },
+      { kunci: "d2", tanya: "Saat memakai penjepit roti, gaya jarimu…", opsi: ["Lebih kecil dari bebannya", "Sama dengan bebannya", "Lebih besar dari bebannya"], benar: 2 },
+    ],
+    salah: {
+      neraca: "Salah membaca neraca pegas", mistar: "Salah membaca mistar", lengan: "Lengan tidak diukur dari titik tumpu", usaha: "Mengira tuas menghemat usaha", jenis: "Yang di tengah (tumpu, beban, kuasa) belum tepat", satuan: "Mengubah cm ke m belum tepat", ...HITUNG, tukar: "Lengan beban dan lengan kuasa tertukar",
+      ramalf: "Gaya di ramalan salah hitung", ramallk: "Lengan kuasa di ramalan salah hitung", ramalkm: "Keuntungan mekanis di ramalan salah hitung",
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "katrol", judul: "Lab Pesawat Sederhana: Katrol dan Papan", topik: "Katrol tetap, bebas, majemuk, dan bidang miring", lkpd: "LKPD 3.4 versi Lab",
+    mapel: "IPA", jenjang: "VIII", nomorBab: 3, bab: "Bab 3 — Usaha, Energi, dan Pesawat Sederhana",
+    url: "/lab/pesawat.html?bagian=2", mb: 2, data: 16, sela: 5, temuan: "banyak tali penopang menentukan gayanya", isi: "gaya tiap katrol, tali yang ditarik, gaya di papan miring, usaha, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", ukur: r => `Mengukur ${["katrol tetap", "katrol bebas", "katrol majemuk"][r.baris || 0] || "katrol"}`, banding: "Mencari pola tali dan gaya", dugaan2: "Menebak papan yang lebih landai", miring: r => `Menarik beban di papan, tinggi ${[30, 15][r.baris || 0] || 15} cm`, usaha: "Membandingkan usaha", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { ukur: 7, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Beban 4 N digantung di katrol bebas. Neraca menunjuk…", opsi: ["4 N, sama dengan bebannya", "2 N, setengahnya", "8 N, dua kalinya"], benar: 1 },
+      { kunci: "d2", tanya: "Papannya dibuat lebih landai. Gaya tariknya…", opsi: ["Makin kecil", "Makin besar", "Tetap"], benar: 0 },
+    ],
+    salah: {
+      penopang: "Salah menghitung tali penopang", neraca: "Salah membaca neraca pegas", mistar: "Salah membaca mistar", ...HITUNG, balik: "Pembagian terbalik", arah: "Mengira katrol tetap memperkecil gaya", usaha: "Mengira papan panjang menghemat usaha",
+      ramalf: "Gaya di ramalan salah hitung", ramalkm: "Keuntungan mekanis di ramalan salah hitung", ramals: "Panjang papan di ramalan salah hitung",
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "lensa", judul: "Lab Lensa", topik: "Bayangan pada lensa cembung", lkpd: "LKPD 5.6 versi Lab",
+    mapel: "IPA", jenjang: "VIII", nomorBab: 5, bab: "Bab 5 — Gelombang, Cahaya, dan Alat Optik",
+    url: "/lab/lensa.html", mb: 1, data: 13, sela: 5, temuan: "jarak fokus lensa selalu sama", isi: "jarak bayangan, tinggi bayangan, jarak fokus, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", ukur: r => `Mencari bayangan tajam, lampu ${[15, 20, 30][r.baris || 0] || 15} cm`, banding: "Membandingkan tiga jarak fokus", jalan: "Menjauhkan lampunya", hukum: "Membaca rumus lensa", dugaan2: "Menebak kalau lampunya terlalu dekat", dekat: "Mencari bayangan di jarak 5 cm", lup: "Memakai lensa sebagai lup", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { ukur: 7, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Huruf F di depan lensa cembung. Bayangannya di layar…", opsi: ["Tegak, sama seperti aslinya", "Terbalik", "Tidak muncul"], benar: 1 },
+      { kunci: "d2", tanya: "Lampu didekatkan sampai 5 cm dari lensa. Bayangan di layar…", opsi: ["Tetap bisa tajam, asal layarnya digeser", "Tidak pernah tajam"], benar: 1 },
+    ],
+    salah: {
+      tajam: "Dicatat sebelum bayangannya tajam", mistar: "Salah membaca mistar", tinggi: "Salah mengukur tinggi bayangan", pecahan: "Menyamakan penyebut belum tepat", balik: "1 / f belum dibalik menjadi f", ...HITUNG, tanda: "Tanda minus hilang", duaf: "Belum paham bayangan di 2f", jauh: "Mengira bayangan makin jauh kalau lampu dijauhkan", maya: "Bayangan maya dikira bisa ditangkap layar",
+      ramalx: "Jarak bayangan di ramalan salah hitung", ramalf: "Jarak fokus di ramalan salah hitung", ramalm: "Perbesaran di ramalan salah hitung",
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "saring", judul: "Lab Pemisahan: Pasir dan Garam", topik: "Filtrasi dan evaporasi", lkpd: "LKPD 6.3 versi Lab",
+    mapel: "IPA", jenjang: "VIII", nomorBab: 6, bab: "Bab 6 — Pemisahan Campuran dan Aplikasinya",
+    url: "/lab/pemisahan.html?bagian=1", mb: 2, data: 10, sela: 5, temuan: "garam ikut lolos dari saringan", isi: "residu dan filtrat, massa pasir, efisiensi, kadar garam, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", saring: "Menyaring air laut berpasir", timbang: "Menimbang pasir, menghitung efisiensi", dugaan2: "Menebak sisa penguapan", uapkan: "Menguapkan filtratnya", garam: "Menghitung kadar garam", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { saring: 6, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Air laut berpasir disaring. Yang lolos ke gelas bawah…", opsi: ["Air saja", "Air dan garamnya", "Air, garam, dan pasir halus"], benar: 1 },
+      { kunci: "d2", tanya: "Filtratnya diuapkan sampai kering. Yang tersisa…", opsi: ["Tidak ada, airnya kan sudah bening", "Garam", "Pasir halus"], benar: 1 },
+    ],
+    salah: {
+      luber: "Menuang terlalu penuh", residu: "Belum tahu apa yang menjadi residu", filtrat: "Mengira filtrat hanya air", neraca: "Salah membaca neraca", wadah: "Massa kertas atau cawan belum dikurangkan", persen: "Persennya belum tepat", ...HITUNG,
+      ramalair: "Massa air laut di ramalan salah hitung", ramalef: "Efisiensi di ramalan salah hitung", ramalcara: "Cara pemisahannya belum cocok",
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "suling", judul: "Lab Pemisahan: Penyulingan", topik: "Destilasi dan titik didih", lkpd: "LKPD 6.5 versi Lab",
+    mapel: "IPA", jenjang: "VIII", nomorBab: 6, bab: "Bab 6 — Pemisahan Campuran dan Aplikasinya",
+    url: "/lab/pemisahan.html?bagian=2", mb: 2, data: 10, sela: 5, temuan: "yang titik didihnya rendah keluar dulu", isi: "suhu tiap menit, titik didih, volume etanol, efisiensi, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", suling: r => `Menyuling, suhu ke-${Math.min(4, (r.data || 0) + 1)}`, hasil: "Menghitung hasil dan efisiensi", dugaan2: "Menebak kalau pendinginnya mati", dingin: "Mematikan air pendingin", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { suling: 7, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Campuran etanol dan air dipanaskan. Yang keluar lebih dulu…", opsi: ["Etanol, titik didihnya 78 °C", "Air, titik didihnya 100 °C", "Keduanya bersamaan"], benar: 0 },
+      { kunci: "d2", tanya: "Air pendinginnya dimatikan. Tetesannya…", opsi: ["Tetap menetes seperti biasa", "Berhenti, uapnya lolos ke udara", "Menetes lebih cepat"], benar: 1 },
+    ],
+    salah: {
+      termometer: "Salah membaca termometer", tampung: "Belum tahu cairan apa yang tertampung", tukar: "Gelas tampungnya terlambat atau terlalu cepat diganti", grafik: "Belum bisa membaca bagian mendatar di grafik", volume: "Salah membaca gelas ukur", persen: "Persennya belum tepat", balik: "Pembagian terbalik", kondensor: "Belum paham tugas kondensor",
+      baca: "Salah mengambil angka dari tabel", hitung: "Hitungannya belum tepat", ramaldidih: "Salah menebak zat yang keluar dulu", ramalef: "Efisiensi di ramalan salah hitung", ramalcara: "Cara pemisahannya belum cocok",
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
 ];
 export const DAFTAR_LAB = [
   {

@@ -2,7 +2,7 @@
 // Angkanya sengaja berbeda dari tugas T1 sampai T4 dan dari ulangan. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya.
 import { CorongMinyak, GrafikLarut, KadarSirup, KertasTinta, KristalDingin, MenaraMinyak, OlahAir, PutarDarah, SaringPasir, SenterGelas, SulingAseton, TambakGaram } from '../../alat/campuran';
 import { Pilah } from '../../alat/ukur';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const bukan = (r, buat, tolak) => { let x; do x = buat(r); while (tolak(x)); return x; }, b = x => +x.toFixed(6);
 // Kelarutan dalam g per 100 g air
@@ -143,6 +143,7 @@ const P3 = {
       cekAngka('Air laut di tambak mengandung 42 kg garam. Yang dipanen 31,5 kg. Berapa efisiensinya?', 75, '%', '31,5 / 42 = 0,75.', 'Bagi hasil panen dengan 42 kg.', 'efisiensi = 31,5 / 42 × 100% = 75%'),
       cek('Garam panen masih bercampur pasir. Cara membersihkannya…', ['Larutkan, saring, lalu uapkan', 'Uapkan, larutkan, lalu saring', 'Saring, lalu larutkan'], 'Dilarutkan dulu supaya garamnya bisa lolos dan pasirnya tertahan.', 'Garam dan pasir kering sama-sama tertahan saringan. Apa yang harus dilakukan pada garamnya dulu?')),
     langkah('Ringkasan',
+      lab('Saring air laut berpasir, uapkan airnya, lalu hitung kadar garamnya.'),
       catat('**Filtrasi**: beda ukuran butir. Residu tertahan, filtrat lolos.', '**Evaporasi**: pelarut diuapkan, zat padatnya tertinggal.', '**m garam = kadar × m air laut**', '**efisiensi = hasil / seharusnya × 100%**'))
   ],
   latihan: [
@@ -238,6 +239,7 @@ const P5 = {
       teks('Beberapa zat padat langsung menjadi gas tanpa mencair. Itu **menyublim**. Contohnya kamper, iodin, dan es kering. **Sublimasi** dipakai untuk memisahkannya dari zat yang tidak menyublim.'),
       cekLain({ ...urut('', 1, 'Urutkan cara memisahkan iodin yang bercampur pasir.', ['Panaskan campurannya di cawan tertutup', 'Iodin menjadi gas dan naik', 'Gas mengenai tutup yang dingin', 'Iodin padat menempel di tutup'], 'Pasirnya tertinggal di cawan.'), ya: 'Pasirnya tertinggal di cawan.', tidak: 'Panas dulu, naik, lalu dingin.' })),
     langkah('Ringkasan',
+      lab('Suling campuran etanol dan air. Ganti gelas tampungnya tepat waktu.'),
       catat('**Destilasi**: beda titik didih. Yang paling rendah keluar lebih dulu.', '**Kondensor** mengubah uap menjadi cair.', 'Titik didih berdekatan: pakai **destilasi bertingkat**.', '**Sublimasi**: zat padat langsung menjadi gas, lalu padat lagi di tempat dingin.'))
   ],
   latihan: [

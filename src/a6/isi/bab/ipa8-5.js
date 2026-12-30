@@ -3,7 +3,7 @@
 import { Bandul, DuaGelombang, SonarKapal, TaliGetar } from '../../alat/gelombang';
 import { BiasCahaya, DuaCermin, LupBesar, LupMatahari, MataKacamata, MataKamera, PantulSinar, RakitTeleskop, SinarBentuk, SusunLensa } from '../../alat/optik';
 import { Pilah } from '../../alat/ukur';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const ANAK = ['Nisa', 'Haikal', 'Zahra', 'Fahri', 'Aulia', 'Rizki', 'Cut Meurah', 'Ilham'], bukan = (r, buat, tolak) => { let x; do x = buat(r); while (tolak(x)); return x; }, b = x => +x.toFixed(6), mn = x => angka(x).replace('-', '−');
 // Jarak bayangan cermin dan lensa, dengan penyebut yang disamakan supaya bisa diikuti di kertas
@@ -317,6 +317,7 @@ const P6 = {
       banding(['Lensa cembung', 'petrol', 'Tengahnya **lebih tebal**', 'Mengumpulkan cahaya, f positif', 'Dipakai di lup, kamera, proyektor'], ['Lensa cekung', 'amber', 'Tengahnya **lebih tipis**', 'Menyebarkan cahaya, f minus', 'Dipakai di kacamata rabun jauh']),
       cek('Lensa yang bisa dipakai membakar kertas dengan cahaya Matahari adalah…', ['Cembung', 'Cekung', 'Keduanya'], 'Hanya lensa cembung yang mengumpulkan cahaya di satu titik.', 'Mana yang mengumpulkan cahaya?')),
     langkah('Ringkasan',
+      lab('Cari bayangan yang paling tajam, hitung jarak fokusnya, lalu pakai lensanya sebagai lup.'),
       catat('**Cermin cembung**: selalu maya, tegak, diperkecil. f bernilai minus.', '**Lensa cembung** mengumpulkan cahaya. **Lensa cekung** menyebarkan.', 'Rumusnya sama: **1 / f = 1 / s + 1 / s′** dan **M = s′ / s**.', 'Fokus lensa bisa diukur dengan memusatkan cahaya dari benda yang jauh.'))
   ],
   latihan: [
