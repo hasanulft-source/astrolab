@@ -1,11 +1,10 @@
 // IPA IX, Bab 5: bekal mengajar tiap pertemuan dan paket tugas T1–T4. Hanya diunduh aplikasi guru.
-// Paketnya ditulis di uji/tulis-paket9.py. Folder perangkat ajar IPA IX belum ada, jadi bagian "perangkat" menyebut bahan yang perlu disiapkan sendiri.
+// Paketnya ditulis di uji/tulis-paket9.py. LKPD-nya ada di folder 06 IPA IX/BAB 05 milik guru.
 import paket from './ipa9-5.tugas.json';
 
-const L = n => `Materi Astrolab P${n} (LKPD belum ada)`;
 const bekal = [
   {
-    perangkat: L(1), video: '', siapkan: 'Balon, kain wol, penggaris plastik, potongan kertas kecil, benang, dinding yang kering',
+    perangkat: 'P1 - LKPD 5.1 Listrik Statis', video: '', siapkan: 'Balon, kain wol, penggaris plastik, potongan kertas kecil, benang, dinding yang kering',
     inti: 'Elektron berpindah saat dua benda digosok. Sejenis menolak, berbeda jenis menarik.',
     alur: [['Fenomena', '10 menit', 'Balon digosok ke rambut lalu ditempel ke dinding.'], ['Percobaan', '35 menit', 'Hitung potongan kertas yang terangkat setelah 5, 10, dan 20 gosokan.'], ['Dua balon', '20 menit', 'Gantung berdekatan, lalu jelaskan arah geraknya.'], ['Jarak', '30 menit', 'Pakai alat dua muatan, isi tabel jarak dan gaya.'], ['Penutup', '15 menit', 'Hitung jarak petir dan sepakati aturan aman saat badai.']],
     miskonsepsi: [['Menggosok menciptakan muatan baru.', 'Muatan hanya berpindah. Jumlahnya tetap.'], ['Proton ikut pindah.', 'Proton terikat di inti atom.'], ['Petir selalu menyambar benda tertinggi.', 'Lebih sering, tetapi tidak selalu. Tanah lapang tetap berbahaya.']],
@@ -13,7 +12,7 @@ const bekal = [
     atas: 'Turunkan sendiri hubungan gaya dengan jarak dari tabel, lalu tebak gaya pada jarak 5 kali.', bawah: 'Pakai kartu + dan − yang bisa dipindah dari gambar rambut ke gambar balon.'
   },
   {
-    perangkat: L(2), video: '', siapkan: 'Baterai AA, dudukan baterai, lampu kecil 2,5 V, kabel jepit, sakelar, amperemeter, voltmeter',
+    perangkat: 'P2 - LKPD 5.2 Arus dan Tegangan', video: '', siapkan: 'Baterai AA, dudukan baterai, lampu kecil 2,5 V, kabel jepit, sakelar, amperemeter, voltmeter',
     inti: 'Arus adalah banyak muatan tiap sekon. Tegangan adalah pendorongnya.',
     alur: [['Fenomena', '10 menit', 'Senter yang mati padahal baterainya baru.'], ['Rangkai', '30 menit', 'Nyalakan satu lampu dengan paling sedikit alat.'], ['Alat ukur', '35 menit', 'Pasang amperemeter seri dan voltmeter paralel, baca skalanya.'], ['Hitung', '25 menit', 'I = Q / t, dengan waktu diubah ke sekon.'], ['Penutup', '15 menit', 'Gambar rangkaiannya dengan simbol.']],
     miskonsepsi: [['Arus dan tegangan sama saja.', 'Tegangan mendorong, arus yang mengalir.'], ['Arus habis di lampu.', 'Ukur sebelum dan sesudah lampu. Hasilnya sama.'], ['Elektron bergerak secepat cahaya.', 'Elektronnya pelan, kira-kira milimeter tiap sekon. Yang cepat dorongannya.']],
@@ -21,7 +20,7 @@ const bekal = [
     atas: 'Hitung lama pemakaian power bank 10.000 mAh dengan arus 2 A.', bawah: 'Sediakan rangkaian yang sudah jadi. Siswa tinggal menempelkan alat ukurnya.'
   },
   {
-    perangkat: L(3), video: '', siapkan: 'Resistor 10 Ω, 20 Ω, 47 Ω, baterai 1 sampai 4 buah, amperemeter, voltmeter, kertas grafik',
+    perangkat: 'P3 - LKPD 5.3 Hukum Ohm', video: '', siapkan: 'Resistor 10 Ω, 20 Ω, 47 Ω, baterai 1 sampai 4 buah, amperemeter, voltmeter, kertas grafik',
     inti: 'Pada hambatan yang tetap, arus sebanding dengan tegangan.',
     alur: [['Fenomena', '10 menit', 'Dua lampu bentuknya sama, terangnya beda.'], ['Ambil data', '40 menit', 'Ukur arus untuk 1, 2, 3, dan 4 baterai.'], ['Grafik', '30 menit', 'Gambar titiknya, tarik garis, lalu bagi V dengan I di tiap titik.'], ['Rumus', '20 menit', 'Susun V = I × R dari datanya.'], ['Penutup', '15 menit', 'Kenapa tangan basah berbahaya?']],
     miskonsepsi: [['Hambatan berubah kalau tegangannya diubah.', 'Pada resistor tetap. Yang berubah arusnya.'], ['Kawat tebal hambatannya besar.', 'Justru lebih kecil, jalannya lebih lebar.'], ['Hambatan selalu merugikan.', 'Pemanas dan setrika memakai hambatan.']],
@@ -29,7 +28,7 @@ const bekal = [
     atas: 'Ukur lampu kecil pada beberapa tegangan, lalu jelaskan kenapa grafiknya melengkung.', bawah: 'Pakai tabel yang kolom V / I-nya sudah ada, dan kalkulator.'
   },
   {
-    perangkat: L(4), video: '', siapkan: 'Tiga lampu kecil yang sama, dudukan, baterai, kabel jepit, voltmeter, amperemeter',
+    perangkat: 'P4 - LKPD 5.4 Rangkaian Seri', video: '', siapkan: 'Tiga lampu kecil yang sama, dudukan, baterai, kabel jepit, voltmeter, amperemeter',
     inti: 'Satu jalur: arus sama, tegangan terbagi, hambatan dijumlahkan.',
     alur: [['Fenomena', '10 menit', 'Lampu hias yang mati semua.'], ['Rangkai', '35 menit', 'Satu, dua, lalu tiga lampu seri. Catat terang dan tegangannya.'], ['Lepas satu', '10 menit', 'Ramalkan dulu, baru dicoba.'], ['Hitung', '40 menit', 'R pengganti, arus, lalu tegangan tiap lampu.'], ['Penutup', '15 menit', 'Terbitkan T1.']],
     miskonsepsi: [['Lampu pertama lebih terang karena dapat arus duluan.', 'Arusnya sama, jadi terangnya sama.'], ['Tiap lampu mendapat tegangan penuh.', 'Tegangannya terbagi.'], ['Baterai selalu memberi arus yang sama.', 'Arusnya bergantung pada hambatan rangkaian.']],
@@ -37,7 +36,7 @@ const bekal = [
     atas: 'Cari hambatan tambahan supaya LED 3 V aman dipasang di 9 V.', bawah: 'Kerjakan rangkaian dua hambatan dulu, dengan urutan R, I, lalu V.'
   },
   {
-    perangkat: L(5), video: '', siapkan: 'Alat yang sama dengan P4, contoh terminal listrik dengan tulisan batas arusnya',
+    perangkat: 'P5 - LKPD 5.5 Rangkaian Paralel', video: '', siapkan: 'Alat yang sama dengan P4, contoh terminal listrik dengan tulisan batas arusnya',
     inti: 'Tiap cabang tersambung langsung ke sumber, jadi tegangannya sama.',
     alur: [['Fenomena', '10 menit', 'Lampu dapur putus, kulkas tetap jalan.'], ['Rangkai', '30 menit', 'Tambah cabang satu per satu, ukur arus dari baterai.'], ['Arus cabang', '25 menit', 'Hitung tiap cabang, lalu jumlahkan.'], ['Hambatan pengganti', '30 menit', 'Hubungkan dengan jalur tambahan.'], ['Penutup', '15 menit', 'Hitung arus terminal di rumah.']],
     miskonsepsi: [['Menambah lampu selalu membuat redup.', 'Pada paralel terangnya tetap.'], ['Hambatan pengganti paralel dijumlahkan.', 'Yang dijumlahkan kebalikannya, 1 / R.'], ['Arus di semua cabang sama.', 'Bergantung hambatannya.']],
@@ -45,7 +44,7 @@ const bekal = [
     atas: 'Hitung arus tiap hambatan pada rangkaian campuran.', bawah: 'Pakai hambatan yang sama besar dulu, jadi penggantinya setengah atau sepertiga.'
   },
   {
-    perangkat: L(6), video: '', siapkan: 'Foto label daya alat rumah, struk token listrik, kalkulator, tabel pemakaian seminggu',
+    perangkat: 'P6 - LKPD 5.6 Daya dan Energi Listrik', video: '', siapkan: 'Foto label daya alat rumah, struk token listrik, kalkulator, tabel pemakaian seminggu',
     inti: 'Yang dibayar adalah energi: daya dikali lama pemakaian.',
     alur: [['Fenomena', '10 menit', 'Lampu 10 jam atau setrika 1 jam, mana yang boros?'], ['Daya', '20 menit', 'Baca label alat dan hitung arusnya.'], ['Energi', '30 menit', 'Ubah ke kW, lalu kalikan dengan jam.'], ['Audit rumah', '35 menit', 'Hitung energi lima alat di rumah masing-masing.'], ['Penutup', '15 menit', 'Tulis satu rencana hemat dan hitung rupiahnya. Terbitkan T2.']],
     miskonsepsi: [['kWh sama dengan kW.', 'kW itu daya, kWh itu energi.'], ['Alat yang mati tidak memakai listrik sama sekali.', 'TV yang siaga tetap memakai beberapa watt.'], ['900 VA berarti boleh memakai 900 kWh.', '900 VA adalah batas daya sekaligus, bukan jatah energi.']],
@@ -53,7 +52,7 @@ const bekal = [
     atas: 'Hitung waktu balik modal mengganti semua lampu di sekolah dengan LED.', bawah: 'Beri tabel dengan kolom W, kW, jam, dan kWh. Isi berurutan dari kiri.'
   },
   {
-    perangkat: L(7), video: '', siapkan: 'Magnet batang, serbuk besi dalam wadah tertutup, kompas kecil, benda logam campuran, klip',
+    perangkat: 'P7 - LKPD 5.7 Magnet dan Medan Magnet', video: '', siapkan: 'Magnet batang, serbuk besi dalam wadah tertutup, kompas kecil, benda logam campuran, klip',
     inti: 'Magnet selalu punya dua kutub, dan Bumi juga magnet.',
     alur: [['Fenomena', '10 menit', 'Kompas selalu kembali ke arah yang sama.'], ['Garis medan', '35 menit', 'Taburkan serbuk besi di atas kertas, gambar polanya.'], ['Kekuatan', '30 menit', 'Hitung klip yang tertarik pada jarak 1 sampai 4 cm, buat grafiknya.'], ['Bumi', '20 menit', 'Tentukan arah utara sekolah dengan kompas.'], ['Penutup', '15 menit', 'Pilah benda logam.']],
     miskonsepsi: [['Semua logam ditarik magnet.', 'Hanya besi, nikel, kobalt, dan campurannya yang terasa kuat.'], ['Magnet besar pasti lebih kuat.', 'Bahannya lebih menentukan.'], ['Kutub utara magnet Bumi ada di utara.', 'Yang ada di dekat utara adalah kutub selatan magnetnya.']],
@@ -61,7 +60,7 @@ const bekal = [
     atas: 'Rancang cara mengukur kekuatan magnet yang hasilnya berupa angka dan bisa diulang.', bawah: 'Beri gambar magnet dengan panah yang belum lengkap.'
   },
   {
-    perangkat: L(8), video: '', siapkan: 'Paku besi, kawat email 2 m, baterai, klip, magnet, kumparan dan LED kalau ada, charger bekas untuk dibaca labelnya',
+    perangkat: 'P8 - LKPD 5.8 Elektromagnet dan Trafo', video: '', siapkan: 'Paku besi, kawat email 2 m, baterai, klip, magnet, kumparan dan LED kalau ada, charger bekas untuk dibaca labelnya',
     inti: 'Listrik bisa membuat magnet, dan magnet yang bergerak bisa membuat listrik.',
     alur: [['Fenomena', '10 menit', 'Derek magnet di tempat besi tua.'], ['Elektromagnet', '40 menit', 'Uji 10, 20, 30 lilitan. Hitung klipnya, buat grafik.'], ['Induksi', '20 menit', 'Pakai alat di Astrolab atau dinamo sepeda.'], ['Trafo', '30 menit', 'Baca label charger, hitung perbandingan lilitannya.'], ['Penutup', '15 menit', 'Terbitkan T3.']],
     miskonsepsi: [['Trafo menciptakan energi.', 'Tegangan naik, arusnya turun. Dayanya paling banyak sama.'], ['Magnet diam di kumparan menghasilkan listrik.', 'Harus ada perubahan medan.'], ['Trafo bekerja dengan baterai.', 'Perlu arus bolak-balik.']],
@@ -69,7 +68,7 @@ const bekal = [
     atas: 'Bandingkan energi yang terbuang di kabel pada 220 V dan 22.000 V.', bawah: 'Pakai trafo dengan perbandingan sederhana, misalnya 10 : 1.'
   },
   {
-    perangkat: L(9), video: '', siapkan: 'Panel surya kecil kalau ada, peta potensi energi daerah, kartu untung dan rugi',
+    perangkat: 'P9 - LKPD 5.9 Energi Alternatif', video: '', siapkan: 'Panel surya kecil kalau ada, peta potensi energi daerah, kartu untung dan rugi',
     inti: 'Pilih sumber energi dengan data: kebutuhan, potensi daerah, biaya, dan dampaknya.',
     alur: [['Fenomena', '10 menit', 'Atap sekolah yang panas dan kosong.'], ['Hitung', '35 menit', 'Berapa panel untuk satu kelas?'], ['Debat data', '35 menit', 'Tiap kelompok membela satu sumber untuk satu kabupaten.'], ['Aman listrik', '15 menit', 'Latihan urutan menolong korban tersetrum.'], ['Penutup', '15 menit', 'Terbitkan T4 dan cek akhir bab.']],
     miskonsepsi: [['Energi terbarukan tidak punya dampak.', 'Bendungan mengubah sungai, panel menghasilkan limbah.'], ['Panel perlu udara panas.', 'Yang diperlukan cahaya. Panel yang terlalu panas hasilnya malah turun.'], ['Kabel jatuh yang tidak berpercik aman.', 'Bisa masih bertegangan.']],
