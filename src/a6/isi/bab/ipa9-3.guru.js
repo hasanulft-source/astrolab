@@ -1,8 +1,9 @@
 // IPA IX, Bab 3: bekal mengajar tiap pertemuan dan paket tugas T1–T2. Hanya diunduh aplikasi guru.
-// Paketnya ditulis di uji/tulis-paket9.py. Folder perangkat ajar IPA IX belum ada, jadi bagian "perangkat" menyebut bahan yang perlu disiapkan sendiri.
+// Paketnya ditulis di uji/tulis-paket9.py. LKPD-nya ada di folder 06 IPA IX/BAB 03 milik guru.
 import paket from './ipa9-3.tugas.json';
 
-const L = n => `Materi Astrolab P${n} (LKPD belum ada)`;
+const LKPD = ['P1 - LKPD 3.1 Pubertas dan Organ Reproduksi Laki-laki', 'P2 - LKPD 3.2 Organ Reproduksi Perempuan dan Sel Kelamin', 'P3 - LKPD 3.3 Siklus Menstruasi', 'P4 - LKPD 3.4 Kehamilan dan Pertumbuhan Janin', 'P5 - LKPD 3.5 Kesehatan Reproduksi dan Batas Tubuh'];
+const L = n => LKPD[n - 1];
 const bekal = [
   {
     perangkat: L(1), video: '', siapkan: 'Kesepakatan kelas di karton, kotak pertanyaan tanpa nama, grafik laju tinggi',
