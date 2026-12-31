@@ -1,6 +1,7 @@
-// IPA VIII, Bab 2: Sistem Pernapasan dan Ekskresi pada Manusia. Isi permanen untuk siswa: materi lima pertemuan, latihan, cek awal dan akhir, kartu, dan Tanya Bot.
+// IPA VIII, Bab 2: Sistem Pernapasan dan Ekskresi pada Manusia. Isi permanen untuk siswa: materi enam pertemuan, latihan, cek awal dan akhir, kartu, dan Tanya Bot.
 // Angkanya sengaja berbeda dari asesmen. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya.
 import { DadaNapas, NeracaAir, SaringGinjal, Spirometer } from '../../alat/tubuh';
+import { SaluranNapas } from '../../alat/sehat';
 import { HitungNapas } from '../../alat/hidup';
 import { Pilah } from '../../alat/ukur';
 import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
@@ -232,6 +233,58 @@ const P5 = {
   ]
 };
 
+// ═══ Pertemuan 6 ═══
+const P6 = {
+  menit: 12, tujuan: ['Menghubungkan gangguan pernapasan dan ekskresi dengan penyebabnya', 'Menjelaskan dampak rokok dengan data', 'Menyusun kebiasaan sehat beserta alasannya'],
+  langkah: [
+    langkah('Asap di sore hari',
+      bicara(['box', 'Tetangga membakar sampah. Dadaku jadi sesak!', 'sedih'], ['bot', 'Masuk dulu dan tutup jendelanya. Asap membuat saluran napas meradang.']),
+      cek('Saluran napas yang meradang menjadi…', ['Bengkak dan menyempit', 'Lebih lebar', 'Lebih pendek'], 'Lendirnya juga bertambah, jadi udaranya makin susah lewat.', 'Bayangkan hidungmu saat pilek.')),
+    langkah('Sedikit menyempit, sangat terasa',
+      alat('SaluranNapas', 'Kecilkan diameternya dan lihat luas jalan udaranya.', { misi: { teks: 'Buat diameternya setengah dari semula.', hasil: 'Diameternya setengah, luas jalannya tinggal seperempat. Karena itu sesaknya sangat terasa.' } }),
+      cek('Pada asma, yang menyempit adalah…', ['Bronkus dan cabang-cabangnya', 'Lubang hidung', 'Kerongkongan'], 'Kerongkongan itu jalan makanan.', 'Saluran mana yang membawa udara ke paru-paru?')),
+    langkah('Kenali gangguannya',
+      tabel([['Gangguan', 'Yang terjadi', 'Penyebab'], ['Asma', 'bronkus menyempit saat kambuh', 'debu, asap, udara dingin'], ['Emfisema', 'dinding alveolus rusak', 'terutama rokok'], ['Tuberkulosis', 'paru-paru diserang bakteri', 'menular lewat udara'], ['Batu ginjal', 'zat mengendap menjadi batu', 'antara lain kurang minum'], ['Gagal ginjal', 'saringan ginjal rusak', 'antara lain diabetes dan tekanan darah tinggi']]),
+      alat('Pilah', 'Bagian mana yang terganggu?', { sebut: 'Gangguan', kotak: ['Saluran napas', 'Alveolus', 'Ginjal dan saluran kemih'], isi: [
+        ['Asma', 0, 'Bronkus menyempit saat kambuh.'],
+        ['Emfisema', 1, 'Dinding alveolus rusak dan tidak pulih lagi.'],
+        ['Batu ginjal', 2, 'Endapan bisa menyumbat ureter.'],
+        ['Bronkitis', 0, 'Bronkus meradang.'],
+        ['Pneumonia', 1, 'Alveolus terisi cairan.'],
+        ['Infeksi saluran kemih', 2, 'Bakteri masuk lewat uretra.']
+      ], misi: { teks: 'Cocokkan keenam gangguan.', hasil: 'Tahu bagian yang terganggu memudahkan kita menebak gejalanya.' } })),
+    langkah('Apa kata data tentang rokok?',
+      teks('**Data rekaan** kapasitas vital tiga orang yang umur dan tinggi badannya sama.'),
+      tabel([['Batang tiap hari', 'Kapasitas vital'], ['0', '4.800 mL'], ['10', '4.200 mL'], ['20', '3.600 mL']]),
+      cekAngka('Berapa persen kapasitas vital orang yang merokok 20 batang lebih kecil daripada yang tidak merokok?', 25, '%', 'Selisihnya 1.200 dari 4.800.', 'Bagi selisihnya dengan yang tidak merokok.', 'persen = (4.800 − 3.600) / 4.800 × 100% = 25%'),
+      awas('Orang di dekat perokok ikut menghirup asapnya. Tidak ada jumlah asap rokok yang aman.')),
+    langkah('Saat ginjal melemah',
+      contoh('Saringan yang rusak', 'Ginjal sehat menyaring 120 mL darah tiap menit. Ginjal Pak Umar hanya 18 mL tiap menit. Berapa persen kemampuannya?', [['persen = {hasil | normal} × 100%', 'persen = 18 / 120 × 100% = 15%']], '15%'),
+      cekAngka('Ginjal lain menyaring 30 mL tiap menit. Berapa persen dari 120 mL?', 25, '%', '30 / 120 = 0,25.', 'Bandingkan dengan 120.', 'persen = 30 / 120 × 100% = 25%'),
+      teks('Kalau kemampuannya sangat kecil, darahnya dibersihkan dengan mesin **cuci darah** atau ginjalnya diganti lewat transplantasi.')),
+    langkah('Menjaga keduanya',
+      cekLain({ ...semua('', 1, 'Pilih semua kebiasaan yang menjaga paru-paru dan ginjal.', ['Tidak merokok', 'Minum cukup air', 'Memakai masker saat berdebu'], ['Menahan buang air kecil'], 'Menahan buang air kecil memudahkan bakteri berkembang.'), ya: 'Semua bisa dimulai hari ini.', tidak: 'Tiga di antaranya baik. Satu lagi mengundang infeksi.' }),
+      awas('Sesak berat, bibir kebiruan, atau urine berdarah harus segera diperiksa petugas kesehatan. Nomor darurat 119.')),
+    langkah('Ringkasan',
+      catat('**Asma**: bronkus menyempit. **Emfisema**: alveolus rusak.', '**Batu ginjal**: endapan. **Gagal ginjal**: saringannya rusak.', 'Diameter saluran setengah, luasnya tinggal **seperempat**.', 'Tidak merokok, cukup minum, dan tidak menahan buang air kecil.'))
+  ],
+  latihan: [
+    pasang('p6a', 1, 'Pasangkan gangguan dengan yang terjadi.', [['Asma', 'bronkus menyempit'], ['Emfisema', 'dinding alveolus rusak'], ['Batu ginjal', 'zat mengendap di ginjal'], ['Gagal ginjal', 'saringan ginjal rusak']], 'Dua gangguan pernapasan dan dua gangguan ekskresi.'),
+    pg('p6b', 1, 'Tuberkulosis menular lewat…', ['Udara saat penderita batuk', 'Berjabat tangan', 'Air minum yang jernih', 'Keturunan'], 'Bakterinya melayang bersama percikan batuk. Pengobatannya harus sampai tuntas.'),
+    bs('p6c', 1, 'Asma menular kalau kita duduk di dekat penderitanya.', false, 'Asma bukan penyakit menular. Saluran napasnya terlalu peka.'),
+    isi('p6d', 2, 'Kapasitas vital Rafi turun dari 4.000 mL menjadi 3.400 mL karena sering merokok. Berapa persen turunnya?', 15, '%', ['mL', 'L'], 'turun = (4.000 − 3.400) / 4.000 × 100% = 15%'),
+    isi('p6e', 2, 'Ginjal sehat menyaring 120 mL tiap menit. Ginjal seorang pasien menyaring 42 mL tiap menit. Berapa persen kemampuannya?', 35, '%', ['mL', 'menit'], 'persen = 42 / 120 × 100% = 35%'),
+    semua('p6f', 1, 'Pilih semua yang bisa memicu asma kambuh.', ['Debu', 'Asap', 'Bulu hewan pada orang yang peka'], ['Minum air putih'], 'Pemicunya berbeda pada tiap orang.'),
+    pg('p6g', 2, 'Pada emfisema, luas permukaan alveolus berkurang. Akibatnya…', ['Oksigen yang masuk ke darah lebih sedikit', 'Napas menjadi lebih lambat dan dalam', 'Urinenya bertambah', 'Suaranya hilang'], 'Pertukaran gas terjadi di permukaan alveolus.'),
+    pg('p6h', 2, 'Data tiga orang ditunjukkan tabel. Siapa yang paling mungkin terkena batu ginjal?', ['Tari', 'Uda', 'Vino', 'Ketiganya sama'], 'Tari paling sedikit minum dan urinenya paling pekat.', { tabel: [['Nama', 'Air minum sehari', 'Warna urine'], ['Tari', '700 mL', 'kuning tua'], ['Uda', '2.000 mL', 'kuning muda'], ['Vino', '1.800 mL', 'kuning muda']], tabelPolos: true }),
+    isi('p6i', 3, 'Diameter saluran napas 8 mm menyempit menjadi 4 mm. Luas jalannya tinggal berapa persen dari semula?', 25, '%', ['mm', 'mL'], 'persen = (4 × 4) / (8 × 8) × 100% = 25%'),
+    urut('p6j', 2, 'Urutkan cara rokok merusak paru-paru.', ['Asap rokok terhirup', 'Rambut getar di saluran napas rusak', 'Kotoran dan lendir menumpuk', 'Paru-paru lebih mudah terinfeksi'], 'Rambut getar bertugas mendorong kotoran keluar.'),
+    isi('p6k', 2, 'Cuci darah dilakukan 3 kali seminggu, tiap kali 5 jam. Berapa jam dalam 4 minggu?', 60, 'jam', ['kali', 'minggu'], 'waktu = 3 × 5 × 4 = 60 jam'),
+    baru('p6l', 1, r => { const { n, p } = bukan(r, r => ({ n: pilih(r, [100, 120]), p: r(3, 18) * 5 }), ({ n, p }) => n === 120 && [15, 25, 35].includes(p)), h = n * p / 100; return isi('p6l', 1, `Ginjal sehat menyaring ${n} mL tiap menit. Ginjal seorang pasien menyaring ${h} mL tiap menit. Berapa persen kemampuannya?`, p, '%', ['mL', 'menit'], `persen = ${h} / ${n} × 100% = ${p}%`); }),
+    baru('p6m', 2, r => { const { a, p } = bukan(r, r => ({ a: r(9, 13) * 400, p: r(2, 8) * 5 }), ({ a, p }) => (a === 4000 && p === 15) || (a === 4800 && p === 25)), c = a * (100 - p) / 100; return isi('p6m', 2, `Kapasitas vital seorang perokok turun dari ${angka(a)} mL menjadi ${angka(c)} mL. Berapa persen turunnya?`, p, '%', ['mL', 'L'], `turun = (${angka(a)} − ${angka(c)}) / ${angka(a)} × 100% = ${p}%`); })
+  ]
+};
+
 // ═══ Cek awal dan cek akhir: setara nomor demi nomor ═══
 const soalCek = (p, ...a) => ({ ...pg(...a), p });
 const cekAwal = [
@@ -245,7 +298,9 @@ const cekAwal = [
   soalCek(4, 'a8', 1, 'Pereaksi untuk menguji glukosa dalam urine adalah…', ['Benedict', 'Biuret', 'Yodium', 'Air kapur'], 'Biru menjadi hijau sampai merah bata kalau ada glukosa.'),
   soalCek(4, 'a9', 2, 'Urine 1.100 g mengandung urea 2%. Massa ureanya…', ['22 g', '2,2 g', '220 g', '55 g'], 'massa urea = 2% × 1.100 = 22 g'),
   soalCek(5, 'a10', 1, 'Organ yang mengeluarkan keringat adalah…', ['Kulit', 'Hati', 'Ginjal', 'Paru-paru'], 'Lewat kelenjar keringat.'),
-  soalCek(5, 'a11', 2, 'Air masuk 2.300 mL dan air keluar selain urine 900 mL. Urinenya kalau seimbang…', ['1.400 mL', '3.200 mL', '900 mL', '2.300 mL'], 'urine = 2.300 − 900 = 1.400 mL')
+  soalCek(5, 'a11', 2, 'Air masuk 2.300 mL dan air keluar selain urine 900 mL. Urinenya kalau seimbang…', ['1.400 mL', '3.200 mL', '900 mL', '2.300 mL'], 'urine = 2.300 − 900 = 1.400 mL'),
+  soalCek(6, 'a12', 1, 'Gangguan yang membuat bronkus menyempit saat kambuh adalah…', ['Asma', 'Batu ginjal', 'Emfisema', 'Diabetes'], 'Pemicunya antara lain debu dan asap.'),
+  soalCek(6, 'a13', 2, 'Kapasitas vital turun dari 5.000 mL menjadi 4.000 mL. Turunnya…', ['20%', '25%', '80%', '1.000%'], 'turun = (5.000 − 4.000) / 5.000 × 100% = 20%')
 ];
 const cekAkhir = [
   soalCek(1, 'b1', 1, 'Saat membuang napas, rongga dada…', ['Mengecil', 'Membesar', 'Tetap', 'Menghilang'], 'Diafragma naik dan tulang rusuk turun.'),
@@ -258,7 +313,9 @@ const cekAkhir = [
   soalCek(4, 'b8', 1, 'Pereaksi untuk menguji protein dalam urine adalah…', ['Biuret', 'Benedict', 'Yodium', 'Air kapur'], 'Biru menjadi ungu kalau ada protein.'),
   soalCek(4, 'b9', 2, 'Urine 1.600 g mengandung urea 2%. Massa ureanya…', ['32 g', '3,2 g', '320 g', '80 g'], 'massa urea = 2% × 1.600 = 32 g'),
   soalCek(5, 'b10', 1, 'Organ yang menghasilkan bilirubin dari sel darah merah tua adalah…', ['Hati', 'Kulit', 'Ginjal', 'Jantung'], 'Bilirubin memberi warna pada empedu.'),
-  soalCek(5, 'b11', 2, 'Air masuk 2.800 mL dan air keluar selain urine 1.100 mL. Urinenya kalau seimbang…', ['1.700 mL', '3.900 mL', '1.100 mL', '2.800 mL'], 'urine = 2.800 − 1.100 = 1.700 mL')
+  soalCek(5, 'b11', 2, 'Air masuk 2.800 mL dan air keluar selain urine 1.100 mL. Urinenya kalau seimbang…', ['1.700 mL', '3.900 mL', '1.100 mL', '2.800 mL'], 'urine = 2.800 − 1.100 = 1.700 mL'),
+  soalCek(6, 'b12', 1, 'Gangguan yang merusak dinding alveolus adalah…', ['Emfisema', 'Asma', 'Batu ginjal', 'Infeksi saluran kemih'], 'Penyebab utamanya rokok.'),
+  soalCek(6, 'b13', 2, 'Kapasitas vital turun dari 4.400 mL menjadi 3.300 mL. Turunnya…', ['25%', '33%', '75%', '1.100%'], 'turun = (4.400 − 3.300) / 4.400 × 100% = 25%')
 ];
 
 // ═══ Kartu ingat (ditambahkan di belakang kartu topik tubuh) ═══
@@ -282,7 +339,12 @@ const kartu = [
   ['Hati', 'Mengubah amonia menjadi urea, menghasilkan bilirubin.'],
   ['Keringat', 'Air, garam, sedikit urea. Mendinginkan tubuh saat menguap.'],
   ['Ekskresi dan defekasi', 'Ekskresi membuang sisa metabolisme, defekasi sisa pencernaan.'],
-  ['Neraca air', 'Air yang masuk sama dengan air yang keluar.']
+  ['Neraca air', 'Air yang masuk sama dengan air yang keluar.'],
+  ['Asma', 'Bronkus menyempit saat kambuh. Tidak menular.'],
+  ['Emfisema', 'Dinding alveolus rusak, terutama karena rokok.'],
+  ['Batu ginjal', 'Zat dalam urine mengendap. Cegah dengan cukup minum.'],
+  ['Cuci darah', 'Mesin yang menyaring darah saat ginjal tidak mampu lagi.'],
+  ['Saluran menyempit', 'Diameternya setengah, luas jalannya tinggal seperempat.']
 ];
 
 // ═══ Tanya Bot: pilihan pertama selalu yang benar, urutannya diacak saat ditampilkan ═══
@@ -326,10 +388,14 @@ const tanya = [
   { tanya: 'Feses kok bukan ekskresi?', alur: [
     { bot: 'Kulit jagung yang tidak tercerna pernah masuk ke dalam sel?', opsi: ['Tidak pernah', 'Pernah'], ya: 'Ia hanya lewat di saluran cerna.', tidak: 'Ia keluar masih utuh, kan?' },
     { bot: 'Ekskresi membuang sisa dari…', opsi: ['Kerja sel', 'Makanan yang tidak dicerna'], ya: 'Seperti CO₂ dan urea.', tidak: 'Itu namanya defekasi.' }
-  ], tutup: 'Ekskresi membuang sisa metabolisme sel. Feses sebagian besar sisa pencernaan, jadi disebut defekasi. Zat warna empedu di dalamnya memang hasil ekskresi hati.' }
+  ], tutup: 'Ekskresi membuang sisa metabolisme sel. Feses sebagian besar sisa pencernaan, jadi disebut defekasi. Zat warna empedu di dalamnya memang hasil ekskresi hati.' },
+  { tanya: 'Kalau berhenti merokok, paru-parunya pulih?', alur: [
+    { bot: 'Rambut getar yang lumpuh karena asap. Kalau asapnya berhenti…', opsi: ['Berangsur bekerja lagi', 'Hilang selamanya'], ya: 'Kotorannya mulai bisa didorong keluar.', tidak: 'Sebagian besar masih bisa pulih.' },
+    { bot: 'Dinding alveolus yang sudah rusak karena emfisema…', opsi: ['Tidak kembali seperti semula', 'Tumbuh lagi dalam sehari'], ya: 'Karena itu mencegah jauh lebih baik.', tidak: 'Kerusakan itu menetap.' }
+  ], tutup: 'Sebagian pulih, sebagian tidak. Rambut getar dan batuknya membaik, tetapi alveolus yang rusak menetap. Makin cepat berhenti, makin banyak yang selamat.' }
 ];
 
 export default {
-  id: 'ipa8-2', pertemuan: [P1, P2, P3, P4, P5], cekAwal, cekAkhir, kartu, tanya,
-  alat: { DadaNapas, HitungNapas, Spirometer, SaringGinjal, Pilah, NeracaAir }
+  id: 'ipa8-2', pertemuan: [P1, P2, P3, P4, P5, P6], cekAwal, cekAkhir, kartu, tanya,
+  alat: { DadaNapas, HitungNapas, Spirometer, SaringGinjal, Pilah, NeracaAir, SaluranNapas }
 };

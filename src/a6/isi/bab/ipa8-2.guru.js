@@ -42,6 +42,14 @@ const bekal = [
     miskonsepsi: [['Keringat keluar untuk membuang kotoran saja.', 'Tugas utamanya mendinginkan tubuh.'], ['Hati bukan organ ekskresi.', 'Hati membuat urea dan membuang bilirubin.'], ['Makin banyak minum makin sehat.', 'Secukupnya. Terlalu banyak sekaligus bisa berbahaya.']],
     tanya: [['Kenapa keringat berbau?', 'Bakteri di kulit mengurai isinya. Keringat baru hampir tidak berbau.'], ['Harus 8 gelas sehari?', 'Itu patokan kasar. Kebutuhannya berubah menurut cuaca dan kegiatan.'], ['Oralit dibuat dari apa?', 'Gula, garam, dan air dengan takaran tertentu. Pakai kemasan dari apotek supaya takarannya tepat.']],
     atas: 'Hitung kalor yang dibuang 300 g keringat, dengan 2.400 J tiap gram.', bawah: 'Gambar ember dengan keran masuk dan keluar untuk menggambarkan neraca air.'
+  },
+  {
+    perangkat: 'LKPD 2.4 Gangguan Pernapasan dan Ekskresi', video: '', siapkan: 'Tiga balon yang sama, sedotan 12 mm, 6 mm, dan 3 mm, selotip, stopwatch, pita ukur',
+    inti: 'Saluran yang sedikit menyempit sangat mengurangi udara, dan kebiasaan sehari-hari menentukan umur paru-paru dan ginjal.',
+    alur: [['Fenomena', '10 menit', 'Kenapa asap pembakaran sampah membuat sesak?'], ['Percobaan balon', '35 menit', 'Ukur waktu balon mengempis lewat tiga sedotan.'], ['Kenali gangguan', '20 menit', 'Pasangkan gangguan, bagian yang terkena, dan penyebabnya.'], ['Olah data', '30 menit', 'Grafik kapasitas vital dan persen kemampuan ginjal.'], ['Rencana sehat', '25 menit', 'Tiga kebiasaan beserta cara mengukurnya.']],
+    miskonsepsi: [['Asma menular.', 'Tidak. Saluran napasnya terlalu peka.'], ['Rokok elektrik hanya uap air.', 'Isinya nikotin dan zat lain, jadi tetap berisiko.'], ['Sakit ginjal selalu terasa sakit di pinggang.', 'Banyak yang tidak bergejala sampai kerusakannya berat.']],
+    tanya: [['Asma bisa sembuh?', 'Biasanya tidak hilang sama sekali, tetapi bisa dikendalikan dengan obat dan menjauhi pemicunya.'], ['TBC bisa sembuh?', 'Bisa, asal obatnya diminum sampai tuntas menurut petugas kesehatan.'], ['Orang bisa menyumbangkan ginjal?', 'Bisa. Satu ginjal yang sehat cukup untuk hidup.']],
+    atas: 'Buktikan dengan hitungan bahwa diameter sepertiga membuat luasnya sepersembilan.', bawah: 'Pakai kartu gambar organ, lalu tempelkan nama gangguannya. Jangan meminta siswa menceritakan penyakit keluarganya.'
   }
 ];
 

@@ -42,6 +42,14 @@ const bekal = [
     miskonsepsi: [['Tensi 120/80 artinya 1,5.', 'Itu dua angka yang ditulis berdampingan, bukan pembagian.'], ['Darah tinggi sama dengan darah banyak.', 'Yang tinggi tekanannya, bukan volumenya.'], ['Anemia sama dengan darah rendah.', 'Anemia kekurangan hemoglobin, darah rendah tekanannya kecil.']],
     tanya: [['Kenapa pusing saat bangun tiba-tiba?', 'Darah sesaat tertarik ke kaki sebelum tubuh menyesuaikan tekanannya.'], ['Kopi menaikkan tensi?', 'Bisa naik sementara pada sebagian orang.'], ['Tabel ini berlaku untuk anak?', 'Kategorinya untuk orang dewasa. Untuk anak dinilai menurut umur dan tinggi badan.']],
     atas: 'Rancang percobaan yang adil untuk menguji pengaruh musik terhadap denyut nadi.', bawah: 'Pasangkan siswa: satu menghitung denyut, satu memegang stopwatch. Siswa yang sakit atau punya gangguan jantung menjadi pencatat.'
+  },
+  {
+    perangkat: 'LKPD 1.0 Dari Sel ke Sistem Organ', video: '', siapkan: 'Mikroskop, kaca objek dan penutup, bawang merah, yodium atau pewarna makanan, pinset. Atau Lab Mikroskop dari kelas VII',
+    inti: 'Tubuh tersusun bertingkat dari sel sampai sistem organ. Ajarkan sebelum pertemuan 1, walau letaknya di urutan terakhir.',
+    alur: [['Fenomena', '10 menit', 'Tampilkan foto kulit bawang. Seperti apa susunannya?'], ['Tingkat tubuh', '20 menit', 'Lengkapi tabel sel sampai sistem organ.'], ['Mikroskop', '30 menit', 'Amati sel bawang dan gambar tiga sel.'], ['Hitung', '20 menit', 'Perbesaran dan ukuran sebenarnya.']],
+    miskonsepsi: [['Sel hanya ada di darah.', 'Semua bagian tubuh yang hidup tersusun dari sel.'], ['Orang besar selnya besar.', 'Ukuran selnya hampir sama. Yang lebih banyak jumlahnya.'], ['Perbesaran dijumlahkan.', 'Okuler dan objektif dikalikan.']],
+    tanya: [['Sel paling besar apa?', 'Kuning telur burung unta termasuk yang paling besar.'], ['Virus itu sel?', 'Bukan. Virus tidak tersusun dari sel.'], ['Kuku dan rambut selnya hidup?', 'Bagian yang tampak sudah mati, jadi tidak sakit saat dipotong.']],
+    atas: 'Perkirakan banyak sel di 1 cm² kulit bawang dari ukuran yang dihitung.', bawah: 'Susun bata mainan: satu bata = sel, satu dinding = jaringan, satu kamar = organ, satu rumah = sistem organ.'
   }
 ];
 

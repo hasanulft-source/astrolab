@@ -1,6 +1,7 @@
-// IPA VIII, Bab 1: Sistem Pencernaan dan Peredaran Darah pada Manusia. Isi permanen untuk siswa: materi lima pertemuan, latihan, cek awal dan akhir, kartu, dan Tanya Bot.
+// IPA VIII, Bab 1: Sistem Pencernaan dan Peredaran Darah pada Manusia. Isi permanen untuk siswa: materi enam pertemuan, latihan, cek awal dan akhir, kartu, dan Tanya Bot.
 // Angkanya sengaja berbeda dari asesmen. Alat uji/isi-bab.mjs memeriksa hitungan dan kemiripannya.
 import { BacaTensi, CocokDarah, CurahJantung, EnergiPiring, JalanMakanan, PutarJantung } from '../../alat/tubuh';
+import { MasukKeSel } from '../../alat/sehat';
 import { Pilah } from '../../alat/ukur';
 import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
@@ -243,6 +244,54 @@ const P5 = {
   ]
 };
 
+// ═══ Pertemuan 6: pembuka bab, ditaruh di belakang supaya nomor pertemuan yang sudah dipakai siswa tidak bergeser ═══
+const P6 = {
+  menit: 11, tujuan: ['Mengurutkan sel, jaringan, organ, sistem organ, dan organisme', 'Menghitung perbesaran mikroskop dan ukuran sel yang sebenarnya'],
+  langkah: [
+    langkah('Tembok dari bawang',
+      bicara(['box', 'Bot, kulit bawang ini kok seperti susunan bata?', 'bingung'], ['bot', 'Tiap "bata" itu satu sel. Tubuhmu juga tersusun dari sel, hanya bentuknya bermacam-macam.']),
+      cek('Bagian terkecil penyusun makhluk hidup adalah…', ['Sel', 'Jaringan', 'Organ'], '**Sel** adalah unit terkecil penyusun makhluk hidup.', 'Jaringan dan organ masih bisa dibagi lagi.')),
+    langkah('Masuk ke dalam tubuh',
+      alat('MasukKeSel', 'Geser untuk masuk dari tubuh sampai ke satu sel jantung.', { misi: { teks: 'Datangi kelima tingkat.', hasil: 'Dari yang terkecil: sel, jaringan, organ, sistem organ, organisme.' } }),
+      cekLain({ ...urut('', 1, 'Urutkan dari yang paling kecil.', ['Sel', 'Jaringan', 'Organ', 'Sistem organ'], 'Sesudah sistem organ barulah organisme, yaitu tubuh yang utuh.'), ya: 'Tiap tingkat tersusun dari tingkat di bawahnya.', tidak: 'Kumpulan sel yang sama disebut apa?' })),
+    langkah('Tingkat yang mana?',
+      alat('Pilah', 'Termasuk tingkat yang mana?', { sebut: 'Contoh', kotak: ['Sel', 'Jaringan', 'Organ', 'Sistem organ'], isi: [
+        ['Satu sel darah putih', 0, 'Bekerja sendiri memburu kuman.'],
+        ['Kumpulan sel otot yang sama', 1, 'Bentuk dan tugasnya sama.'],
+        ['Paru-paru', 2, 'Tersusun dari beberapa jaringan.'],
+        ['Mulut, lambung, dan usus yang bekerja sama', 3, 'Namanya sistem pencernaan.'],
+        ['Lapisan pelapis di dalam pipi', 1, 'Banyak sel pipih yang berjajar.']
+      ], misi: { teks: 'Cocokkan kelima contoh.', hasil: 'Jaringan: sel yang sama. Organ: beberapa jaringan. Sistem organ: beberapa organ.' } })),
+    langkah('Sel hewan dan sel tumbuhan',
+      tabel([['Bagian sel', 'Tugasnya', 'Ada di'], ['Membran sel', 'mengatur zat yang masuk dan keluar', 'hewan dan tumbuhan'], ['Inti sel', 'mengatur kegiatan sel', 'hewan dan tumbuhan'], ['Mitokondria', 'menghasilkan energi', 'hewan dan tumbuhan'], ['Dinding sel', 'membuat sel kaku', 'tumbuhan'], ['Kloroplas', 'tempat fotosintesis', 'tumbuhan']]),
+      cek('Batang pohon tegak tanpa tulang, karena selnya punya…', ['Dinding sel', 'Inti sel', 'Membran sel'], 'Dinding sel yang kaku tersusun rapat seperti bata.', 'Bagian mana yang tidak dimiliki sel hewan?')),
+    langkah('Menghitung ukuran sel',
+      rumus('perbesaran = okuler × objektif'), rumus('ukuran sebenarnya = {ukuran gambar | perbesaran}'),
+      contoh('Sel kulit bawang', 'Dengan perbesaran 100 kali, panjang satu sel bawang tampak 32 mm. Berapa panjang sebenarnya?', [['ukuran = {gambar | perbesaran}', 'ukuran = 32 / 100 = 0,32 mm']], '0,32 mm'),
+      cekAngka('Lensa okuler 10 kali dan objektif 4 kali. Berapa perbesarannya?', 40, 'kali', '10 × 4 = 40.', 'Kedua lensa dikalikan, bukan dijumlahkan.', 'perbesaran = 10 × 4 = 40 kali')),
+    langkah('Satu tingkat rusak, tingkat di atasnya terganggu',
+      teks('Kalau banyak **sel** pelapis lambung rusak, **jaringan** pelapisnya luka. **Lambung** terasa perih, lalu **pencernaan** ikut terganggu.'),
+      cek('Obat maag membantu jaringan pelapis lambung pulih. Yang ikut membaik sesudahnya adalah…', ['Kerja lambung dan pencernaan', 'Warna rambut', 'Ukuran tulang'], 'Tingkat di atasnya bergantung pada tingkat di bawahnya.', 'Lambung termasuk sistem organ apa?')),
+    langkah('Ringkasan',
+      catat('Urutannya: **sel, jaringan, organ, sistem organ, organisme**.', 'Sel tumbuhan punya **dinding sel** dan **kloroplas**.', 'Perbesaran = okuler × objektif.', 'Makhluk bersel satu tidak punya jaringan maupun organ.'))
+  ],
+  latihan: [
+    pasang('p6a', 1, 'Pasangkan contoh dengan tingkatnya.', [['Neuron', 'sel'], ['Otot jantung', 'jaringan'], ['Ginjal', 'organ'], ['Jantung, pembuluh, dan darah', 'sistem organ']], 'Neuron adalah satu sel saraf.'),
+    urut('p6b', 1, 'Urutkan dari yang paling besar.', ['Organisme', 'Sistem organ', 'Organ', 'Jaringan'], 'Di bawah jaringan masih ada sel.'),
+    pg('p6c', 1, 'Kumpulan sel yang bentuk dan tugasnya sama disebut…', ['Jaringan', 'Organ', 'Sistem organ', 'Organisme'], 'Contohnya jaringan otot.'),
+    bs('p6d', 1, 'Amuba memiliki jaringan dan organ.', false, 'Amuba bersel satu. Semua kegiatannya dikerjakan sel itu sendiri.'),
+    isi('p6e', 1, 'Lensa okuler 10 kali dan objektif 40 kali. Berapa perbesarannya?', 400, 'kali', ['mm', '%'], 'perbesaran = 10 × 40 = 400 kali'),
+    isi('p6f', 2, 'Dengan perbesaran 100 kali, sel daun tampak sepanjang 7 mm. Berapa mm panjang sebenarnya?', .07, 'mm', ['kali', 'cm'], 'ukuran = 7 / 100 = 0,07 mm'),
+    pg('p6g', 1, 'Bagian sel yang mengatur kegiatan sel adalah…', ['Inti sel', 'Membran sel', 'Dinding sel', 'Kloroplas'], 'Inti menyimpan petunjuk kerja sel.'),
+    semua('p6h', 2, 'Pilih semua bagian yang dimiliki sel hewan.', ['Membran sel', 'Inti sel', 'Mitokondria'], ['Dinding sel'], 'Dinding sel dan kloroplas hanya ada di sel tumbuhan.'),
+    pg('p6i', 2, 'Hasil pengamatan tiga sel ditunjukkan tabel. Sel tumbuhan yang bisa berfotosintesis adalah…', ['Q', 'P', 'R', 'P dan R'], 'Harus punya dinding sel dan kloroplas.', { tabel: [['Sel', 'Dinding sel', 'Kloroplas'], ['P', 'tidak ada', 'tidak ada'], ['Q', 'ada', 'ada'], ['R', 'ada', 'tidak ada']], tabelPolos: true }),
+    isi('p6j', 3, 'Diameter satu sel darah merah 0,008 mm. Berapa sel yang berjajar sepanjang 4 mm?', 500, 'sel', ['mm', 'kali'], 'banyak sel = 4 / 0,008 = 500 sel'),
+    pg('p6k', 2, 'Sariawan adalah luka di lapisan dalam mulut. Tingkat yang pertama kali rusak adalah…', ['Sel dan jaringan pelapis', 'Seluruh sistem pencernaan', 'Organ lambung', 'Seluruh tubuh'], 'Kerusakan mulai dari sel, lalu jaringannya.'),
+    baru('p6l', 1, r => { const { o, b } = bukan(r, r => ({ o: pilih(r, [5, 10, 15]), b: pilih(r, [4, 10, 20, 40, 100]) }), ({ o, b }) => o === 10 && (b === 40 || b === 4)); return isi('p6l', 1, `Lensa okuler ${o} kali dan objektif ${b} kali. Berapa perbesarannya?`, o * b, 'kali', ['mm', '%'], `perbesaran = ${o} × ${b} = ${angka(o * b)} kali`); }),
+    baru('p6m', 2, r => { const { g, p } = bukan(r, r => ({ g: r(6, 45), p: pilih(r, [100, 200, 400]) }), ({ g, p }) => (p === 100 && (g === 7 || g === 32)) || b(g / p) !== +(g / p).toFixed(3)); return isi('p6m', 2, `Dengan perbesaran ${p} kali, sebuah sel tampak sepanjang ${g} mm. Berapa mm panjang sebenarnya?`, b(g / p), 'mm', ['kali', 'cm'], `ukuran = ${g} / ${p} = ${angka(b(g / p), 3)} mm`); })
+  ]
+};
+
 // ═══ Cek awal dan cek akhir: setara nomor demi nomor ═══
 const soalCek = (p, ...a) => ({ ...pg(...a), p });
 const cekAwal = [
@@ -256,7 +305,9 @@ const cekAwal = [
   soalCek(4, 'a8', 1, 'Pembuluh yang membawa darah kembali ke jantung adalah…', ['Vena', 'Arteri', 'Kapiler', 'Aorta'], 'Vena punya katup supaya darah tidak berbalik.'),
   soalCek(4, 'a9', 2, 'Orang bergolongan A bisa menerima darah dari…', ['A dan O', 'A dan B', 'AB saja', 'Semua golongan'], 'Ia punya anti-B, jadi darah B dan AB tidak cocok.'),
   soalCek(5, 'a10', 1, 'Dalam 15 s terhitung 22 denyut. Denyut per menitnya…', ['88 kali', '66 kali', '44 kali', '330 kali'], 'denyut per menit = 22 × 4 = 88 kali'),
-  soalCek(5, 'a11', 1, 'Kekurangan hemoglobin disebut…', ['Anemia', 'Hipertensi', 'Varises', 'Diare'], 'Gejalanya cepat lelah dan pucat.')
+  soalCek(5, 'a11', 1, 'Kekurangan hemoglobin disebut…', ['Anemia', 'Hipertensi', 'Varises', 'Diare'], 'Gejalanya cepat lelah dan pucat.'),
+  soalCek(6, 'a12', 1, 'Urutan dari yang terkecil adalah…', ['Sel, jaringan, organ, sistem organ', 'Jaringan, sel, organ, sistem organ', 'Organ, jaringan, sel, sistem organ', 'Sel, organ, jaringan, sistem organ'], 'Jaringan tersusun dari sel yang sama.'),
+  soalCek(6, 'a13', 2, 'Perbesaran 200 kali, sel tampak 18 mm. Panjang sebenarnya…', ['0,09 mm', '0,9 mm', '3.600 mm', '11 mm'], 'ukuran = 18 / 200 = 0,09 mm')
 ];
 const cekAkhir = [
   soalCek(1, 'b1', 1, 'Pencernaan protein dimulai di…', ['Lambung', 'Mulut', 'Kerongkongan', 'Usus besar'], 'Pepsin di lambung mulai memecah protein.'),
@@ -269,7 +320,9 @@ const cekAkhir = [
   soalCek(4, 'b8', 1, 'Pembuluh yang dindingnya hanya satu lapis sel adalah…', ['Kapiler', 'Arteri', 'Vena', 'Aorta'], 'Di sanalah zat bertukar.'),
   soalCek(4, 'b9', 2, 'Orang bergolongan O bisa menerima darah dari…', ['O saja', 'A dan O', 'AB dan O', 'Semua golongan'], 'Ia punya anti-A dan anti-B.'),
   soalCek(5, 'b10', 1, 'Dalam 15 s terhitung 25 denyut. Denyut per menitnya…', ['100 kali', '75 kali', '50 kali', '375 kali'], 'denyut per menit = 25 × 4 = 100 kali'),
-  soalCek(5, 'b11', 1, 'Arteri yang menyempit karena timbunan lemak disebut…', ['Aterosklerosis', 'Anemia', 'Varises', 'Sembelit'], 'Kalau terjadi di jantung, bisa menyebabkan serangan jantung.')
+  soalCek(5, 'b11', 1, 'Arteri yang menyempit karena timbunan lemak disebut…', ['Aterosklerosis', 'Anemia', 'Varises', 'Sembelit'], 'Kalau terjadi di jantung, bisa menyebabkan serangan jantung.'),
+  soalCek(6, 'b12', 1, 'Beberapa jaringan yang bekerja bersama membentuk…', ['Organ', 'Sel', 'Organisme', 'Kloroplas'], 'Contohnya jantung.'),
+  soalCek(6, 'b13', 2, 'Perbesaran 200 kali, sel tampak 14 mm. Panjang sebenarnya…', ['0,07 mm', '0,7 mm', '2.800 mm', '14,3 mm'], 'ukuran = 14 / 200 = 0,07 mm')
 ];
 
 // ═══ Kartu ingat (ditambahkan di belakang kartu topik tubuh) ═══
@@ -293,7 +346,11 @@ const kartu = [
   ['Golongan O', 'Sel darahnya tidak punya antigen A dan B. Hanya bisa menerima dari O.'],
   ['Sistolik dan diastolik', 'Tekanan saat jantung memompa dan saat mengendur. Ditulis 116/74.'],
   ['Anemia', 'Hemoglobin kurang. Tubuh cepat lelah.'],
-  ['Kapiler', 'Dindingnya satu lapis sel. Tempat O₂, CO₂, dan sari makanan bertukar.']
+  ['Kapiler', 'Dindingnya satu lapis sel. Tempat O₂, CO₂, dan sari makanan bertukar.'],
+  ['Sel', 'Unit terkecil penyusun makhluk hidup.'],
+  ['Urutan tingkat tubuh', 'Sel, jaringan, organ, sistem organ, organisme.'],
+  ['Khas sel tumbuhan', 'Dinding sel dan kloroplas.'],
+  ['Perbesaran mikroskop', 'Okuler × objektif. Contoh: 10 × 40 = 400 kali.']
 ];
 
 // ═══ Tanya Bot: pilihan pertama selalu yang benar, urutannya diacak saat ditampilkan ═══
@@ -337,10 +394,14 @@ const tanya = [
   { tanya: 'Kenapa darah berhenti sendiri kalau luka kecil?', alur: [
     { bot: 'Keran bocor kecil bisa ditutup dengan…', opsi: ['Sumbat', 'Air lagi'], ya: 'Darah punya sumbatnya sendiri.', tidak: 'Harus ada yang menutup lubangnya.' },
     { bot: 'Sumbatnya dibuat oleh…', opsi: ['Keping darah', 'Sel darah putih'], ya: 'Lalu mengering menjadi keropeng.', tidak: 'Yang putih bertugas melawan kuman.' }
-  ], tutup: 'Keping darah berkumpul dan membentuk jaring yang menutup luka. Luka besar tetap harus ditekan dan dibawa ke petugas kesehatan.' }
+  ], tutup: 'Keping darah berkumpul dan membentuk jaring yang menutup luka. Luka besar tetap harus ditekan dan dibawa ke petugas kesehatan.' },
+  { tanya: 'Semua sel bentuknya sama?', alur: [
+    { bot: 'Sel saraf harus mengirim pesan jauh. Bentuk yang cocok…', opsi: ['Panjang seperti kabel', 'Bulat seperti bola'], ya: 'Itu bentuk neuron.', tidak: 'Bayangkan kabel yang mengantar listrik.' },
+    { bot: 'Sel darah merah harus lewat pembuluh yang sempit. Selnya…', opsi: ['Pipih dan lentur', 'Kaku dan besar'], ya: 'Jadi bisa menyelip satu per satu.', tidak: 'Yang kaku akan tersangkut.' }
+  ], tutup: 'Tidak sama. Bentuk sel cocok dengan tugasnya: neuron panjang, sel darah merah pipih, sel pelapis berjajar rapat.' }
 ];
 
 export default {
-  id: 'ipa8-1', pertemuan: [P1, P2, P3, P4, P5], cekAwal, cekAkhir, kartu, tanya,
-  alat: { JalanMakanan, Pilah, EnergiPiring, PutarJantung, CurahJantung, CocokDarah, BacaTensi }
+  id: 'ipa8-1', pertemuan: [P1, P2, P3, P4, P5, P6], cekAwal, cekAkhir, kartu, tanya,
+  alat: { JalanMakanan, Pilah, EnergiPiring, PutarJantung, CurahJantung, CocokDarah, BacaTensi, MasukKeSel }
 };
