@@ -1,8 +1,9 @@
 // IPA IX, Bab 1: bekal mengajar tiap pertemuan dan paket tugas T1–T2. Hanya diunduh aplikasi guru.
-// Paketnya ditulis di uji/tulis-paket9.py. Folder perangkat ajar IPA IX belum ada, jadi bagian "perangkat" menyebut bahan yang perlu disiapkan sendiri.
+// Paketnya ditulis di uji/tulis-paket9.py. LKPD-nya ada di folder 06 IPA IX/BAB 01 milik guru.
 import paket from './ipa9-1.tugas.json';
 
-const L = n => `Materi Astrolab P${n} (LKPD belum ada)`;
+const LKPD = ['P1 - LKPD 1.1 Sistem Saraf', 'P2 - LKPD 1.2 Gerak Refleks dan Waktu Reaksi', 'P3 - LKPD 1.3 Alat Indra', 'P4 - LKPD 1.4 Hormon dan Gula Darah', 'P5 - LKPD 1.5 Homeostasis'];
+const L = n => LKPD[n - 1];
 const bekal = [
   {
     perangkat: L(1), video: '', siapkan: 'Kawat bulu atau tali untuk model neuron, gambar otak, stopwatch',
