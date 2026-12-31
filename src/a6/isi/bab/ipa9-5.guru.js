@@ -12,7 +12,7 @@ const bekal = [
     atas: 'Turunkan sendiri hubungan gaya dengan jarak dari tabel, lalu tebak gaya pada jarak 5 kali.', bawah: 'Pakai kartu + dan − yang bisa dipindah dari gambar rambut ke gambar balon.'
   },
   {
-    perangkat: 'P2 - LKPD 5.2 Arus dan Tegangan', video: '', siapkan: 'Baterai AA, dudukan baterai, lampu kecil 2,5 V, kabel jepit, sakelar, amperemeter, voltmeter',
+    perangkat: 'P2 - LKPD 5.2 Arus dan Tegangan', video: '', siapkan: 'Baterai AA, dudukan baterai, lampu kecil 2,5 V, kabel jepit, sakelar, amperemeter, voltmeter. Atau Lab Rangkaian Listrik dengan LKPD 5.2 versi Lab',
     inti: 'Arus adalah banyak muatan tiap sekon. Tegangan adalah pendorongnya.',
     alur: [['Fenomena', '10 menit', 'Senter yang mati padahal baterainya baru.'], ['Rangkai', '30 menit', 'Nyalakan satu lampu dengan paling sedikit alat.'], ['Alat ukur', '35 menit', 'Pasang amperemeter seri dan voltmeter paralel, baca skalanya.'], ['Hitung', '25 menit', 'I = Q / t, dengan waktu diubah ke sekon.'], ['Penutup', '15 menit', 'Gambar rangkaiannya dengan simbol.']],
     miskonsepsi: [['Arus dan tegangan sama saja.', 'Tegangan mendorong, arus yang mengalir.'], ['Arus habis di lampu.', 'Ukur sebelum dan sesudah lampu. Hasilnya sama.'], ['Elektron bergerak secepat cahaya.', 'Elektronnya pelan, kira-kira milimeter tiap sekon. Yang cepat dorongannya.']],
@@ -20,7 +20,7 @@ const bekal = [
     atas: 'Hitung lama pemakaian power bank 10.000 mAh dengan arus 2 A.', bawah: 'Sediakan rangkaian yang sudah jadi. Siswa tinggal menempelkan alat ukurnya.'
   },
   {
-    perangkat: 'P3 - LKPD 5.3 Hukum Ohm', video: '', siapkan: 'Resistor 10 Ω, 20 Ω, 47 Ω, baterai 1 sampai 4 buah, amperemeter, voltmeter, kertas grafik',
+    perangkat: 'P3 - LKPD 5.3 Hukum Ohm', video: '', siapkan: 'Resistor 10 Ω, 20 Ω, 47 Ω, baterai 1 sampai 4 buah, amperemeter, voltmeter, kertas grafik. Atau Lab Rangkaian Listrik dengan LKPD 5.3 versi Lab',
     inti: 'Pada hambatan yang tetap, arus sebanding dengan tegangan.',
     alur: [['Fenomena', '10 menit', 'Dua lampu bentuknya sama, terangnya beda.'], ['Ambil data', '40 menit', 'Ukur arus untuk 1, 2, 3, dan 4 baterai.'], ['Grafik', '30 menit', 'Gambar titiknya, tarik garis, lalu bagi V dengan I di tiap titik.'], ['Rumus', '20 menit', 'Susun V = I × R dari datanya.'], ['Penutup', '15 menit', 'Kenapa tangan basah berbahaya?']],
     miskonsepsi: [['Hambatan berubah kalau tegangannya diubah.', 'Pada resistor tetap. Yang berubah arusnya.'], ['Kawat tebal hambatannya besar.', 'Justru lebih kecil, jalannya lebih lebar.'], ['Hambatan selalu merugikan.', 'Pemanas dan setrika memakai hambatan.']],
@@ -28,7 +28,7 @@ const bekal = [
     atas: 'Ukur lampu kecil pada beberapa tegangan, lalu jelaskan kenapa grafiknya melengkung.', bawah: 'Pakai tabel yang kolom V / I-nya sudah ada, dan kalkulator.'
   },
   {
-    perangkat: 'P4 - LKPD 5.4 Rangkaian Seri', video: '', siapkan: 'Tiga lampu kecil yang sama, dudukan, baterai, kabel jepit, voltmeter, amperemeter',
+    perangkat: 'P4 - LKPD 5.4 Rangkaian Seri', video: '', siapkan: 'Tiga lampu kecil yang sama, dudukan, baterai, kabel jepit, voltmeter, amperemeter. Atau Lab Rangkaian Listrik dengan LKPD 5.4 versi Lab',
     inti: 'Satu jalur: arus sama, tegangan terbagi, hambatan dijumlahkan.',
     alur: [['Fenomena', '10 menit', 'Lampu hias yang mati semua.'], ['Rangkai', '35 menit', 'Satu, dua, lalu tiga lampu seri. Catat terang dan tegangannya.'], ['Lepas satu', '10 menit', 'Ramalkan dulu, baru dicoba.'], ['Hitung', '40 menit', 'R pengganti, arus, lalu tegangan tiap lampu.'], ['Penutup', '15 menit', 'Terbitkan T1.']],
     miskonsepsi: [['Lampu pertama lebih terang karena dapat arus duluan.', 'Arusnya sama, jadi terangnya sama.'], ['Tiap lampu mendapat tegangan penuh.', 'Tegangannya terbagi.'], ['Baterai selalu memberi arus yang sama.', 'Arusnya bergantung pada hambatan rangkaian.']],
@@ -36,7 +36,7 @@ const bekal = [
     atas: 'Cari hambatan tambahan supaya LED 3 V aman dipasang di 9 V.', bawah: 'Kerjakan rangkaian dua hambatan dulu, dengan urutan R, I, lalu V.'
   },
   {
-    perangkat: 'P5 - LKPD 5.5 Rangkaian Paralel', video: '', siapkan: 'Alat yang sama dengan P4, contoh terminal listrik dengan tulisan batas arusnya',
+    perangkat: 'P5 - LKPD 5.5 Rangkaian Paralel', video: '', siapkan: 'Alat yang sama dengan P4, contoh terminal listrik dengan tulisan batas arusnya. Atau Lab Rangkaian Listrik dengan LKPD 5.5 versi Lab',
     inti: 'Tiap cabang tersambung langsung ke sumber, jadi tegangannya sama.',
     alur: [['Fenomena', '10 menit', 'Lampu dapur putus, kulkas tetap jalan.'], ['Rangkai', '30 menit', 'Tambah cabang satu per satu, ukur arus dari baterai.'], ['Arus cabang', '25 menit', 'Hitung tiap cabang, lalu jumlahkan.'], ['Hambatan pengganti', '30 menit', 'Hubungkan dengan jalur tambahan.'], ['Penutup', '15 menit', 'Hitung arus terminal di rumah.']],
     miskonsepsi: [['Menambah lampu selalu membuat redup.', 'Pada paralel terangnya tetap.'], ['Hambatan pengganti paralel dijumlahkan.', 'Yang dijumlahkan kebalikannya, 1 / R.'], ['Arus di semua cabang sama.', 'Bergantung hambatannya.']],
@@ -52,7 +52,7 @@ const bekal = [
     atas: 'Hitung waktu balik modal mengganti semua lampu di sekolah dengan LED.', bawah: 'Beri tabel dengan kolom W, kW, jam, dan kWh. Isi berurutan dari kiri.'
   },
   {
-    perangkat: 'P7 - LKPD 5.7 Magnet dan Medan Magnet', video: '', siapkan: 'Magnet batang, serbuk besi dalam wadah tertutup, kompas kecil, benda logam campuran, klip',
+    perangkat: 'P7 - LKPD 5.7 Magnet dan Medan Magnet', video: '', siapkan: 'Magnet batang, serbuk besi dalam wadah tertutup, kompas kecil, benda logam campuran, klip. Atau Lab Magnet dan Induksi dengan LKPD 5.7 versi Lab',
     inti: 'Magnet selalu punya dua kutub, dan Bumi juga magnet.',
     alur: [['Fenomena', '10 menit', 'Kompas selalu kembali ke arah yang sama.'], ['Garis medan', '35 menit', 'Taburkan serbuk besi di atas kertas, gambar polanya.'], ['Kekuatan', '30 menit', 'Hitung klip yang tertarik pada jarak 1 sampai 4 cm, buat grafiknya.'], ['Bumi', '20 menit', 'Tentukan arah utara sekolah dengan kompas.'], ['Penutup', '15 menit', 'Pilah benda logam.']],
     miskonsepsi: [['Semua logam ditarik magnet.', 'Hanya besi, nikel, kobalt, dan campurannya yang terasa kuat.'], ['Magnet besar pasti lebih kuat.', 'Bahannya lebih menentukan.'], ['Kutub utara magnet Bumi ada di utara.', 'Yang ada di dekat utara adalah kutub selatan magnetnya.']],
@@ -60,7 +60,7 @@ const bekal = [
     atas: 'Rancang cara mengukur kekuatan magnet yang hasilnya berupa angka dan bisa diulang.', bawah: 'Beri gambar magnet dengan panah yang belum lengkap.'
   },
   {
-    perangkat: 'P8 - LKPD 5.8 Elektromagnet dan Trafo', video: '', siapkan: 'Paku besi, kawat email 2 m, baterai, klip, magnet, kumparan dan LED kalau ada, charger bekas untuk dibaca labelnya',
+    perangkat: 'P8 - LKPD 5.8 Elektromagnet dan Trafo', video: '', siapkan: 'Paku besi, kawat email 2 m, baterai, klip, magnet, kumparan dan LED kalau ada, charger bekas untuk dibaca labelnya. Atau Lab Magnet dan Induksi dengan LKPD 5.8 versi Lab',
     inti: 'Listrik bisa membuat magnet, dan magnet yang bergerak bisa membuat listrik.',
     alur: [['Fenomena', '10 menit', 'Derek magnet di tempat besi tua.'], ['Elektromagnet', '40 menit', 'Uji 10, 20, 30 lilitan. Hitung klipnya, buat grafik.'], ['Induksi', '20 menit', 'Pakai alat di Astrolab atau dinamo sepeda.'], ['Trafo', '30 menit', 'Baca label charger, hitung perbandingan lilitannya.'], ['Penutup', '15 menit', 'Terbitkan T3.']],
     miskonsepsi: [['Trafo menciptakan energi.', 'Tegangan naik, arusnya turun. Dayanya paling banyak sama.'], ['Magnet diam di kumparan menghasilkan listrik.', 'Harus ada perubahan medan.'], ['Trafo bekerja dengan baterai.', 'Perlu arus bolak-balik.']],

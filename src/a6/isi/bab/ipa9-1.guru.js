@@ -22,7 +22,7 @@ const bekal = [
     atas: 'Uji satu variabel, misalnya sambil diajak bicara, dan buat kesimpulan dari grafiknya.', bawah: 'Beri tabel jarak dan waktu yang sudah jadi. Fokus pada rata-rata.'
   },
   {
-    perangkat: L(3), video: '', siapkan: 'Cermin, senter kecil, kapas, garam, gula, tiga wadah air hangat, biasa, dan dingin, penggaris',
+    perangkat: L(3), video: '', siapkan: 'Cermin, senter kecil, kapas, garam, gula, tiga wadah air hangat, biasa, dan dingin, penggaris. Bagian C bisa memakai Lab Bola Mata dengan LKPD 1.3 versi Lab',
     inti: 'Indra menangkap, otak yang mengartikan. Reseptor yang rusak sering tidak pulih.',
     alur: [['Fenomena', '10 menit', 'Tutup mata satu menit, tulis semua yang ditangkap.'], ['Pupil', '15 menit', 'Amati pupil teman saat ruangan digelapkan. Senter tidak diarahkan ke mata.'], ['Tiga wadah air', '20 menit', 'Tangan bisa tertipu suhu.'], ['Dua titik', '30 menit', 'Ukur kepekaan jari dan lengan dengan ujung tumpul.'], ['Penutup', '25 menit', 'Hitung batas aman bunyi earphone.']],
     miskonsepsi: [['Ada peta rasa di lidah.', 'Semua bagian bisa mengecap semua rasa.'], ['Wortel menyembuhkan rabun jauh.', 'Vitamin A penting, tetapi tidak mengubah bentuk bola mata.'], ['Kulit bisa mengukur suhu.', 'Kulit menilai perubahan.']],

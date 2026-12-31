@@ -1,7 +1,7 @@
 // IPA IX, Bab 5: Listrik, Magnet, dan Energi Alternatif. Isi permanen untuk siswa: materi sembilan pertemuan, latihan, cek awal dan akhir, kartu, dan Tanya Bot.
 import { AliranArus, DuaMuatan, Elektromagnet, GosokBalon, LampuRangkai, MedanKompas, OhmLampu, PanelSurya, TagihanListrik, Trafo } from '../../alat/listrik';
 import { Pilah } from '../../alat/ukur';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const bukan = (r, buat, tolak) => { let x; do x = buat(r); while (tolak(x)); return x; };
 
@@ -71,6 +71,7 @@ const P2 = {
       cekAngka('Jarum amperemeter menunjuk 30 dari skala 50. Batas ukurnya 5 A. Berapa arusnya?', 3, 'A', '30 dari 50 adalah 0,6 bagian.', 'Bagi 30 dengan 50, lalu kalikan batas ukurnya.', 'I = 30 / 50 × 5 = 3 A'),
       awas('Percobaan di sekolah dan di rumah hanya memakai baterai. Jangan menyentuh stopkontak. 220 V bisa mematikan.')),
     langkah('Ringkasan',
+      lab('Pasang kabelnya sendiri, ukur arus dan tegangan lampu, lalu cari penyebab senter mati.'),
       catat('Arus mengalir hanya di rangkaian **tertutup**.', '**I = Q / t**, waktunya dalam sekon.', 'Baterai berderet: tegangannya dijumlahkan.', 'Amperemeter seri, voltmeter paralel.'))
   ],
   latihan: [
@@ -114,6 +115,7 @@ const P3 = {
       cek('Tegangannya sama, hambatan tubuh turun menjadi 1/10. Arusnya…', ['Naik 10 kali', 'Turun 10 kali', 'Tetap'], 'Itu sebabnya jangan menyentuh alat listrik dengan tangan basah.', 'Pakai I = V / R.'),
       awas('Matikan sakelar dan keringkan tangan sebelum menyentuh steker.')),
     langkah('Ringkasan',
+      lab('Tambah baterai satu per satu, baca arusnya, lalu temukan hubungannya.'),
       catat('**V = I × R**', 'Hambatan tetap: arus sebanding dengan tegangan.', 'Tegangan tetap: hambatan makin besar, arus makin kecil.', 'Kawat panjang hambatannya besar, kawat tebal hambatannya kecil.'))
   ],
   latihan: [
@@ -154,6 +156,7 @@ const P4 = {
     langkah('Dipakai di mana?',
       cekLain({ ...semua('', 1, 'Pilih semua yang memang harus disusun seri.', ['Sakelar dengan lampunya', 'Sekering dengan alatnya', 'Baterai di dalam senter'], ['Lampu kamar dengan lampu dapur'], 'Lampu kamar dan dapur harus bisa dinyalakan sendiri-sendiri.'), ya: 'Sekering dan sakelar memutus seluruh jalur alatnya.', tidak: 'Lampu di rumah tidak boleh saling memengaruhi.' })),
     langkah('Ringkasan',
+      lab('Susun lampu di satu jalur, ukur tegangannya, lalu lepas satu.'),
       catat('Seri: satu jalur, **arus sama**, tegangan terbagi.', '**R = R₁ + R₂ + …**', 'Makin banyak lampu, makin redup.', 'Satu putus, semuanya mati.'))
   ],
   latihan: [
@@ -199,6 +202,7 @@ const P5 = {
     langkah('Seri atau paralel?',
       banding(['Seri', 'petrol', 'Arus sama', 'Tegangan terbagi', 'Satu putus, semua mati'], ['Paralel', 'amber', 'Tegangan sama', 'Arus terbagi', 'Satu putus, yang lain menyala'])),
     langkah('Ringkasan',
+      lab('Beri tiap lampu jalurnya sendiri, lalu bandingkan arusnya.'),
       catat('Paralel: banyak cabang, **tegangan sama**, arus terbagi.', '**I = I₁ + I₂ + …**', 'Dua hambatan: **R = (R₁ × R₂) / (R₁ + R₂)**.', 'Hambatan pengganti selalu lebih kecil daripada yang terkecil.'))
   ],
   latihan: [
@@ -285,6 +289,7 @@ const P7 = {
         ['Paku besi', 0, 'Besi termasuk bahan feromagnetik.'], ['Kaleng aluminium', 1, 'Aluminium logam, tetapi tarikannya terlalu lemah untuk terasa.'], ['Jarum jahit baja', 0, 'Baja mengandung besi.'], ['Cincin emas', 1, 'Emas tidak ditarik magnet.'], ['Koin nikel murni', 0, 'Nikel juga feromagnetik.'], ['Kawat tembaga', 1, 'Tembaga penghantar listrik yang baik, tetapi tidak ditarik magnet.']] , misi: { teks: 'Masukkan keenam benda.', hasil: 'Tidak semua logam ditarik. Yang kuat ditarik adalah besi, nikel, dan kobalt.' } }),
       cek('Burung yang bermigrasi jauh bisa menemukan arah, antara lain karena…', ['Merasakan medan magnet Bumi', 'Mendengar gempa', 'Mencium bau kutub'], 'Penyu dan salmon diduga memakai cara yang mirip.', 'Apa yang ada di seluruh permukaan Bumi dan menunjukkan arah?')),
     langkah('Ringkasan',
+      lab('Taruh kompas di delapan titik, taburkan serbuk besi, lalu hitung klip yang terangkat.'),
       catat('Kutub sejenis menolak, kutub berbeda menarik.', 'Garis medan keluar dari **U**, masuk ke **S**.', 'Di dekat kutub utara Bumi ada kutub **selatan** magnetnya.', 'Bahan yang ditarik kuat: besi, nikel, kobalt.'))
   ],
   latihan: [
@@ -330,6 +335,7 @@ const P8 = {
       teks('Dari pembangkit, tegangan dinaikkan dulu supaya arusnya kecil. Arus kecil membuat kabel tidak panas, jadi energinya tidak banyak terbuang.'),
       cek('Daya yang dikirim sama. Tegangannya dinaikkan 100 kali, arusnya…', ['Menjadi 1/100', 'Menjadi 100 kali', 'Tetap'], 'P = V × I. Kalau V naik, I turun.', 'Dayanya tetap, jadi V × I harus tetap.')),
     langkah('Ringkasan',
+      lab('Lilit paku menjadi magnet, buat arus dengan gerakan, lalu ukur trafonya.'),
       catat('Kawat berarus menimbulkan medan magnet.', 'Elektromagnet lebih kuat dengan lilitan, arus, dan inti besi.', 'Medan magnet yang **berubah** menimbulkan arus induksi.', 'Trafo: **Vₚ / Vₛ = Nₚ / Nₛ**, hanya untuk arus bolak-balik.'))
   ],
   latihan: [

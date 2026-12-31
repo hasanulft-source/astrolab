@@ -1,7 +1,7 @@
 // IPA IX, Bab 1: Sistem Koordinasi dan Homeostasis Tubuh Manusia. Isi permanen untuk siswa: materi lima pertemuan, latihan, cek awal dan akhir, kartu, dan Tanya Bot.
 import { GulaDarah, JalurSaraf, PenggarisJatuh, PupilMata, SuhuTubuh } from '../../alat/koordinasi';
 import { Pilah } from '../../alat/ukur';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const bukan = (r, buat, tolak) => { let x; do x = buat(r); while (tolak(x)); return x; };
 
@@ -113,6 +113,7 @@ const P3 = {
       cek('Pernyataan yang benar tentang lidah…', ['Semua bagiannya bisa mengecap kelima rasa', 'Ujungnya hanya untuk manis', 'Tengahnya hanya untuk asin'], 'Peta rasa di lidah adalah salah paham lama yang sudah dibantah.', 'Coba letakkan garam di ujung lidahmu.'),
       cek('Ujung jari lebih peka daripada punggung, karena…', ['Reseptornya lebih rapat', 'Kulitnya lebih tebal', 'Jarinya lebih kecil'], 'Karena itu huruf Braille dibaca dengan ujung jari.', 'Banyak reseptor di tiap cm² tidak sama.')),
     langkah('Ringkasan',
+      lab('Ukur pupil, cari titik jauh Hana dan Naufal, lalu pilihkan kacamata yang pas.'),
       catat('Tiap indra punya reseptor sendiri. Yang mengartikan adalah **otak**.', 'Pupil mengecil saat terang, melebar saat gelap.', 'Rabun jauh lensa cekung, rabun dekat lensa cembung.', 'Naik 3 dB, batas aman jadi setengah.'))
   ],
   latihan: [

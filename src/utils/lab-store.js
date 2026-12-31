@@ -353,6 +353,162 @@ const LAB_VIII = [
     tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
   },
 ];
+// Lab IPA kelas IX
+const LAB_IX = [
+  {
+    id: "mata", judul: "Lab Bola Mata", topik: "Pupil, akomodasi, dan kacamata", lkpd: "LKPD 1.3 versi Lab",
+    mapel: "IPA", jenjang: "IX", nomorBab: 1, bab: "Bab 1 — Sistem Koordinasi dan Homeostasis Tubuh Manusia",
+    url: "/lab/mata.html", mb: 1, data: 13, sela: 5, temuan: "di mana bayangan jatuh di dalam mata", isi: "garis tengah pupil, titik jauh dua pasien, kekuatan kacamata, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", pupil: r => `Mengukur pupil saat ${["terang", "redup", "gelap"][r.baris || 0] || "gelap"}`, luas: "Membandingkan luas pupil", dugaan2: "Menebak lensa mata", akomodasi: "Mendekatkan papan huruf",
+      titikjauh: r => `Mengukur titik jauh ${r.baris ? "Naufal" : "Hana"}`, kacamata: r => `Memilih kacamata ${r.baris ? "Naufal" : "Hana"}`, tebal: "Membandingkan dua kacamata", nenek: "Memeriksa mata Nenek", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { titikjauh: 7, kacamata: 6, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Lampu kamar tiba-tiba padam. Pupilmu akan…", opsi: ["Mengecil", "Tetap", "Melebar"], benar: 2 },
+      { kunci: "d2", tanya: "Papan yang jauh didekatkan. Supaya tetap tajam, lensa mata…", opsi: ["Menipis", "Tetap", "Menebal"], benar: 2 },
+    ],
+    salah: {
+      mistar: "Salah membaca mistar pupil", kuadrat: "Luas belum dikuadratkan dari garis tengahnya", pita: "Salah membaca pita ukur", titikjauh: "Titik jauh diambil bukan di batas tajam", lensa: "Lensa kacamata yang dicoba belum pas", bayangan: "Letak bayangan terhadap retina belum tepat", minus: "Mengira titik jauh yang dekat perlu minus kecil", data: "Salah mengambil angka PR", balik: "Pembagian terbalik", ...HITUNG,
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "ercis1", judul: "Lab Kebun Ercis: Satu Sifat", topik: "Dominan, resesif, dan perbandingan 3 : 1", lkpd: "LKPD 4.2 versi Lab",
+    mapel: "IPA", jenjang: "IX", nomorBab: 4, bab: "Bab 4 — Pewarisan Sifat dan Bioteknologi",
+    url: "/lab/ercis.html?bagian=1", mb: 1, data: 8, sela: 5, temuan: "sifat resesif bisa tersembunyi lalu muncul lagi", isi: "banyak biji kuning dan hijau dari tiga persilangan, peluang, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", silang1: "Menyilangkan KK × kk", papan1: "Mengisi papan KK × kk", dugaan2: "Menebak biji keturunan kedua", silang2: "Menyilangkan Kk × Kk", papan2: "Mengisi papan Kk × Kk", banyak: "Menambah data sampai 800 biji", misteri: "Menguji tanaman tanpa label", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { silang2: 6, papan2: 7, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Ercis kuning (KK) disilangkan dengan hijau (kk). Biji anaknya…", opsi: ["Kuning semua", "Separuh kuning, separuh hijau", "Hijau kekuningan"], benar: 0 },
+      { kunci: "d2", tanya: "Kk × Kk, keduanya kuning. Biji hijau pada 40 keturunannya…", opsi: ["Tidak ada sama sekali", "Muncul, kira-kira seperempatnya", "Muncul, kira-kira separuhnya"], benar: 1 },
+    ],
+    salah: {
+      hitungb: "Salah menghitung biji di baki", papan: "Salah mengisi papan persilangan", peluang: "Peluangnya belum tepat", dominan: "Mengira gen resesifnya hilang", banyakdata: "Belum melihat pengaruh banyaknya data", uji: "Uji silang belum paham", balik: "Dibagi, seharusnya dikali", ...HITUNG,
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "ercis2", judul: "Lab Kebun Ercis: Dua Sifat", topik: "Gamet, papan 16 kotak, dan 9 : 3 : 3 : 1", lkpd: "LKPD 4.3 versi Lab",
+    mapel: "IPA", jenjang: "IX", nomorBab: 4, bab: "Bab 4 — Pewarisan Sifat dan Bioteknologi",
+    url: "/lab/ercis.html?bagian=2", mb: 1, data: 11, sela: 5, temuan: "tiap sifat diturunkan sendiri-sendiri", isi: "macam gamet, isi papan, hasil 160 biji, peluang bulat hijau, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", gamet: "Menyusun gamet BbKk", papan4: "Mengisi papan 16 kotak", panen4: "Menghitung panen 160 biji", banding: "Membandingkan hasil dan ramalan", bibit: "Memilih bibit yang tidak berubah", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { papan4: 7, panen4: 7, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Dua tanaman bulat kuning disilangkan. Bisakah muncul biji bulat hijau?", opsi: ["Bisa", "Tidak mungkin"], benar: 0 },
+    ],
+    salah: {
+      gamet: "Macam gametnya belum tepat", papan: "Salah mengisi papan 16 kotak", hitungb: "Salah menghitung biji di baki", bibit: "Homozigot dan heterozigot tertukar", peluang: "Peluangnya belum tepat", ...HITUNG,
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "arus", judul: "Lab Rangkaian Listrik: Arus dan Tegangan", topik: "Memasang amperemeter dan voltmeter", lkpd: "LKPD 5.2 versi Lab",
+    mapel: "IPA", jenjang: "IX", nomorBab: 5, bab: "Bab 5 — Listrik, Magnet, dan Energi Alternatif",
+    url: "/lab/listrik.html?bagian=1", mb: 1, data: 6, sela: 5, temuan: "arus sebelum dan sesudah lampu sama", isi: "tegangan, kuat arus, muatan yang lewat, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", pasang: r => `Merangkai, langkah ${Math.min(3, (r.baris || 0) + 1)} dari 3`, ukur: r => `Mengukur dengan ${(r.baris || 0) + 1} baterai`, pindah: "Mengukur sesudah lampu", muatan: "Menghitung muatan", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { pasang: 7, ukur: 6, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Arus sebelum masuk lampu 0,20 A. Arus sesudah keluar dari lampu…", opsi: ["Kurang dari 0,20 A", "Tetap 0,20 A", "0 A, sudah habis"], benar: 1 },
+    ],
+    salah: {
+      bantuan: "Meminta bantuan saat merangkai", meter: "Salah membaca jarum alat ukur", habis: "Mengira arus habis dipakai lampu", satuan: "Menit belum diubah ke sekon", batas: "Rumus batas ukur belum tepat", muatan: "Rumus Q = I × t belum tepat", jam: "Sekon belum tepat diubah ke jam", rusak: "Letak kerusakan rangkaian salah tebak", ...HITUNG,
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "ohm", judul: "Lab Rangkaian Listrik: Hukum Ohm", topik: "Tegangan, arus, dan hambatan", lkpd: "LKPD 5.3 versi Lab",
+    mapel: "IPA", jenjang: "IX", nomorBab: 5, bab: "Bab 5 — Listrik, Magnet, dan Energi Alternatif",
+    url: "/lab/listrik.html?bagian=2", mb: 1, data: 13, sela: 5, temuan: "arus sebanding dengan tegangan", isi: "tegangan dan arus dua resistor, hambatan, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", ukur: r => `Resistor 20 Ω, ${(r.baris || 0) + 1} baterai`, grafik: "Membaca grafik", bagi: "Membagi tegangan dengan arus", dugaan2: "Menebak resistor yang lebih besar", ukur2: r => `Resistor 47 Ω, ${(r.baris || 0) + 1} baterai`, banding: "Membandingkan dua garis", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { ukur: 6, ukur2: 6, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Tegangan pada resistor dibuat dua kali lipat. Arusnya…", opsi: ["Tetap", "Dua kali lipat", "Setengahnya"], benar: 1 },
+      { kunci: "d2", tanya: "Resistor 20 Ω diganti 47 Ω pada tegangan yang sama. Arusnya…", opsi: ["Lebih besar", "Sama saja", "Lebih kecil"], benar: 2 },
+    ],
+    salah: {
+      meter: "Salah membaca jarum alat ukur", mili: "mA belum tepat diubah ke A", ohm: "Rumus hukum Ohm terbalik", grafik: "Belum bisa membaca bentuk grafik", curam: "Mengira garis curam berarti hambatan besar", kawat: "Pengaruh ukuran kawat atau hambatan tubuh belum paham", ...HITUNG,
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "seri", judul: "Lab Rangkaian Listrik: Seri", topik: "Arus tetap, tegangan terbagi", lkpd: "LKPD 5.4 versi Lab",
+    mapel: "IPA", jenjang: "IX", nomorBab: 5, bab: "Bab 5 — Listrik, Magnet, dan Energi Alternatif",
+    url: "/lab/listrik.html?bagian=3", mb: 1, data: 6, sela: 5, temuan: "di rangkaian seri tegangannya terbagi", isi: "arus dan tegangan tiap lampu, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", ukur: r => `Mengukur dengan ${(r.baris || 0) + 1} lampu`, banding: "Membaca grafik arus", dugaan2: "Menebak kalau satu lampu dilepas", copot: "Melepas satu lampu", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { ukur: 7, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Lampu kedua disusun berbaris di jalur yang sama. Terangnya…", opsi: ["Tetap terang", "Keduanya lebih redup", "Hanya lampu kedua yang redup"], benar: 1 },
+      { kunci: "d2", tanya: "Satu dari tiga lampu seri dilepas. Lampu lainnya…", opsi: ["Ikut mati", "Tetap menyala", "Menyala lebih terang"], benar: 0 },
+    ],
+    salah: {
+      bantuan: "Meminta bantuan saat merangkai", meter: "Salah membaca jarum alat ukur", jumlah: "Tegangan tiap lampu belum tepat dijumlahkan", ganti: "Hambatan pengganti belum tepat", rumah: "Susunan lampu di rumah belum tepat", ohm: "Rumus hukum Ohm terbalik", bagi: "Pembagian tegangan belum tepat", ...HITUNG,
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "paralel", judul: "Lab Rangkaian Listrik: Paralel", topik: "Tegangan sama, arus bercabang", lkpd: "LKPD 5.5 versi Lab",
+    mapel: "IPA", jenjang: "IX", nomorBab: 5, bab: "Bab 5 — Listrik, Magnet, dan Energi Alternatif",
+    url: "/lab/listrik.html?bagian=4", mb: 1, data: 6, sela: 5, temuan: "arus dari baterai adalah jumlah arus cabangnya", isi: "arus dari baterai dan tegangan tiap lampu, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", ukur: r => `Mengukur dengan ${(r.baris || 0) + 1} lampu`, banding: "Membaca grafik arus", dugaan2: "Menebak kalau satu lampu dilepas", copot: "Melepas satu lampu", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { ukur: 7, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Lampu kedua dipasang di jalurnya sendiri. Arus dari baterai…", opsi: ["Tetap", "Berkurang", "Bertambah"], benar: 2 },
+      { kunci: "d2", tanya: "Satu dari tiga lampu paralel dilepas. Lampu lainnya…", opsi: ["Ikut mati", "Tetap menyala", "Menyala lebih terang"], benar: 1 },
+    ],
+    salah: {
+      bantuan: "Meminta bantuan saat merangkai", meter: "Salah membaca jarum alat ukur", jumlah: "Arus cabang belum tepat dijumlahkan", ganti: "Hambatan pengganti belum tepat", rumah: "Susunan lampu di rumah belum tepat", ohm: "Rumus hukum Ohm terbalik", mcb: "Jumlah arus belum dibandingkan dengan batasnya", ...HITUNG,
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "medan", judul: "Lab Magnet: Medan Magnet", topik: "Garis medan, jarak, dan benda yang ditarik", lkpd: "LKPD 5.7 versi Lab",
+    mapel: "IPA", jenjang: "IX", nomorBab: 5, bab: "Bab 5 — Listrik, Magnet, dan Energi Alternatif",
+    url: "/lab/magnet.html?bagian=1", mb: 1, data: 19, sela: 5, temuan: "garis medan keluar dari kutub U dan masuk ke S", isi: "arah kompas di delapan titik, banyak klip, hasil uji enam benda, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", kompas: "Memindahkan kompas ke delapan titik", serbuk: "Menaburkan serbuk besi", dugaan2: "Menebak pengaruh kertas", klip: r => `Menghitung klip, ${[0, 5, 10, 15, 20][r.baris || 0] || 0} lembar kertas`, banding: "Membaca grafik klip", benda: r => `Menguji benda ${Math.min(6, (r.baris || 0) + 1)} dari 6`, tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { klip: 6, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Kompas di dekat kutub U magnet. Ujung merah jarumnya…", opsi: ["Menjauhi kutub U", "Menuju kutub U", "Tetap ke arah utara Bumi"], benar: 0 },
+      { kunci: "d2", tanya: "Kertas diselipkan, klip yang terangkat berkurang karena…", opsi: ["Jaraknya bertambah", "Kertas menyerap magnetnya", "Kertasnya berat"], benar: 0 },
+    ],
+    salah: {
+      klip: "Salah menghitung klip yang menggantung", arah: "Arah garis medan tertukar", rapat: "Mengira medan paling kuat di tengah magnet", uji: "Belum bisa memisahkan satu variabel", logam: "Mengira semua logam ditarik magnet, atau sebaliknya", kutub: "Tarik-menarik dan tolak-menolak kutub tertukar", selisih: "Selisihnya salah hitung", persen: "Persennya salah hitung", ...HITUNG,
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+  {
+    id: "induksi", judul: "Lab Magnet: Elektromagnet dan Trafo", topik: "Lilitan, arus induksi, dan trafo", lkpd: "LKPD 5.8 versi Lab",
+    mapel: "IPA", jenjang: "IX", nomorBab: 5, bab: "Bab 5 — Listrik, Magnet, dan Energi Alternatif",
+    url: "/lab/magnet.html?bagian=2", mb: 1, data: 19, sela: 5, temuan: "arus induksi timbul hanya kalau medannya berubah", isi: "banyak klip empat lilitan, arah jarum galvanometer, tegangan trafo, dugaan, dan skor ramalan",
+    langkah: {
+      dugaan1: "Menebak dulu", lilit: r => `Menghitung klip, ${[10, 20, 30, 40][r.baris || 0] || 10} lilitan`, banding: "Membaca grafik lilitan", dugaan2: "Menebak magnet yang diam", gerak: r => `Menggerakkan magnet, ${Math.min(4, (r.baris || 0) + 1)} dari 4`, trafo: r => `Mengukur trafo, ${[100, 300, 600][r.baris || 0] || 100} lilitan`, pola: "Mencari pola trafo", searah: "Memberi trafo arus searah", tantangan: r => `Ramalan ${Math.min(3, (r.baris || 0) + 1)} dari 3`,
+    },
+    sabar: { lilit: 6, trafo: 6, tantangan: 7 },
+    dugaan: [
+      { kunci: "d1", tanya: "Lilitan elektromagnet dibuat dua kali lebih banyak. Klip yang terangkat…", opsi: ["Tetap", "Kira-kira dua kalinya", "Setengahnya"], benar: 1 },
+      { kunci: "d2", tanya: "Magnet diam di dalam kumparan. Jarum galvanometer…", opsi: ["Menyimpang terus", "Menunjuk nol"], benar: 1 },
+    ],
+    salah: {
+      klip: "Salah menghitung klip yang menggantung", rata: "Rata-ratanya salah hitung", grafik: "Belum bisa membaca grafik lilitan", induksi: "Arah atau besar arus induksi belum tepat", meter: "Salah membaca jarum voltmeter", searah: "Mengira trafo bekerja dengan arus searah", sebanding: "Klip tiap lilitan belum tepat", balik: "Lilitan primer dan sekunder tertukar", konsep: "Penerapan elektromagnet dan induksi belum paham", ...HITUNG,
+    },
+    tantangan: { judul: "Ramalan yang tepat", ada: k => k.skor != null, jarak: k => -k.skor, hasil: k => `${k.skor} dari 3`, asli: () => "" },
+  },
+];
+
 export const DAFTAR_LAB = [
   {
     id: "labi", judul: "Lab Labi-labi", topik: "Percepatan dan grafik v–t", lkpd: "LKPD 4.3 versi Lab",
@@ -399,6 +555,7 @@ export const DAFTAR_LAB = [
   ...LAB_BAB_6_7,
   ...LAB_BAB_1_5,
   ...LAB_VIII,
+  ...LAB_IX,
 ];
 export const cariLab = id => DAFTAR_LAB.find(l => l.id === id) || null;
 // Selama sesi, kartu lab tampil di Beranda siswa. Tertutup sendiri setelah 12 jam kalau guru lupa menutupnya.

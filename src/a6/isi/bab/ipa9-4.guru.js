@@ -12,7 +12,7 @@ const bekal = [
     atas: 'Kalau 22% basa adalah G, hitung persen ketiga basa lainnya.', bawah: 'Pakai kartu A, T, G, C berbentuk potongan gambar, jadi hanya pasangan yang benar yang bisa menyatu.'
   },
   {
-    perangkat: 'P2 - LKPD 4.2 Persilangan Satu Sifat', video: '', siapkan: 'Kancing dua warna (100 kuning, 100 hijau), dua kantong kain untuk tiap kelompok, tabel data',
+    perangkat: 'P2 - LKPD 4.2 Persilangan Satu Sifat', video: '', siapkan: 'Kancing dua warna (100 kuning, 100 hijau), dua kantong kain untuk tiap kelompok, tabel data. Atau Lab Kebun Ercis dengan LKPD 4.2 versi Lab',
     inti: 'Yang heterozigot tampak dominan, tetapi masih menyimpan sifat resesif.',
     alur: [['Fenomena', '8 menit', 'Anak semuanya kuning. Ke mana hijaunya?'], ['Istilah', '20 menit', 'Genotipe, fenotipe, homozigot, heterozigot, dengan contoh ercis.'], ['Papan persilangan', '25 menit', 'Kerjakan lima persilangan.'], ['Kancing', '40 menit', 'Ambil satu dari tiap kantong 40 kali, catat, hitung persen, lalu gabungkan data sekelas.'], ['Penutup', '15 menit', 'Bandingkan data kelompok dengan data kelas.']],
     miskonsepsi: [['Sifat resesif hilang.', 'Muncul lagi di generasi berikutnya.'], ['3 : 1 berarti tiap 4 anak pasti 3 dan 1.', 'Itu peluang. Perlu data banyak supaya mendekati.'], ['Huruf besar artinya gennya lebih besar.', 'Hanya cara menulis.']],
@@ -20,7 +20,7 @@ const bekal = [
     atas: 'Rancang persilangan untuk memastikan genotipe tanaman ungu, dan tentukan paling sedikit berapa keturunan yang diperlukan supaya cukup yakin.', bawah: 'Beri papan yang sudah berisi huruf induknya. Siswa tinggal mengisi kotak.'
   },
   {
-    perangkat: 'P3 - LKPD 4.3 Persilangan Dua Sifat', video: '', siapkan: 'Papan 4 × 4 di kertas A3, kartu biji empat jenis, dua dadu',
+    perangkat: 'P3 - LKPD 4.3 Persilangan Dua Sifat', video: '', siapkan: 'Papan 4 × 4 di kertas A3, kartu biji empat jenis, dua dadu. Atau Lab Kebun Ercis dengan LKPD 4.3 versi Lab',
     inti: 'Tiap gamet membawa satu huruf dari tiap sifat, dan dua sifat diwariskan sendiri-sendiri.',
     alur: [['Pemanasan', '10 menit', 'Tulis gamet dari BBKk dan Bbkk.'], ['Gamet', '25 menit', 'Latihan g = 2ⁿ.'], ['Papan 16', '40 menit', 'Isi papan A3 bersama kelompok, warnai menurut fenotipe.'], ['Jalan pintas', '25 menit', 'Bandingkan dengan perkalian peluang.'], ['Penutup', '20 menit', 'Terbitkan T1.']],
     miskonsepsi: [['Gametnya Bb dan Kk.', 'Itu dua huruf dari sifat yang sama.'], ['Selalu 9 : 3 : 3 : 1.', 'Hanya kalau kedua induknya heterozigot untuk dua sifat.'], ['Peluangnya dijumlahkan.', 'Untuk "dan", dikalikan.']],

@@ -3,7 +3,7 @@ import { aset } from '../dasar';
 import { Ik } from '../ikon';
 import { cariTopik } from './topik';
 
-export const LAB_GAMBAR = { troli: 'lab-troli', labi: 'lab-labi', rumput: 'lab-sawah', sawah: 'lab-sawah', sungai: 'lab-sungai', waktu: 'lab-bumi', musim: 'lab-bumi', bulan: 'lab-bulan', sorong: 'lab-ukur', es: 'lab-pemanasan', kalor: 'lab-pemanasan', mikroskop: 'lab-mikroskop', apung: 'lab-archimedes', lensa: 'lab-lensa', tuas: 'lab-tuas', katrol: 'lab-katrol', saring: 'lab-saring', suling: 'lab-suling', jantung: 'lab-jantung' };
+export const LAB_GAMBAR = { troli: 'lab-troli', labi: 'lab-labi', rumput: 'lab-sawah', sawah: 'lab-sawah', sungai: 'lab-sungai', waktu: 'lab-bumi', musim: 'lab-bumi', bulan: 'lab-bulan', sorong: 'lab-ukur', es: 'lab-pemanasan', kalor: 'lab-pemanasan', mikroskop: 'lab-mikroskop', apung: 'lab-archimedes', lensa: 'lab-lensa', tuas: 'lab-tuas', katrol: 'lab-katrol', saring: 'lab-saring', suling: 'lab-suling', jantung: 'lab-jantung', mata: 'lab-mata', ercis1: 'lab-ercis', ercis2: 'lab-ercis', arus: 'lab-listrik', ohm: 'lab-listrik', seri: 'lab-paralel', paralel: 'lab-paralel', medan: 'lab-magnet', induksi: 'lab-induksi' };
 export const wMapel = m => (m === 'Informatika' ? 'langit' : m === 'IPA' || !m ? 'petrol' : 'amber');
 export const ikonMapel = m => ({ IPA: 'lab', Informatika: 'komputer', Fisika: 'kilat', Matematika: 'kisi', 'Koding dan KA': 'kode' }[m] || (m ? 'buku' : 'lab'));
 export const renderBab = (mapel, jenjang, bab) => { const r = cariTopik(mapel, jenjang, bab)?.[3]; return r ? aset(r) : null; };

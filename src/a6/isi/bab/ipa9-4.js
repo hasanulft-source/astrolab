@@ -1,7 +1,7 @@
 // IPA IX, Bab 4: Pewarisan Sifat dan Bioteknologi. Isi permanen untuk siswa: materi tujuh pertemuan, latihan, cek awal dan akhir, kartu, dan Tanya Bot.
 import { AdonanRagi, DarahAnak, EnamBelas, PapanSilang, RantaiDNA, SemaiBiji, Silsilah, SisipGen } from '../../alat/warisan';
 import { Pilah } from '../../alat/ukur';
-import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
+import { alat, angka, awas, banding, baru, bicara, bs, catat, cek, cekAngka, cekLain, contoh, ingat, isi, lab, langkah, pasang, pg, pilih, rumus, semua, tabel, teks, urut } from './susun';
 
 const bukan = (r, buat, tolak) => { let x; do x = buat(r); while (tolak(x)); return x; };
 
@@ -73,6 +73,7 @@ const P2 = {
       alat('SemaiBiji', 'Induknya Kk dan Kk. Semai sedikit dulu, lalu semai banyak.', { misi: { teks: 'Semai sampai paling sedikit 240 biji.', hasil: 'Dengan 4 biji hasilnya bisa meleset jauh. Dengan ratusan biji, hasilnya mendekati 75%.' } }),
       cekAngka('Dari 320 biji hasil Kk × Kk, kira-kira berapa yang hijau menurut ramalan?', 80, 'biji', 'Seperempatnya.', 'Yang hijau 1 dari 4 kotak.', 'hijau = 1 / 4 × 320 = 80 biji')),
     langkah('Ringkasan',
+      lab('Silangkan ercis kuning dan hijau, hitung 40 bijinya, lalu pecahkan misteri tanaman tanpa label.'),
       catat('**Genotipe** susunan gennya, **fenotipe** yang tampak.', 'Homozigot: KK atau kk. Heterozigot: Kk.', 'Kk × Kk menghasilkan genotipe 1 KK : 2 Kk : 1 kk.', 'Fenotipenya 3 kuning : 1 hijau.'))
   ],
   latihan: [
@@ -118,6 +119,7 @@ const P3 = {
       teks('Pemulia tanaman menyilangkan padi yang tahan rebah dengan padi yang tahan hama. Dari ratusan keturunan, dipilih yang punya kedua sifat baik.'),
       cek('Yang paling baik dipilih sebagai bibit tetap adalah tanaman bergenotipe…', ['Homozigot untuk sifat yang diinginkan', 'Heterozigot untuk semua sifat', 'Apa saja'], 'Keturunannya akan terus sama. Yang heterozigot masih bisa berubah-ubah.', 'Mana yang keturunannya tidak berubah?')),
     langkah('Ringkasan',
+      lab('Isi papan enam belas kotak, tanam 160 biji, lalu cocokkan dengan 9 : 3 : 3 : 1.'),
       catat('Gamet membawa satu huruf dari tiap sifat.', '**g = 2ⁿ**, n banyak pasangan heterozigot.', 'BbKk × BbKk menghasilkan **9 : 3 : 3 : 1**.', 'Peluang dua sifat = hasil kali peluang masing-masing.'))
   ],
   latihan: [
